@@ -1,13 +1,13 @@
 import Sidebar from '@/components/sidebar/Sidebar'
-import DashboardTopBar from './DashboardTopBar'
-import './dashboard-layout.css'
+import AppHeader from './AppHeader'
+import './app-shell.css'
 
-export default function DashboardLayout({ activePage, title, query, onQueryChange, searchAction, children }) {
+export default function AppShell({ activePage, title, query, onQueryChange, searchAction, children }) {
   return (
     <div className="patrol-dashboard" data-page={activePage}>
       <Sidebar activePage={activePage} />
       <main className="dash-main">
-        <DashboardTopBar
+        <AppHeader
           activePage={activePage}
           title={title}
           query={query}

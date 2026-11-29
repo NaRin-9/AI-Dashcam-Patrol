@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
-import DashboardLayout from '@/components/layout/dashboard/DashboardLayout'
+import AppShell from '@/components/layout/app-shell/AppShell'
+import { showConfirm } from '@/components/ui/ConfirmDialog'
 import { useAuth } from '@/contexts/AuthContext'
 import { apiGet, apiPost, apiPut, apiDelete } from '@/services/api'
 
@@ -46,7 +47,6 @@ export default function AdminDashboardPage() {
   // Modals
   const [showAddModal, setShowAddModal] = useState(false)
   const [showEditModal, setShowEditModal] = useState(false)
-  const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [selectedUser, setSelectedUser] = useState(null)
   const [modalLoading, setModalLoading] = useState(false)
   const [modalError, setModalError] = useState(null)
@@ -157,19 +157,14 @@ export default function AdminDashboardPage() {
   }
 
   // Delete User
-  async function handleDeleteUser() {
-    if (!selectedUser) return
-    setModalLoading(true)
-    setModalError(null)
+  async function handleDeleteUser(user = selectedUser) {
+    if (!user) return
     try {
-      await apiDelete(`/admin/users/${selectedUser.id}`)
-      setShowDeleteModal(false)
+      await apiDelete(`/admin/users/${user.id}`)
       setSelectedUser(null)
       await fetchUsers()
     } catch (err) {
-      setModalError(err.message || 'ไม่สามารถลบผู้ใช้งานได้')
-    } finally {
-      setModalLoading(false)
+      throw new Error(err.message || 'ไม่สามารถลบผู้ใช้งานได้')
     }
   }
 
@@ -216,14 +211,17 @@ export default function AdminDashboardPage() {
   }
 
   function openDeleteModal(u) {
-    setSelectedUser(u)
-    setModalError(null)
-    setShowDeleteModal(true)
+    showConfirm({
+      title: 'ยืนยันการลบผู้ใช้',
+      content: `บัญชี ${u.username} จะถูกปิดการใช้งานและไม่สามารถเข้าสู่ระบบได้`,
+      onConfirm: () => handleDeleteUser(u),
+      errorMessage: 'ไม่สามารถลบผู้ใช้งานได้',
+    })
   }
 
   return (
     <>
-      <DashboardLayout activePage="admin" title="จัดการผู้ใช้">
+      <AppShell activePage="admin" title="จัดการผู้ใช้">
         <div style={{ maxWidth: 1100, margin: '0 auto', minWidth: 0 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24, flexWrap: 'wrap', gap: 16 }}>
             <div>
@@ -358,7 +356,7 @@ export default function AdminDashboardPage() {
             )}
           </div>
         </div>
-      </DashboardLayout>
+      </AppShell>
 
       {/* Add User Modal */}
       {showAddModal && (
@@ -542,29 +540,6 @@ export default function AdminDashboardPage() {
         </div>
       )}
 
-      {/* Delete User Modal */}
-      {showDeleteModal && selectedUser && (
-        <div style={modalOverlay} onClick={() => setShowDeleteModal(false)}>
-          <div style={modalBox} onClick={(e) => e.stopPropagation()}>
-            <h3 style={{ margin: '0 0 16px', fontSize: '1.2rem', color: '#fff' }}>🗑️ ยืนยันการลบผู้ใช้</h3>
-            {modalError && <p style={{ color: '#ffd54a', fontSize: '0.85rem' }}>⚠️ {modalError}</p>}
-            <p style={{ color: '#e5e7eb', fontSize: '0.95rem' }}>
-              คุณต้องการลบหรือปิดการใช้งานบัญชี <strong>{selectedUser.username}</strong> ({selectedUser.role}) หรือไม่?
-            </p>
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 24 }}>
-              <button type="button" onClick={() => setShowDeleteModal(false)} style={cancelBtn}>ยกเลิก</button>
-              <button
-                type="button"
-                onClick={handleDeleteUser}
-                disabled={modalLoading}
-                style={{ ...submitBtn, background: '#dc2626' }}
-              >
-                {modalLoading ? 'กำลังลบ...' : 'ยืนยันลบ'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </>
   )
 }

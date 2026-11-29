@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import DashboardLayout from '@/components/layout/dashboard/DashboardLayout'
+import AppShell from '@/components/layout/app-shell/AppShell'
 import Icon from '@/components/ui/UserIcon'
 import { useAuth } from '@/contexts/AuthContext'
 import useSurvey from '@/hooks/useSurvey'
@@ -169,7 +169,7 @@ export default function NotificationsPage() {
   }
 
   return (
-    <DashboardLayout
+    <AppShell
       activePage="notifications"
       title="การแจ้งเตือน"
       query={query}
@@ -294,6 +294,6 @@ export default function NotificationsPage() {
           </ul>
         )}
       </section>
-    </DashboardLayout>
+    </AppShell>
   )
 }

@@ -22,7 +22,7 @@ function getGreetingPrefix(date) {
   return 'สวัสดี'
 }
 
-export default function DashboardGreeting({ action = null, searching = false }) {
+export default function GreetingBanner({ action = null, searching = false }) {
   const { user } = useAuth()
   const now = new Date()
   const firstName = user?.firstName?.trim() || user?.username || 'ผู้ใช้งาน'

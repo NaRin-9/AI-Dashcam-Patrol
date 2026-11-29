@@ -246,16 +246,16 @@
   .patrol-dashboard[data-page="notifications"] { --dash-background: #fff; }
   [data-page="notifications"] .dash-top {
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-    gap: 6px;
-    padding: max(6px, env(safe-area-inset-top)) 14px 10px;
+    gap: 12px;
+    padding: max(18px, env(safe-area-inset-top)) 16px 14px;
     border: 0;
-    border-radius: 0 0 24px 24px;
-    background: var(--purple-dark);
+    border-radius: 0 0 26px 26px;
+    background: var(--dash-mobile-header-gradient);
     color: #fff;
   }
   [data-page="notifications"] .dash-top h1 {
     grid-column: 2;
-    font-size: 1.25rem;
+    font-size: 1.375rem;
     text-align: center;
   }
   [data-page="notifications"] .dash-map-back {
@@ -283,8 +283,8 @@
   }
   [data-page="notifications"] .dash-account-menu { color: #302933; }
   [data-page="notifications"] .dash-search {
-    gap: 4px;
-    padding: 2px 3px 2px 14px;
+    gap: 8px;
+    padding: 5px 7px 5px 14px;
     border-radius: 999px;
     background: white;
   }
