@@ -41,7 +41,7 @@ function AccountMenu() {
   )
 }
 
-export default function DashboardTopBar({ activePage, title, query, onQueryChange, searchAction }) {
+export default function AppHeader({ activePage, title, query, onQueryChange, searchAction }) {
   const searchLabel = searchLabels[activePage] ?? 'ค้นหารหัสจุดเสี่ยง'
   const isMap = activePage === 'map'
   const hasSearch = Boolean(onQueryChange)

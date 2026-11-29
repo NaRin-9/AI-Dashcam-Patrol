@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import RiskMapPanel from '@/components/risk-cases/RiskMapPanel'
-import DashboardGreeting from '@/components/layout/dashboard/DashboardGreeting'
-import DashboardLayout from '@/components/layout/dashboard/DashboardLayout'
+import RiskMapPanel from './components/RiskMapPanel'
+import GreetingBanner from '@/components/layout/app-shell/GreetingBanner'
+import AppShell from '@/components/layout/app-shell/AppShell'
 import useSurvey from '@/hooks/useSurvey'
 import { apiGet } from '@/services/api'
 import OverviewCaseList from './components/OverviewCaseList'
@@ -54,18 +54,18 @@ export default function DashboardPage() {
   )
 
   return (
-    <DashboardLayout activePage="overview" title="ภาพรวม" query={query} onQueryChange={setQuery}>
+    <AppShell activePage="overview" title="ภาพรวม" query={query} onQueryChange={setQuery}>
       {error && (
         <div className="overview-error" role="alert">
           <span>โหลดข้อมูลจุดเสี่ยงไม่สำเร็จ</span>
           <button type="button" onClick={() => window.location.reload()}>ลองอีกครั้ง</button>
         </div>
       )}
-      <DashboardGreeting searching={isSearching} />
+      <GreetingBanner searching={isSearching} />
       <OverviewSummary cases={data ? cases : null} videos={videos} />
       <div className="dash-grid overview-grid" data-searching={isSearching}>
         {isSearching ? [caseList, map] : [map, caseList]}
       </div>
-    </DashboardLayout>
+    </AppShell>
   )
 }

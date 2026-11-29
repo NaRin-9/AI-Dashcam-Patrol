@@ -2,6 +2,8 @@
   --track-color: #2563eb;
   --near-color: #b45309;
   --touching-color: #b91c1c;
+  --dash-mobile-header-gradient: linear-gradient(165deg, #690657 18%, #9d087c 72%, #c50d9b);
+  --shell-header-height: 84px;
   --dash-background: #ffffff;
   --dash-line: #e5e1e4;
   --dash-muted: #6c646c;
@@ -40,13 +42,17 @@
   gap: clamp(8px, 1.55vw, 24px);
   padding: 18px clamp(18px, 2.5vw, 42px);
   background: white;
-  border-bottom: 1px solid var(--dash-line);
+  border-bottom: 0;
 }
 .dash-top h1 {
   margin: 0;
   font-size: var(--text-xl);
   font-weight: 750;
   overflow-wrap: anywhere;
+}
+
+@media (width > 760px) {
+  .dash-top { height: var(--shell-header-height); }
 }
 .dash-top[data-search="false"] { grid-template-columns: minmax(0, 1fr) auto; }
 .dash-top-actions { display: contents; }
@@ -194,9 +200,44 @@
     grid-template-rows: minmax(0, 1fr) auto;
   }
   .dash-main { grid-row: 1; }
-  .dash-top { grid-template-columns: minmax(0, 1fr) auto; gap: 10px; padding: 14px 16px; }
+  .dash-top {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px;
+    padding: max(18px, env(safe-area-inset-top)) 16px 14px;
+    border: 0;
+    border-radius: 0 0 26px 26px;
+    background: var(--dash-mobile-header-gradient);
+    color: #fff;
+  }
+  .dash-top h1 { font-size: 1.375rem; }
   .dash-search { grid-column: 1 / -1; grid-row: 2; }
   .dash-account-identity { max-width: min(38vw, 14rem); }
+  .dash-account summary::after { border-color: currentColor; }
+  .dash-account summary b {
+    width: 40px;
+    height: 40px;
+    border: 2px solid #fff;
+  }
+  .dash-account-department { color: #f8e8f5; }
+  .dash-account-menu { color: #302933; }
+  .dash-search {
+    gap: 8px;
+    padding: 5px 7px 5px 14px;
+    border-radius: 999px;
+    background: #fff;
+  }
+  .dash-search input { flex: 1; min-height: 42px; font-size: 1rem; }
+  .dash-search svg {
+    order: 1;
+    width: 32px;
+    height: 32px;
+    padding: 7px;
+    border-radius: 50%;
+    background: #f3e3ef;
+    color: var(--purple);
+  }
+  .dash-search:focus-within,
+  .dash-top :focus-visible { outline-color: #fff; }
   .dash-content { padding-top: 12px; }
   .dash-greeting {
     margin-bottom: 10px;
@@ -213,16 +254,16 @@
   .patrol-dashboard:is([data-page="cases"], [data-page="videos"]) { --dash-background: #fff; }
   :is([data-page="cases"], [data-page="videos"]) .dash-top {
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-    gap: 6px;
-    padding: max(6px, env(safe-area-inset-top)) 14px 10px;
+    gap: 12px;
+    padding: max(18px, env(safe-area-inset-top)) 16px 14px;
     border: 0;
-    border-radius: 0 0 24px 24px;
-    background: var(--purple-dark);
+    border-radius: 0 0 26px 26px;
+    background: var(--dash-mobile-header-gradient);
     color: #fff;
   }
   :is([data-page="cases"], [data-page="videos"]) .dash-top h1 {
     grid-column: 2;
-    font-size: 1.25rem;
+    font-size: 1.375rem;
     text-align: center;
   }
   :is([data-page="cases"], [data-page="videos"]) .dash-map-back {
@@ -250,8 +291,8 @@
   }
   :is([data-page="cases"], [data-page="videos"]) .dash-account-menu { color: #302933; }
   :is([data-page="cases"], [data-page="videos"]) .dash-search {
-    gap: 4px;
-    padding: 2px 3px 2px 14px;
+    gap: 8px;
+    padding: 5px 7px 5px 14px;
     border-radius: 999px;
     background: white;
   }

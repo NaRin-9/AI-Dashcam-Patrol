@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import RiskDetails from './RiskDetails'
+import RiskDetails from '@/components/risk-cases/RiskDetails'
 import { riskLabels } from '@/utils/risk-case-format'
 import './risk-map.css'
 

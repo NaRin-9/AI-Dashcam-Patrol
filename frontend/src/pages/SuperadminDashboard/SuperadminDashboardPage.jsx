@@ -1,10 +1,11 @@
 import { useState, useEffect, useCallback } from 'react'
-import DashboardGreeting from '@/components/layout/dashboard/DashboardGreeting'
-import DashboardLayout from '@/components/layout/dashboard/DashboardLayout'
+import GreetingBanner from '@/components/layout/app-shell/GreetingBanner'
+import AppShell from '@/components/layout/app-shell/AppShell'
+import { showConfirm } from '@/components/ui/ConfirmDialog'
 import { useAuth } from '@/contexts/AuthContext'
 import { Link, useSearchParams } from '@/routes/router'
 import { apiGet, apiPost, apiPut, apiDelete } from '@/services/api'
-import SurveyMap from '@/components/risk-cases/SurveyMap'
+import SurveyMap from '@/components/survey-map/SurveyMap'
 import useSurvey from '@/hooks/useSurvey'
 import './superadmin-dashboard.css'
 
@@ -49,7 +50,6 @@ export default function SuperadminDashboardPage() {
   // User Modals state
   const [showAddModal, setShowAddModal] = useState(false)
   const [showEditModal, setShowEditModal] = useState(false)
-  const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [selectedUser, setSelectedUser] = useState(null)
   const [modalLoading, setModalLoading] = useState(false)
   const [modalError, setModalError] = useState(null)
@@ -57,7 +57,6 @@ export default function SuperadminDashboardPage() {
   // Department Modals state
   const [showAddDeptModal, setShowAddDeptModal] = useState(false)
   const [showEditDeptModal, setShowEditDeptModal] = useState(false)
-  const [showDeleteDeptModal, setShowDeleteDeptModal] = useState(false)
   const [selectedDept, setSelectedDept] = useState(null)
   const [deptFormData, setDeptFormData] = useState({ name: '', description: '' })
 
@@ -242,20 +241,15 @@ export default function SuperadminDashboardPage() {
   }
 
   // Delete User Handler
-  async function handleDeleteUser() {
-    if (!selectedUser) return
-    setModalLoading(true)
-    setModalError(null)
+  async function handleDeleteUser(user = selectedUser) {
+    if (!user) return
     try {
-      await apiDelete(`/admin/users/${selectedUser.id}`)
-      setShowDeleteModal(false)
+      await apiDelete(`/admin/users/${user.id}`)
       setSelectedUser(null)
       await fetchUsers()
       await fetchDepartments()
     } catch (err) {
-      setModalError(err.message || 'ไม่สามารถลบผู้ใช้งานได้')
-    } finally {
-      setModalLoading(false)
+      throw new Error(err.message || 'ไม่สามารถลบผู้ใช้งานได้')
     }
   }
 
@@ -327,20 +321,15 @@ export default function SuperadminDashboardPage() {
     }
   }
 
-  async function handleDeleteDept() {
-    if (!selectedDept) return
-    setModalLoading(true)
-    setModalError(null)
+  async function handleDeleteDept(department = selectedDept) {
+    if (!department) return
     try {
-      await apiDelete(`/departments/${selectedDept.id}`)
-      setShowDeleteDeptModal(false)
+      await apiDelete(`/departments/${department.id}`)
       setSelectedDept(null)
       await fetchDepartments()
       await fetchUsers()
     } catch (err) {
-      setModalError(err.message || 'ไม่สามารถลบแผนกได้')
-    } finally {
-      setModalLoading(false)
+      throw new Error(err.message || 'ไม่สามารถลบแผนกได้')
     }
   }
 
@@ -361,9 +350,12 @@ export default function SuperadminDashboardPage() {
   }
 
   function openDeleteModal(u) {
-    setSelectedUser(u)
-    setModalError(null)
-    setShowDeleteModal(true)
+    showConfirm({
+      title: 'ยืนยันการลบผู้ใช้',
+      content: `บัญชี ${u.username} จะถูกปิดการใช้งานและไม่สามารถเข้าสู่ระบบได้`,
+      onConfirm: () => handleDeleteUser(u),
+      errorMessage: 'ไม่สามารถลบผู้ใช้งานได้',
+    })
   }
 
   function openEditDeptModal(d) {
@@ -374,9 +366,12 @@ export default function SuperadminDashboardPage() {
   }
 
   function openDeleteDeptModal(d) {
-    setSelectedDept(d)
-    setModalError(null)
-    setShowDeleteDeptModal(true)
+    showConfirm({
+      title: 'ยืนยันการลบแผนก',
+      content: `ผู้ใช้งานในแผนก ${d.name} จำนวน ${d.userCount || 0} คนจะถูกปลดสังกัดแผนก แต่บัญชีจะไม่ถูกลบ`,
+      onConfirm: () => handleDeleteDept(d),
+      errorMessage: 'ไม่สามารถลบแผนกได้',
+    })
   }
 
   // Filtered Users
@@ -411,7 +406,7 @@ export default function SuperadminDashboardPage() {
 
   return (
     <>
-      <DashboardLayout
+      <AppShell
         activePage={page}
         title={title}
         query={isOverview ? alertSearch : userSearch}
@@ -421,7 +416,7 @@ export default function SuperadminDashboardPage() {
           {currentView === 'dashboard' ? (
             /* ================= VIEW: DASHBOARD ================= */
             <>
-              <DashboardGreeting
+              <GreetingBanner
                 action={
                   <div className="superadmin-time-pills">
                     <button
@@ -883,7 +878,7 @@ export default function SuperadminDashboardPage() {
             </section>
           )}
         </div>
-      </DashboardLayout>
+      </AppShell>
 
       {/* ================= MODAL: ADD USER ================= */}
       {showAddModal && (
@@ -1092,44 +1087,6 @@ export default function SuperadminDashboardPage() {
         </div>
       )}
 
-      {/* ================= MODAL: DELETE USER ================= */}
-      {showDeleteModal && selectedUser && (
-        <div className="superadmin-modal-overlay" onClick={() => setShowDeleteModal(false)}>
-          <div className="superadmin-modal" onClick={(e) => e.stopPropagation()}>
-            <div className="superadmin-modal-header">
-              <h3>🗑️ ยืนยันการลบผู้ใช้งาน</h3>
-              <button className="superadmin-modal-close" onClick={() => setShowDeleteModal(false)}>×</button>
-            </div>
-            <div className="superadmin-modal-body">
-              {modalError && (
-                <div style={{ padding: '8px 12px', background: '#fee2e2', color: '#b91c1c', borderRadius: 6, fontSize: '0.85rem' }}>
-                  ⚠️ {modalError}
-                </div>
-              )}
-              <p style={{ margin: 0, fontSize: '0.95rem', color: '#374151' }}>
-                คุณแน่ใจหรือไม่ว่าต้องการลบผู้ใช้ <strong>{selectedUser.username}</strong> ({selectedUser.role})?
-              </p>
-              <p style={{ fontSize: '0.85rem', color: '#6b7280', margin: '8px 0 0' }}>
-                บัญชีผู้ใช้นี้จะถูกปิดการใช้งาน (Deactivate) และจะไม่สามารถเข้าสู่ระบบได้
-              </p>
-            </div>
-            <div className="superadmin-modal-footer">
-              <button type="button" className="btn-secondary" onClick={() => setShowDeleteModal(false)}>
-                ยกเลิก
-              </button>
-              <button
-                type="button"
-                className="btn-danger"
-                onClick={handleDeleteUser}
-                disabled={modalLoading}
-              >
-                {modalLoading ? 'กำลังลบ...' : 'ยืนยันลบผู้ใช้'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* ================= MODAL: ADD DEPARTMENT ================= */}
       {showAddDeptModal && (
         <div className="superadmin-modal-overlay" onClick={() => setShowAddDeptModal(false)}>
@@ -1224,43 +1181,6 @@ export default function SuperadminDashboardPage() {
         </div>
       )}
 
-      {/* ================= MODAL: DELETE DEPARTMENT ================= */}
-      {showDeleteDeptModal && selectedDept && (
-        <div className="superadmin-modal-overlay" onClick={() => setShowDeleteDeptModal(false)}>
-          <div className="superadmin-modal" onClick={(e) => e.stopPropagation()}>
-            <div className="superadmin-modal-header">
-              <h3>🗑️ ยืนยันการลบแผนก</h3>
-              <button className="superadmin-modal-close" onClick={() => setShowDeleteDeptModal(false)}>×</button>
-            </div>
-            <div className="superadmin-modal-body">
-              {modalError && (
-                <div style={{ padding: '8px 12px', background: '#fee2e2', color: '#b91c1c', borderRadius: 6, fontSize: '0.85rem' }}>
-                  ⚠️ {modalError}
-                </div>
-              )}
-              <p style={{ margin: 0, fontSize: '0.95rem', color: '#374151' }}>
-                คุณแน่ใจหรือไม่ว่าต้องการลบแผนก <strong>{selectedDept.name}</strong>?
-              </p>
-              <p style={{ fontSize: '0.85rem', color: '#6b7280', margin: '8px 0 0' }}>
-                ผู้ใช้งานที่สังกัดแผนกนี้ ({selectedDept.userCount || 0} คน) จะถูกปลดสังกัดแผนกโดยอัตโนมัติ (ไม่ถูกลบบัญชี)
-              </p>
-            </div>
-            <div className="superadmin-modal-footer">
-              <button type="button" className="btn-secondary" onClick={() => setShowDeleteDeptModal(false)}>
-                ยกเลิก
-              </button>
-              <button
-                type="button"
-                className="btn-danger"
-                onClick={handleDeleteDept}
-                disabled={modalLoading}
-              >
-                {modalLoading ? 'กำลังลบ...' : 'ยืนยันลบแผนก'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </>
   )
 }
