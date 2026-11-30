@@ -22,8 +22,8 @@ const myVideosItem = { page: 'videos', path: '/my-videos', icon: 'video', label:
 const notificationsItem = { page: 'notifications', path: '/notifications', icon: 'notifications', label: 'การแจ้งเตือน' }
 
 const superadminGroupItems = [
-  { page: 'superadmin-users', path: '/superadmin?view=users', icon: 'users', label: 'จัดการผู้ใช้' },
-  { page: 'superadmin-departments', path: '/superadmin?view=departments', icon: 'departments', label: 'จัดการแผนก' },
+  { page: 'superadmin-users', path: '/superadmin/users', icon: 'users', label: 'จัดการผู้ใช้' },
+  { page: 'superadmin-departments', path: '/superadmin/departments', icon: 'departments', label: 'จัดการแผนก' },
 ]
 
 // Share sidebar & group expansion state across routes within this app session.

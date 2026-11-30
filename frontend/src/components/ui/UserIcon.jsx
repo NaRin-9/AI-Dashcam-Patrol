@@ -20,6 +20,9 @@ import {
   AlertTriangle,
   CircleAlert,
   MapPin,
+  BuildingComplex,
+  Pencil,
+  Trash
 } from 'lucide-react'
 
 const iconComponents = {
@@ -33,6 +36,7 @@ const iconComponents = {
   chevronDown: ChevronDown,
   expand: ExternalLink,
   users: Users,
+  buildingComplex: BuildingComplex,
   departments: Building2,
   patrol: Compass,
   admin: Shield,
@@ -44,6 +48,10 @@ const iconComponents = {
   alert: AlertTriangle,
   near: CircleAlert,
   pin: MapPin,
+  Pencil: Pencil,
+  pencil: Pencil,
+  Trash: Trash,
+  trash: Trash,
 }
 
 export default function UserIcon({ name, size = 20, className = '' }) {
