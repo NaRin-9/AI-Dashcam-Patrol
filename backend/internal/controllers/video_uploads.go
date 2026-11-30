@@ -17,18 +17,14 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-const (
-	maxVideoBytes   = 500 << 20
-	maxRequestBytes = maxVideoBytes + (1 << 20)
-)
-
 type VideoUploadsController struct {
-	db  *sql.DB
-	dir string
+	db          *sql.DB
+	dir         string
+	playbackKey []byte
 }
 
-func NewVideoUploadsController(db *sql.DB, dir string) *VideoUploadsController {
-	return &VideoUploadsController{db: db, dir: dir}
+func NewVideoUploadsController(db *sql.DB, dir, jwtSecret string) *VideoUploadsController {
+	return &VideoUploadsController{db: db, dir: dir, playbackKey: []byte("video-playback:" + jwtSecret)}
 }
 
 func (ctrl *VideoUploadsController) ListMine(c *gin.Context) {
@@ -65,11 +61,6 @@ func replyVideoListError(c *gin.Context, err error) {
 }
 
 func (ctrl *VideoUploadsController) Upload(c *gin.Context) {
-	if c.Request.ContentLength > maxRequestBytes {
-		replyUploadReadError(c, &http.MaxBytesError{Limit: maxRequestBytes})
-		return
-	}
-	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, maxRequestBytes)
 	reader, err := c.Request.MultipartReader()
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "กรุณาแนบไฟล์วิดีโอ"})
@@ -77,7 +68,7 @@ func (ctrl *VideoUploadsController) Upload(c *gin.Context) {
 	}
 	part, err := reader.NextPart()
 	if err != nil {
-		replyUploadReadError(c, err)
+		replyUploadReadError(c)
 		return
 	}
 
@@ -109,14 +100,14 @@ func (ctrl *VideoUploadsController) Upload(c *gin.Context) {
 			_ = os.Remove(file.Name())
 		}
 	}()
-	size, err := io.Copy(file, io.LimitReader(io.MultiReader(bytes.NewReader(header), part), maxVideoBytes+1))
+	size, err := io.Copy(file, io.MultiReader(bytes.NewReader(header), part))
 	closeErr := file.Close()
 	if err != nil {
 		var pathErr *os.PathError
 		if errors.As(err, &pathErr) {
 			replyUploadStorageError(c, err)
 		} else {
-			replyUploadReadError(c, err)
+			replyUploadReadError(c)
 		}
 		return
 	}
@@ -124,12 +115,8 @@ func (ctrl *VideoUploadsController) Upload(c *gin.Context) {
 		replyUploadStorageError(c, closeErr)
 		return
 	}
-	if size > maxVideoBytes {
-		c.JSON(http.StatusRequestEntityTooLarge, gin.H{"error": "ไฟล์ต้องมีขนาดไม่เกิน 500 MB"})
-		return
-	}
 	if _, err := reader.NextPart(); err != io.EOF {
-		replyUploadReadError(c, err)
+		replyUploadReadError(c)
 		return
 	}
 
@@ -162,12 +149,7 @@ func hasVideoContainerHeader(header []byte) bool {
 	}
 }
 
-func replyUploadReadError(c *gin.Context, err error) {
-	var sizeErr *http.MaxBytesError
-	if errors.As(err, &sizeErr) {
-		c.JSON(http.StatusRequestEntityTooLarge, gin.H{"error": "ไฟล์ต้องมีขนาดไม่เกิน 500 MB"})
-		return
-	}
+func replyUploadReadError(c *gin.Context) {
 	c.JSON(http.StatusBadRequest, gin.H{"error": "กรุณาส่งวิดีโอครั้งละหนึ่งไฟล์ต่อคำขอ"})
 }
 
