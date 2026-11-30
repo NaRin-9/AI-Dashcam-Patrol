@@ -26,7 +26,8 @@ func Setup(deps Dependencies) *gin.Engine {
 	r := gin.New()
 
 	// ใช้งาน Logger และ Recovery พื้นฐานของ Gin
-	r.Use(gin.Logger(), gin.Recovery())
+	// Playback URLs carry short-lived credentials in the query string.
+	r.Use(gin.LoggerWithConfig(gin.LoggerConfig{SkipQueryString: true}), gin.Recovery())
 
 	// CORS middleware รองรับ credentials สำหรับ cookies
 	r.Use(corsMiddleware(deps.AllowedOrigin))
@@ -38,6 +39,10 @@ func Setup(deps Dependencies) *gin.Engine {
 		api.POST("/auth/register", deps.AuthController.Register)
 		api.POST("/auth/login", deps.AuthController.Login)
 		api.POST("/auth/refresh", deps.AuthController.RefreshToken)
+		if deps.VideoUploadsController != nil {
+			api.GET("/videos/:id/content", deps.VideoUploadsController.ServeVideo)
+			api.HEAD("/videos/:id/content", deps.VideoUploadsController.ServeVideo)
+		}
 
 		// Authenticated endpoints (ทุก role ที่ผ่านการ login)
 		authenticated := api.Group("")
@@ -62,6 +67,7 @@ func Setup(deps Dependencies) *gin.Engine {
 			if deps.VideoUploadsController != nil {
 				authenticated.GET("/videos", deps.VideoUploadsController.ListMine)
 				authenticated.POST("/videos", deps.VideoUploadsController.Upload)
+				authenticated.GET("/videos/:id/playback", deps.VideoUploadsController.CreatePlayback)
 			}
 
 			// Admin & Superadmin endpoints (จัดการผู้ใช้: เพิ่ม ลบ แก้ไข ทั้ง user, admin, superadmin)

@@ -86,7 +86,7 @@ func main() {
 	userController := controllers.NewUserController(userService)
 	deptController := controllers.NewDepartmentController(deptService)
 	riskReportsController := controllers.NewRiskReportsController()
-	videoUploadsController := controllers.NewVideoUploadsController(db, videoUploadDir())
+	videoUploadsController := controllers.NewVideoUploadsController(db, videoUploadDir(), cfg.JWTSecret)
 
 	// กำหนด Routes และ Engine
 	router := routes.Setup(routes.Dependencies{

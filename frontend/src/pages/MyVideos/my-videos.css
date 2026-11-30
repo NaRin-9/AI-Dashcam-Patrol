@@ -1,13 +1,4 @@
 .my-videos { max-width: 1050px; margin-inline: auto; }
-.my-videos-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-.my-videos-refresh {
-  padding: 7px 12px;
-  border: 1px solid var(--dash-line);
-  border-radius: 8px;
-  color: var(--purple);
-  background: white;
-}
-.my-videos-refresh:disabled { opacity: .6; cursor: default; }
 .my-videos-list { margin: 0; padding: 0; list-style: none; }
 .my-videos-list li {
   display: grid;
@@ -28,6 +19,23 @@
 }
 .my-videos-file { display: grid; gap: 4px; overflow-wrap: anywhere; font-size: 1rem; }
 .my-videos-file small { color: var(--dash-muted); font-size: .875rem; }
+.my-videos-row-actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+.patrol-dashboard .my-videos-play {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 5px 10px;
+  border: 1px solid #e5d5e2;
+  border-radius: 8px;
+  background: #faf4f9;
+  color: var(--purple-dark);
+  font-size: .875rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.my-videos-play:hover { background: #f2e4f0; }
 .my-videos-status {
   padding: 5px 8px;
   border-radius: 8px;
@@ -40,6 +48,10 @@
 .my-videos-status[data-status="processing"] { background: #ede7f7; color: #4d2b86; }
 .my-videos-status[data-status="processed"] { background: #e1f3ea; color: #176447; }
 .my-videos-status[data-status="failed"] { background: #fae7ea; color: #9c2134; }
+.video-player-title { display: block; overflow-wrap: anywhere; }
+.video-player video { display: block; width: 100%; max-height: 70dvh; background: #211922; border-radius: 8px; }
+.video-player-loading { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 28px 8px; }
+.video-player-error { margin: 16px 0 0; color: #9c2134; }
 
 @media (max-width: 760px) {
   [data-page="videos"] .dash-search svg {
@@ -58,13 +70,7 @@
   .my-videos { padding: 0; border: 0; }
   .my-videos > header { align-items: start; gap: 8px; margin-bottom: 12px; }
   .my-videos > header h2 { font-size: 1.0625rem; }
-  .my-videos-actions {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    width: 100%;
-  }
-  .my-videos-actions .my-videos-refresh,
-  .my-videos-actions .video-upload-trigger {
+  .my-videos .video-upload-trigger {
     min-height: 44px;
     padding: 6px 8px;
     border-radius: 12px;
@@ -80,6 +86,8 @@
   }
   .my-videos-icon { width: 32px; height: 32px; }
   .my-videos-file { font-size: .875rem; }
+  .my-videos-row-actions { flex-direction: column; align-items: end; gap: 5px; }
+  .patrol-dashboard .my-videos-play { font-size: .75rem; }
   .my-videos-file small, .my-videos-status { font-size: .75rem; }
   .my-videos-status { max-width: min(28vw, 9rem); padding: 4px 6px; }
   .my-videos > .dash-empty {

@@ -2,7 +2,6 @@ import { useRef, useState } from 'react'
 import { uploadVideo } from '@/services/api'
 import './video-upload.css'
 
-const maxVideoBytes = 500 * 1024 * 1024
 const formatSize = new Intl.NumberFormat('th-TH', { maximumFractionDigits: 1 })
 
 export default function VideoUpload({ onUploaded }) {
@@ -19,7 +18,7 @@ export default function VideoUpload({ onUploaded }) {
     const accepted = []
     const rejected = []
     for (const file of files) {
-      if (/\.(mp4|mov)$/i.test(file.name) && file.size > 0 && file.size <= maxVideoBytes) {
+      if (/\.(mp4|mov)$/i.test(file.name) && file.size > 0) {
         accepted.push({ id: nextId.current++, file, status: 'ready', progress: 0 })
       } else {
         rejected.push(file.name)
@@ -102,7 +101,7 @@ export default function VideoUpload({ onUploaded }) {
             </svg>
             <span>ลากไฟล์มาวาง หรือ <strong>เลือกไฟล์</strong></span>
           </label>
-          <p className="video-upload-hint">รองรับ MP4 และ MOV ขนาดไม่เกิน 500 MB ต่อไฟล์</p>
+          <p className="video-upload-hint">รองรับไฟล์ MP4 และ MOV</p>
           {notice && <p className="video-upload-error" role="alert">{notice}</p>}
           {items.length > 0 && <ul className="video-upload-items" aria-label="ไฟล์วิดีโอ">
             {items.map(({ id, file, status, progress, error }) => (
