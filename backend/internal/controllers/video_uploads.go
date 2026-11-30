@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/binary"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"os"
@@ -14,6 +15,7 @@ import (
 
 	"ai-dashcam-patrol/backend/internal/entities/videoupload"
 	"ai-dashcam-patrol/backend/internal/middleware"
+	"ai-dashcam-patrol/backend/internal/services"
 	"github.com/gin-gonic/gin"
 )
 
@@ -25,10 +27,11 @@ const (
 type VideoUploadsController struct {
 	db  *sql.DB
 	dir string
+	hub *services.NotificationHub
 }
 
-func NewVideoUploadsController(db *sql.DB, dir string) *VideoUploadsController {
-	return &VideoUploadsController{db: db, dir: dir}
+func NewVideoUploadsController(db *sql.DB, dir string, hub *services.NotificationHub) *VideoUploadsController {
+	return &VideoUploadsController{db: db, dir: dir, hub: hub}
 }
 
 func (ctrl *VideoUploadsController) ListMine(c *gin.Context) {
@@ -165,6 +168,19 @@ func (ctrl *VideoUploadsController) Upload(c *gin.Context) {
 		return
 	}
 	saved = true
+	if ctrl.hub != nil {
+		ctrl.hub.Publish(user.ID, services.NotificationEvent{
+			ID:   fmt.Sprintf("video:%s:%s", id, status),
+			Type: "notification",
+			Data: gin.H{
+				"id":       fmt.Sprintf("video:%s:%s", id, status),
+				"title":    name,
+				"message":  "อัปโหลดวิดีโอใหม่แล้ว และกำลังรอประมวลผล",
+				"category": "video",
+				"severity": status,
+			},
+		})
+	}
 	c.JSON(http.StatusCreated, gin.H{"id": id, "name": name, "sizeBytes": size, "status": status})
 }
 

@@ -1,12 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { useAuth } from './AuthContext'
-import { apiGet } from '@/services/api'
+import { apiGet, apiStream } from '@/services/api'
 import { riskLabels } from '@/utils/risk-case-format'
 import Toast from '@/components/ui/Toast'
 
 const NotificationContext = createContext(null)
 const readStoragePrefix = 'pea-patrol:read-notifications:'
-const refreshIntervalMs = 30000
 
 function readIdsFor(userId) {
   try {
@@ -36,6 +35,32 @@ function getItems(surveyData, videos) {
   return [...riskItems, ...videoItems]
 }
 
+async function consumeStream(signal, onEvent) {
+  const response = await apiStream('/notifications/stream', { signal })
+  if (!response.body) throw new Error('SSE stream is unavailable')
+  const reader = response.body.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
+
+  while (!signal.aborted) {
+    const { value, done } = await reader.read()
+    if (done) break
+    buffer += decoder.decode(value, { stream: true })
+    const frames = buffer.split(/\r?\n\r?\n/)
+    buffer = frames.pop() || ''
+    for (const frame of frames) {
+      const lines = frame.split(/\r?\n/)
+      const event = { id: '', type: 'message', data: [] }
+      for (const line of lines) {
+        if (line.startsWith('id:')) event.id = line.slice(3).trim()
+        if (line.startsWith('event:')) event.type = line.slice(6).trim()
+        if (line.startsWith('data:')) event.data.push(line.slice(5).trim())
+      }
+      if (event.data.length) onEvent({ ...event, data: event.data.join('\n') })
+    }
+  }
+}
+
 export function NotificationProvider({ children }) {
   const { user, isAuthenticated } = useAuth()
   const [unreadCount, setUnreadCount] = useState(0)
@@ -61,22 +86,56 @@ export function NotificationProvider({ children }) {
     knownIds.current = ids
   }, [isAuthenticated, user?.id])
 
+  const handleEvent = useCallback((event) => {
+    if (event.type !== 'notification' || !event.data) return
+    let notification
+    try {
+      notification = JSON.parse(event.data)
+    } catch {
+      return
+    }
+    const id = event.id || notification.id
+    if (!id || knownIds.current?.has(id)) return
+    knownIds.current ??= new Set()
+    knownIds.current.add(id)
+    if (!readIdsFor(user?.id).has(id)) setUnreadCount((current) => current + 1)
+    setToast({
+      title: 'มีแจ้งเตือนใหม่',
+      message: [notification.title, notification.message].filter(Boolean).join(' · '),
+    })
+  }, [user?.id])
+
   useEffect(() => {
     knownIds.current = null
     setUnreadCount(0)
     setToast(null)
     if (!isAuthenticated) return undefined
-    refresh()
-    const timer = window.setInterval(refresh, refreshIntervalMs)
+    const controller = new AbortController()
+    let reconnectTimer
+    let active = true
+    const connect = async () => {
+      try {
+        await refresh()
+        if (!active) return
+        await consumeStream(controller.signal, handleEvent)
+      } catch (error) {
+        if (!active) return
+        if (error?.status === 404) return
+      }
+      if (active && !controller.signal.aborted) reconnectTimer = window.setTimeout(connect, 3000)
+    }
+    connect()
     const syncReadState = () => refresh()
     window.addEventListener('storage', syncReadState)
     window.addEventListener('notifications-read', syncReadState)
     return () => {
-      window.clearInterval(timer)
+      active = false
+      controller.abort()
+      window.clearTimeout(reconnectTimer)
       window.removeEventListener('storage', syncReadState)
       window.removeEventListener('notifications-read', syncReadState)
     }
-  }, [isAuthenticated, refresh, user?.id])
+  }, [handleEvent, isAuthenticated, refresh, user?.id])
 
   return (
     <NotificationContext.Provider value={{ unreadCount, refresh }}>

@@ -92,6 +92,18 @@ export async function apiGet(path, { signal } = {}) {
   return apiFetch(path, { signal })
 }
 
+export async function apiStream(path, { signal } = {}) {
+  const headers = {}
+  if (accessToken) headers.Authorization = `Bearer ${accessToken}`
+  let res = await fetch(`${BASE_URL}${path}`, { headers, credentials: 'include', signal })
+  if (res.status === 401 && await tryRefresh()) {
+    headers.Authorization = `Bearer ${accessToken}`
+    res = await fetch(`${BASE_URL}${path}`, { headers, credentials: 'include', signal })
+  }
+  if (!res.ok) throw new ApiError(res.status, await res.json().catch(() => ({ error: 'เชื่อมต่อการแจ้งเตือนไม่สำเร็จ' })))
+  return res
+}
+
 export async function apiPost(path, body) {
   return apiFetch(path, {
     method: 'POST',
