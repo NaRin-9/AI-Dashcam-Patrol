@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import AppShell from '@/components/layout/app-shell/AppShell'
 import Icon from '@/components/ui/UserIcon'
+import FilterPopover from '@/components/ui/FilterPopover'
 import { useAuth } from '@/contexts/AuthContext'
 import useSurvey from '@/hooks/useSurvey'
+import useMediaQuery from '@/hooks/useMediaQuery'
 import { Link } from '@/routes/router'
 import { apiGet } from '@/services/api'
 import { captureTime, riskLabels } from '@/utils/risk-case-format'
@@ -27,12 +29,26 @@ const notificationDayLabel = new Intl.DateTimeFormat('th-TH', {
   timeZone: 'Asia/Bangkok',
 })
 
-const filters = [
-  { key: 'all', label: 'ทั้งหมด' },
-  { key: 'risk', label: 'จุดเสี่ยง' },
-  { key: 'video', label: 'วิดีโอ' },
-  { key: 'unread', label: 'ยังไม่อ่าน' },
+const filterOptions = {
+  category: [{ value: 'risk', label: 'จุดเสี่ยง' }, { value: 'video', label: 'วิดีโอ' }],
+  read: [{ value: 'unread', label: 'ยังไม่อ่าน' }, { value: 'read', label: 'อ่านแล้ว' }],
+  severity: [
+    { value: 'touching', label: 'สัมผัสแนวสายไฟ', category: 'risk' },
+    { value: 'near', label: 'ใกล้แนวสายไฟ', category: 'risk' },
+    ...Object.entries(videoStatusText).map(([value, item]) => ({ value, label: item.label, category: 'video' })),
+  ],
+}
+const emptyFilters = () => ({ category: [], read: [], severity: [], date: 'all', from: '', to: '' })
+const filterGroups = [
+  { key: 'category', label: 'ประเภทแจ้งเตือน', options: filterOptions.category },
+  { key: 'read', label: 'สถานะการอ่าน', options: filterOptions.read },
+  { key: 'severity', label: 'สถานะหรือระดับ', options: (draft) => filterOptions.severity.filter((option) => !draft.category.length || draft.category.includes(option.category)) },
 ]
+
+function updateFilterDependencies(next, group) {
+  if (group !== 'category') return next
+  return { ...next, severity: next.severity.filter((item) => !next.category.length || filterOptions.severity.some((option) => option.value === item && next.category.includes(option.category))) }
+}
 
 function getNotificationDayKey(timestamp) {
   return timestamp ? notificationDayKey.format(new Date(timestamp)) : 'unknown'
@@ -70,9 +86,10 @@ export default function NotificationsPage() {
   const { user } = useAuth()
   const storageKey = readStorageKey(user?.id)
   const { data: surveyData, error: surveyError } = useSurvey()
+  const isMobile = useMediaQuery('(max-width: 760px)')
 
   const [query, setQuery] = useState('')
-  const [activeFilter, setActiveFilter] = useState('all')
+  const [filters, setFilters] = useState(emptyFilters)
   const [videoState, setVideoState] = useState({ videos: [], loaded: false, error: false })
   const [readIds, setReadIds] = useState(() => loadReadIds(storageKey))
 
@@ -100,6 +117,7 @@ export default function NotificationsPage() {
     setReadIds(nextSet)
     try {
       localStorage.setItem(storageKey, JSON.stringify([...nextSet]))
+      window.dispatchEvent(new Event('notifications-read'))
     } catch {
       // Ignore storage quota or private browsing restrictions.
     }
@@ -174,10 +192,16 @@ export default function NotificationsPage() {
 
   const term = query.trim().toLowerCase()
   const visible = useMemo(() => {
+    const today = getNotificationDayKey(new Date().toISOString())
+    const weekStart = getNotificationDayKey(new Date(Date.now() - 6 * 86400000).toISOString())
     return notifications.filter((item) => {
-      if (activeFilter === 'risk' && item.category !== 'risk') return false
-      if (activeFilter === 'video' && item.category !== 'video') return false
-      if (activeFilter === 'unread' && readIds.has(item.id)) return false
+      if (filters.category.length && !filters.category.includes(item.category)) return false
+      if (filters.read.length && !filters.read.includes(readIds.has(item.id) ? 'read' : 'unread')) return false
+      if (filters.severity.length && !filters.severity.includes(item.severity)) return false
+      const day = getNotificationDayKey(item.timestamp)
+      if (filters.date === 'today' && day !== today) return false
+      if (filters.date === 'week' && (day === 'unknown' || day < weekStart || day > today)) return false
+      if (filters.date === 'custom' && (day === 'unknown' || (filters.from && day < filters.from) || (filters.to && day > filters.to))) return false
       if (!term) return true
       return (
         item.title.toLowerCase().includes(term) ||
@@ -186,7 +210,10 @@ export default function NotificationsPage() {
         item.badge.toLowerCase().includes(term)
       )
     })
-  }, [notifications, activeFilter, readIds, term])
+  }, [notifications, filters, readIds, term])
+
+  const hasFilters = Boolean(filters.category.length || filters.read.length || filters.severity.length || filters.date !== 'all')
+  const filterButton = <FilterPopover value={filters} onApply={setFilters} emptyValue={emptyFilters} groups={filterGroups} active={hasFilters} title="ตัวกรองการแจ้งเตือน" ariaLabel="ตัวกรองการแจ้งเตือน" mobile={isMobile} onGroupChange={updateFilterDependencies} dateFilter />
 
   const visibleGroups = useMemo(() => {
     const groups = new Map()
@@ -222,6 +249,7 @@ export default function NotificationsPage() {
       title="การแจ้งเตือน"
       query={query}
       onQueryChange={setQuery}
+      searchAction={isMobile ? filterButton : null}
     >
       <div className="dash-grid risk-list-grid notifications-grid">
         <section className="dash-panel notifications-panel" aria-label="ศูนย์รวมการแจ้งเตือน" aria-busy={loading}>
@@ -237,45 +265,12 @@ export default function NotificationsPage() {
           </button>
         </header>
 
-        <div className="notifications-overview" aria-label="สรุปการแจ้งเตือน">
-          <div className="notifications-overview-card" data-tone="total">
-            <span className="notifications-overview-icon"><Icon name="notifications" size={18} /></span>
-            <span><small>ทั้งหมด</small><strong>{counts.all}</strong><em>รายการ</em></span>
-          </div>
-          <div className="notifications-overview-card" data-tone="risk">
-            <span className="notifications-overview-icon"><Icon name="alert" size={18} /></span>
-            <span><small>จุดเสี่ยง</small><strong>{counts.risk}</strong><em>ตรวจพบจากการสำรวจ</em></span>
-          </div>
-          <div className="notifications-overview-card" data-tone="video">
-            <span className="notifications-overview-icon"><Icon name="video" size={18} /></span>
-            <span><small>วิดีโอ</small><strong>{counts.video}</strong><em>สถานะการประมวลผล</em></span>
-          </div>
-          <div className="notifications-overview-card" data-tone="unread">
-            <span className="notifications-overview-icon"><Icon name="checkAll" size={18} /></span>
-            <span><small>ยังไม่อ่าน</small><strong>{counts.unread}</strong><em>{counts.unread ? 'ต้องติดตาม' : 'อ่านครบแล้ว'}</em></span>
-          </div>
-        </div>
-
         <div className="notifications-toolbar">
           <div className="notifications-feed-title">
             <strong>กิจกรรมล่าสุด</strong>
             <span>{visible.length} รายการ</span>
           </div>
-          <div className="notifications-filters" role="tablist" aria-label="กรองการแจ้งเตือน">
-            {filters.map(({ key, label }) => (
-              <button
-                key={key}
-                type="button"
-                role="tab"
-                aria-selected={activeFilter === key}
-                className="notifications-tab"
-                onClick={() => setActiveFilter(key)}
-              >
-                <span>{label}</span>
-                <b>{counts[key]}</b>
-              </button>
-            ))}
-          </div>
+          {!isMobile && filterButton}
         </div>
 
         {loading && notifications.length === 0 && (
@@ -292,8 +287,8 @@ export default function NotificationsPage() {
           <p className="dash-empty notifications-empty">
             {term
               ? 'ไม่พบการแจ้งเตือนที่ตรงกับคำค้นหา'
-              : activeFilter === 'unread'
-                ? 'ไม่มีการแจ้งเตือนที่ยังไม่อ่าน'
+              : hasFilters
+                ? 'ไม่มีการแจ้งเตือนที่ตรงกับตัวกรอง'
                 : 'ยังไม่มีการแจ้งเตือนในขณะนี้'}
           </p>
         )}

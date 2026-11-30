@@ -1,4 +1,5 @@
 import { AuthProvider, useAuth } from '@/contexts/AuthContext'
+import { NotificationProvider } from '@/contexts/NotificationContext'
 import useMediaQuery from '@/hooks/useMediaQuery'
 import { routes } from '@/routes'
 import { Navigate, Route, Router, Routes, ScrollToTop } from '@/routes/router'
@@ -43,8 +44,10 @@ export default function App() {
   return (
     <Router>
       <AuthProvider>
-        <ScrollToTop />
-        <AppRoutes />
+        <NotificationProvider>
+          <ScrollToTop />
+          <AppRoutes />
+        </NotificationProvider>
       </AuthProvider>
     </Router>
   )
