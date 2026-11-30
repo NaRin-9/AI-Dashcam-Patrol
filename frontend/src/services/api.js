@@ -110,12 +110,13 @@ export async function apiDelete(path) {
   return apiFetch(path, { method: 'DELETE' })
 }
 
-export async function uploadVideo(file, onProgress) {
+export async function uploadVideo(file, onProgress, { signal } = {}) {
   const form = new FormData()
   form.append('video', file)
 
   function send() {
     return new Promise((resolve, reject) => {
+      signal?.throwIfAborted()
       const request = new XMLHttpRequest()
       request.open('POST', `${BASE_URL}/videos`)
       request.withCredentials = true
@@ -124,12 +125,17 @@ export async function uploadVideo(file, onProgress) {
       request.upload.onprogress = (event) => {
         if (event.lengthComputable) onProgress(Math.floor(event.loaded / event.total * 100))
       }
+      request.upload.onload = () => onProgress(100)
       request.onload = () => {
         if (request.status === 201) resolve(request.response)
         else reject(new ApiError(request.status, request.response ?? { error: 'อัปโหลดไม่สำเร็จ' }))
       }
       request.onerror = () => reject(new Error('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาลองอีกครั้ง'))
+      request.onabort = () => reject(signal?.reason ?? new DOMException('Upload aborted', 'AbortError'))
+      const abort = () => request.abort()
+      request.onloadend = () => signal?.removeEventListener('abort', abort)
       request.send(form)
+      signal?.addEventListener('abort', abort, { once: true })
     })
   }
 
@@ -137,7 +143,10 @@ export async function uploadVideo(file, onProgress) {
     return await send()
   } catch (error) {
     if (error.status !== 401) throw error
-    if (!await tryRefresh()) throw new Error('กรุณาเข้าสู่ระบบใหม่แล้วลองอีกครั้ง')
+    signal?.throwIfAborted()
+    const refreshed = await tryRefresh()
+    signal?.throwIfAborted()
+    if (!refreshed) throw new Error('กรุณาเข้าสู่ระบบใหม่แล้วลองอีกครั้ง')
     onProgress(0)
     return send()
   }

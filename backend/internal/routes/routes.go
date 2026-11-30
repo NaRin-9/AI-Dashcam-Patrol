@@ -62,6 +62,7 @@ func Setup(deps Dependencies) *gin.Engine {
 			if deps.VideoUploadsController != nil {
 				authenticated.GET("/videos", deps.VideoUploadsController.ListMine)
 				authenticated.POST("/videos", deps.VideoUploadsController.Upload)
+				authenticated.DELETE("/videos/:id", deps.VideoUploadsController.DeleteMine)
 			}
 
 			// Admin & Superadmin endpoints (จัดการผู้ใช้: เพิ่ม ลบ แก้ไข ทั้ง user, admin, superadmin)
