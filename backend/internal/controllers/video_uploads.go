@@ -35,7 +35,8 @@ func (ctrl *VideoUploadsController) ListMine(c *gin.Context) {
 	user := middleware.GetCurrentUser(c)
 	rows, err := ctrl.db.QueryContext(c.Request.Context(),
 		`SELECT id, original_name, size_bytes, status, created_at
-		 FROM video_uploads WHERE uploaded_by = $1 ORDER BY created_at DESC, id DESC`, user.ID)
+		 FROM video_uploads WHERE uploaded_by = $1 AND deleted_at IS NULL
+		 ORDER BY created_at DESC, id DESC`, user.ID)
 	if err != nil {
 		replyVideoListError(c, err)
 		return
@@ -57,6 +58,25 @@ func (ctrl *VideoUploadsController) ListMine(c *gin.Context) {
 	}
 	c.Header("Cache-Control", "no-store")
 	c.JSON(http.StatusOK, gin.H{"videos": videos})
+}
+
+func (ctrl *VideoUploadsController) DeleteMine(c *gin.Context) {
+	user := middleware.GetCurrentUser(c)
+	var id string
+	err := ctrl.db.QueryRowContext(c.Request.Context(),
+		`UPDATE video_uploads SET deleted_at = NOW()
+		 WHERE uploaded_by = $1 AND id::text = $2 AND deleted_at IS NULL
+		 RETURNING id`, user.ID, c.Param("id")).Scan(&id)
+	if errors.Is(err, sql.ErrNoRows) {
+		c.JSON(http.StatusNotFound, gin.H{"error": "ไม่พบวิดีโอในรายการของคุณ"})
+		return
+	}
+	if err != nil {
+		_ = c.Error(err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "ลบวิดีโอออกจากรายการไม่สำเร็จ"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"deleted": true})
 }
 
 func replyVideoListError(c *gin.Context, err error) {

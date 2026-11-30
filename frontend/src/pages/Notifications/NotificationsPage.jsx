@@ -15,12 +15,42 @@ const videoStatusText = {
   failed: { label: 'ประมวลผลไม่สำเร็จ', detail: 'ไม่สามารถวิเคราะห์ไฟล์วิดีโอนี้ได้ กรุณาตรวจสอบไฟล์' },
 }
 
+const notificationDayKey = new Intl.DateTimeFormat('en-CA', {
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  timeZone: 'Asia/Bangkok',
+})
+
+const notificationDayLabel = new Intl.DateTimeFormat('th-TH', {
+  dateStyle: 'long',
+  timeZone: 'Asia/Bangkok',
+})
+
 const filters = [
   { key: 'all', label: 'ทั้งหมด' },
   { key: 'risk', label: 'จุดเสี่ยง' },
   { key: 'video', label: 'วิดีโอ' },
   { key: 'unread', label: 'ยังไม่อ่าน' },
 ]
+
+function getNotificationDayKey(timestamp) {
+  return timestamp ? notificationDayKey.format(new Date(timestamp)) : 'unknown'
+}
+
+function getNotificationDayLabel(dayKey) {
+  if (dayKey === 'unknown') return 'ไม่ระบุวันเวลา'
+
+  const todayKey = getNotificationDayKey(new Date().toISOString())
+  if (dayKey === todayKey) return 'วันนี้'
+
+  const yesterday = new Date()
+  yesterday.setDate(yesterday.getDate() - 1)
+  if (dayKey === getNotificationDayKey(yesterday.toISOString())) return 'เมื่อวาน'
+
+  const [year, month, day] = dayKey.split('-').map(Number)
+  return notificationDayLabel.format(new Date(Date.UTC(year, month - 1, day, 12)))
+}
 
 function readStorageKey(userId) {
   return `pea-patrol:read-notifications:${userId || 'guest'}`
@@ -85,12 +115,14 @@ export default function NotificationsPage() {
         category: 'risk',
         severity: level,
         icon: 'alert',
+        categoryLabel: 'จุดเสี่ยง',
         title: `ตรวจพบจุดเสี่ยง ${item.id}`,
         subtitle: item.poleId ? `เสาไฟ ${item.poleId}` : riskLabels[level] || 'จุดเสี่ยงแนวสายไฟ',
         description: hasCoords
           ? `ระดับ${riskLabels[level] || 'จุดเสี่ยง'} · พิกัด ${latitude.toFixed(5)}, ${longitude.toFixed(5)}`
           : `ระดับ${riskLabels[level] || 'จุดเสี่ยง'}`,
         badge: riskLabels[level] || 'จุดเสี่ยง',
+        priorityLabel: level === 'touching' ? 'เร่งด่วน' : 'ควรตรวจสอบ',
         timestamp: item.capturedAt,
         timeMs: Date.parse(item.capturedAt) || 0,
         actionTo: '/risk-cases',
@@ -109,10 +141,12 @@ export default function NotificationsPage() {
         category: 'video',
         severity: video.status,
         icon: 'video',
+        categoryLabel: 'วิดีโอ',
         title: video.name,
         subtitle: `${sizeMb} MB`,
         description: statusMeta.detail,
         badge: statusMeta.label,
+        priorityLabel: video.status === 'failed' ? 'ต้องดำเนินการ' : video.status === 'processed' ? 'เสร็จแล้ว' : 'กำลังดำเนินการ',
         timestamp: video.createdAt,
         timeMs: Date.parse(video.createdAt) || 0,
         actionTo: '/my-videos',
@@ -154,6 +188,20 @@ export default function NotificationsPage() {
     })
   }, [notifications, activeFilter, readIds, term])
 
+  const visibleGroups = useMemo(() => {
+    const groups = new Map()
+    for (const item of visible) {
+      const dayKey = getNotificationDayKey(item.timestamp)
+      if (!groups.has(dayKey)) groups.set(dayKey, [])
+      groups.get(dayKey).push(item)
+    }
+    return [...groups.entries()].map(([dayKey, items]) => ({
+      key: dayKey,
+      label: getNotificationDayLabel(dayKey),
+      items,
+    }))
+  }, [visible])
+
   function markAsRead(id) {
     if (readIds.has(id)) return
     const next = new Set(readIds)
@@ -175,16 +223,9 @@ export default function NotificationsPage() {
       query={query}
       onQueryChange={setQuery}
     >
-      <section className="dash-panel notifications-panel" aria-label="รายการแจ้งเตือน" aria-busy={loading}>
+      <div className="dash-grid risk-list-grid notifications-grid">
+        <section className="dash-panel notifications-panel" aria-label="ศูนย์รวมการแจ้งเตือน" aria-busy={loading}>
         <header className="notifications-header">
-          <div className="notifications-summary">
-            <h2>รายการแจ้งเตือนล่าสุด</h2>
-            <small>
-              {counts.unread > 0
-                ? `ยังไม่อ่าน ${counts.unread} รายการ`
-                : 'อ่านครบทั้งหมดแล้ว'}
-            </small>
-          </div>
           <button
             type="button"
             className="notifications-mark-all"
@@ -196,20 +237,45 @@ export default function NotificationsPage() {
           </button>
         </header>
 
-        <div className="notifications-filters" role="tablist" aria-label="กรองการแจ้งเตือน">
-          {filters.map(({ key, label }) => (
-            <button
-              key={key}
-              type="button"
-              role="tab"
-              aria-selected={activeFilter === key}
-              className="notifications-tab"
-              onClick={() => setActiveFilter(key)}
-            >
-              <span>{label}</span>
-              <b>{counts[key]}</b>
-            </button>
-          ))}
+        <div className="notifications-overview" aria-label="สรุปการแจ้งเตือน">
+          <div className="notifications-overview-card" data-tone="total">
+            <span className="notifications-overview-icon"><Icon name="notifications" size={18} /></span>
+            <span><small>ทั้งหมด</small><strong>{counts.all}</strong><em>รายการ</em></span>
+          </div>
+          <div className="notifications-overview-card" data-tone="risk">
+            <span className="notifications-overview-icon"><Icon name="alert" size={18} /></span>
+            <span><small>จุดเสี่ยง</small><strong>{counts.risk}</strong><em>ตรวจพบจากการสำรวจ</em></span>
+          </div>
+          <div className="notifications-overview-card" data-tone="video">
+            <span className="notifications-overview-icon"><Icon name="video" size={18} /></span>
+            <span><small>วิดีโอ</small><strong>{counts.video}</strong><em>สถานะการประมวลผล</em></span>
+          </div>
+          <div className="notifications-overview-card" data-tone="unread">
+            <span className="notifications-overview-icon"><Icon name="checkAll" size={18} /></span>
+            <span><small>ยังไม่อ่าน</small><strong>{counts.unread}</strong><em>{counts.unread ? 'ต้องติดตาม' : 'อ่านครบแล้ว'}</em></span>
+          </div>
+        </div>
+
+        <div className="notifications-toolbar">
+          <div className="notifications-feed-title">
+            <strong>กิจกรรมล่าสุด</strong>
+            <span>{visible.length} รายการ</span>
+          </div>
+          <div className="notifications-filters" role="tablist" aria-label="กรองการแจ้งเตือน">
+            {filters.map(({ key, label }) => (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={activeFilter === key}
+                className="notifications-tab"
+                onClick={() => setActiveFilter(key)}
+              >
+                <span>{label}</span>
+                <b>{counts[key]}</b>
+              </button>
+            ))}
+          </div>
         </div>
 
         {loading && notifications.length === 0 && (
@@ -232,9 +298,16 @@ export default function NotificationsPage() {
           </p>
         )}
 
-        {visible.length > 0 && (
-          <ul className="notifications-list">
-            {visible.map((item) => {
+        {visibleGroups.length > 0 && (
+          <div className="notifications-groups">
+            {visibleGroups.map((group) => (
+              <section className="notifications-group" key={group.key} aria-label={group.label}>
+                <div className="notifications-group-heading">
+                  <h3>{group.label}</h3>
+                  <span>{group.items.length} รายการ</span>
+                </div>
+                <ul className="notifications-list">
+                  {group.items.map((item) => {
               const isUnread = !readIds.has(item.id)
               return (
                 <li
@@ -257,6 +330,9 @@ export default function NotificationsPage() {
                         {item.badge}
                       </span>
                     </div>
+                    <span className="notifications-item-category">
+                      {item.categoryLabel} · {item.priorityLabel}
+                    </span>
                     <p className="notifications-item-desc">{item.description}</p>
                     <div className="notifications-item-meta">
                       <span>{item.subtitle}</span>
@@ -290,10 +366,14 @@ export default function NotificationsPage() {
                   </div>
                 </li>
               )
-            })}
-          </ul>
+                  })}
+                </ul>
+              </section>
+            ))}
+          </div>
         )}
-      </section>
+        </section>
+      </div>
     </AppShell>
   )
 }
