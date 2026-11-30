@@ -1,45 +1,83 @@
 import { useMemo, useState } from 'react'
-import { ListFilter } from 'lucide-react'
 import RiskDetails from '@/components/risk-cases/RiskDetails'
 import AppShell from '@/components/layout/app-shell/AppShell'
+import FilterPopover from '@/components/ui/FilterPopover'
 import useMediaQuery from '@/hooks/useMediaQuery'
 import useSurvey from '@/hooks/useSurvey'
 import RiskCasesDesktop from './RiskCasesDesktop'
 import RiskCasesMobile from './RiskCasesMobile'
-import { riskLabels } from '@/utils/risk-case-format'
+import { getRiskStatusLabel, riskLabels } from '@/utils/risk-case-format'
 import './risk-case-list.css'
 
-function RiskLevelSelect({ value, onChange }) {
-  return (
-    <select aria-label="ระดับความเสี่ยง" value={value} onChange={(event) => onChange(event.target.value)}>
-      <option value="">ทั้งหมด</option>
-      {Object.entries(riskLabels).map(([level, label]) => <option key={level} value={level}>{label}</option>)}
-    </select>
-  )
+const missingStatusValue = '__missing__'
+const missingStatusLabel = 'ยังไม่มีข้อมูล'
+const caseDayKey = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok' })
+const emptyFilters = () => ({ risk: [], status: [], date: 'all', from: '', to: '' })
+
+function getDayKey(timestamp) {
+  return timestamp ? caseDayKey.format(new Date(timestamp)) : ''
+}
+
+function normalizeDate(value) {
+  return typeof value === 'string' ? value : value?.format?.('YYYY-MM-DD') || ''
 }
 
 export default function RiskCasesPage() {
   const { data, error } = useSurvey()
   const [query, setQuery] = useState('')
   const term = query.trim().toLowerCase()
-  const [risk, setRisk] = useState('')
+  const [filters, setFilters] = useState(emptyFilters)
   const [selectedCase, setSelectedCase] = useState(null)
   const isMobile = useMediaQuery('(max-width: 760px)')
+  const statusOptions = useMemo(() => {
+    const values = new Set((data?.cases ?? []).map((item) => item.status ?? item.statusLabel ?? missingStatusValue))
+    return [...values]
+      .sort((a, b) => (a === missingStatusValue ? 1 : b === missingStatusValue ? -1 : a.localeCompare(b, 'th')))
+      .map((value) => ({ value, label: value === missingStatusValue ? missingStatusLabel : getRiskStatusLabel(value) }))
+  }, [data])
+  const filterGroups = [
+    {
+      key: 'risk',
+      label: 'ระดับความเสี่ยง',
+      options: Object.entries(riskLabels).map(([value, label]) => ({ value, label })),
+    },
+    { key: 'status', label: 'สถานะงาน', options: statusOptions },
+  ]
+  const hasFilters = Boolean(filters.risk.length || filters.status.length || filters.date !== 'all')
   const filteredData = useMemo(() => {
     if (!data) return null
+    const today = getDayKey(new Date().toISOString())
+    const weekStart = getDayKey(new Date(Date.now() - 6 * 86400000).toISOString())
+    const from = normalizeDate(filters.from)
+    const to = normalizeDate(filters.to)
     const cases = (data.cases ?? []).filter((item) => {
       const matchesSearch = item.id.toLowerCase().includes(term) ||
         item.poleId?.toLowerCase().includes(term)
-      return matchesSearch && (!risk || item.riskLevel === risk)
+      if (!matchesSearch) return false
+      if (filters.risk.length && !filters.risk.includes(item.riskLevel)) return false
+      const status = item.status ?? item.statusLabel ?? missingStatusValue
+      if (filters.status.length && !filters.status.includes(status)) return false
+      const day = getDayKey(item.capturedAt)
+      if (filters.date === 'today' && day !== today) return false
+      if (filters.date === 'week' && (day < weekStart || day > today)) return false
+      if (filters.date === 'custom' && (!day || (from && day < from) || (to && day > to))) return false
+      return true
     }).sort((a, b) => Date.parse(b.capturedAt) - Date.parse(a.capturedAt))
     return { cases }
-  }, [data, term, risk])
+  }, [data, filters, term])
   const cases = filteredData?.cases ?? []
-  const riskFilter = (
-    <label>
-      ระดับความเสี่ยง
-      <RiskLevelSelect value={risk} onChange={setRisk} />
-    </label>
+  const filterButton = (
+    <FilterPopover
+      value={filters}
+      onApply={setFilters}
+      emptyValue={emptyFilters}
+      groups={filterGroups}
+      active={hasFilters}
+      title="ตัวกรองรายการจุดเสี่ยง"
+      ariaLabel="ตัวกรองรายการจุดเสี่ยง"
+      mobile={isMobile}
+      dateFilter
+    />
   )
 
   return (
@@ -48,25 +86,18 @@ export default function RiskCasesPage() {
       title="รายการจุดเสี่ยง"
       query={query}
       onQueryChange={setQuery}
-      searchAction={
-        isMobile && (
-          <span className="risk-list-filter" data-active={Boolean(risk)}>
-            <ListFilter aria-hidden="true" size={23} />
-            <RiskLevelSelect value={risk} onChange={setRisk} />
-          </span>
-        )
-      }
+      searchAction={isMobile ? filterButton : null}
     >
       <div className="dash-grid risk-list-grid">
         <section className="dash-panel risk-list" aria-label="รายการจุดเสี่ยง">
           {isMobile ? (
             <RiskCasesMobile cases={cases} data={data} onSelect={setSelectedCase} />
           ) : (
-            <RiskCasesDesktop cases={cases} data={data} filter={riskFilter} onSelect={setSelectedCase} />
+            <RiskCasesDesktop cases={cases} data={data} filter={filterButton} onSelect={setSelectedCase} />
           )}
           {error && <p className="dash-empty" role="alert">โหลดรายการจุดเสี่ยงไม่สำเร็จ <button onClick={() => window.location.reload()}>ลองอีกครั้ง</button></p>}
           {!error && !data && <p className="dash-empty" role="status">กำลังโหลดจุดเสี่ยง…</p>}
-          {data && !cases.length && <p className="dash-empty" role="status">{term || risk ? 'ไม่พบจุดเสี่ยงที่ตรงกับการค้นหา' : 'ยังไม่มีจุดเสี่ยงที่ยืนยันแล้ว'}</p>}
+          {data && !cases.length && <p className="dash-empty" role="status">{term || hasFilters ? 'ไม่พบจุดเสี่ยงที่ตรงกับการค้นหา' : 'ยังไม่มีจุดเสี่ยงที่ยืนยันแล้ว'}</p>}
           {selectedCase && <RiskDetails riskCase={selectedCase} onClose={() => setSelectedCase(null)} />}
         </section>
       </div>

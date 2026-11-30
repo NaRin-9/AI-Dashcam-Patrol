@@ -5,6 +5,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import useMediaQuery from '@/hooks/useMediaQuery'
 import { Link } from '@/routes/router'
 import UserIcon from '@/components/ui/UserIcon'
+import { useNotificationAlerts } from '@/contexts/NotificationContext'
 import './sidebar.css'
 
 const roleLabels = {
@@ -68,6 +69,7 @@ function getNavigationConfig(isSuperadmin, isAdminOrAbove) {
 
 export default function Sidebar({ activePage, className = '' }) {
   const { user, isSuperadmin, isAdminOrAbove, logout, logoutAll } = useAuth()
+  const { unreadCount } = useNotificationAlerts()
   const hasSideRail = useMediaQuery('(width > 760px)')
   const [expanded, setExpanded] = useState(() => desktopRailExpanded)
   const [groupOpen, setGroupOpen] = useState(() => navGroupExpanded)
@@ -154,7 +156,14 @@ export default function Sidebar({ activePage, className = '' }) {
         aria-current={activePage === page ? 'page' : undefined}
         title={isCollapsed ? label : undefined}
       >
-        <UserIcon name={icon} size={18} />
+        <span className="sidebar-link-icon">
+          <UserIcon name={icon} size={18} />
+          {page === 'notifications' && unreadCount > 0 && (
+            <span className="sidebar-notification-badge" aria-label={`${unreadCount} การแจ้งเตือนใหม่`}>
+              {unreadCount > 99 ? '99+' : unreadCount}
+            </span>
+          )}
+        </span>
         <span className="sidebar-link-label">{label}</span>
       </Link>
     )

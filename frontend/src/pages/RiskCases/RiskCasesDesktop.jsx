@@ -1,4 +1,4 @@
-import { captureTime, riskLabels } from '@/utils/risk-case-format'
+import { captureTime, getRiskStatusLabel, riskLabels } from '@/utils/risk-case-format'
 
 export default function RiskCasesDesktop({ cases, data, filter, onSelect }) {
   return (
@@ -50,8 +50,8 @@ export default function RiskCasesDesktop({ cases, data, filter, onSelect }) {
                     <time dateTime={item.capturedAt}>{captureTime.format(new Date(item.capturedAt))}</time>
                   </td>
                   <td>
-                    <span className={item.statusLabel ? 'risk-list-status' : 'risk-list-status is-missing'}>
-                      {item.statusLabel || 'ยังไม่มีข้อมูล'}
+                    <span className={item.status || item.statusLabel ? 'risk-list-status' : 'risk-list-status is-missing'}>
+                      {getRiskStatusLabel(item.status ?? item.statusLabel)}
                     </span>
                   </td>
                 </tr>

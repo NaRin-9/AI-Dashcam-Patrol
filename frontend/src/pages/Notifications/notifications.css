@@ -6,9 +6,9 @@
   max-width: none;
   margin: 0;
   padding: 19px;
-  border-color: #e8e1e9;
-  border-radius: 12px;
-  background: linear-gradient(145deg, #fff 0%, #fff 72%, #fcf8fc 100%);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   box-shadow: none;
 }
 
@@ -257,7 +257,7 @@
 
 .notifications-list {
   display: grid;
-  gap: 8px;
+  gap: 0;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -271,10 +271,11 @@
   gap: 13px;
   overflow: hidden;
   padding: 15px 16px 15px 18px;
-  border: 1px solid #eee8ef;
-  border-radius: 13px;
-  background: #fff;
-  transition: border-color .15s ease, box-shadow .15s ease, transform .15s ease;
+  border: 0;
+  border-bottom: 1px solid #eee8ef;
+  border-radius: 0;
+  background: transparent;
+  transition: background-color .15s ease;
 }
 
 .notifications-item::before {
@@ -286,13 +287,10 @@
 }
 
 .notifications-item:hover {
-  border-color: #ddcbdc;
-  box-shadow: 0 8px 18px rgba(55, 26, 53, .06);
-  transform: translateY(-1px);
+  background: #faf6fa;
 }
 
 .notifications-item[data-unread="true"] {
-  border-color: #e4d3e2;
   background: #fffbff;
 }
 
@@ -456,7 +454,6 @@
 
 @media (max-width: 1000px) {
   .notifications-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .notifications-toolbar { align-items: flex-start; flex-direction: column; }
   .notifications-filters { justify-content: flex-start; }
 }
 
@@ -507,6 +504,7 @@
     background: white;
   }
   [data-page="notifications"] .dash-search input { min-height: 42px; }
+  [data-page="notifications"] .dash-search > label > svg { display: none; }
   [data-page="notifications"] .dash-search:focus-within,
   [data-page="notifications"] .dash-top :focus-visible { outline-color: #fff; }
   [data-page="notifications"] .dash-content { padding: 8px 8px 12px; }
@@ -553,7 +551,7 @@
     align-items: start;
     gap: 10px;
     padding: 12px 12px 12px 14px;
-    border-radius: 12px;
+    border-radius: 0;
   }
   .notifications-item-icon { width: 36px; height: 36px; border-radius: 10px; }
   .notifications-item-top { align-items: flex-start; }

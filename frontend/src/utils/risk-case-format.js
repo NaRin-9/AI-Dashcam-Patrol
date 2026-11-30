@@ -3,6 +3,16 @@ export const riskLabels = {
   touching: 'สัมผัสแนวสายไฟ',
 }
 
+export const riskStatusLabels = {
+  open: 'รอตรวจสอบ',
+  in_progress: 'กำลังดำเนินการ',
+  resolved: 'ดำเนินการแล้ว',
+}
+
+export function getRiskStatusLabel(status) {
+  return riskStatusLabels[status] ?? status ?? 'ยังไม่มีข้อมูล'
+}
+
 export const captureTime = new Intl.DateTimeFormat('th-TH', {
   dateStyle: 'medium',
   timeStyle: 'short',
