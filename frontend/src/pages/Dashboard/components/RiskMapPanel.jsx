@@ -1,8 +1,8 @@
 import { useId } from 'react'
 import UserIcon from '@/components/ui/UserIcon'
 import { Link } from '@/routes/router'
-import RiskMapLegend from './RiskMapLegend'
-import SurveyMap from './SurveyMap'
+import RiskMapLegend from '@/components/survey-map/RiskMapLegend'
+import SurveyMap from '@/components/survey-map/SurveyMap'
 
 export default function RiskMapPanel({ data, selection, panelRef }) {
   const titleId = useId()

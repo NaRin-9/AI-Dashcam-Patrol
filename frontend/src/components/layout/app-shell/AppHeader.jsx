@@ -6,6 +6,7 @@ import UserIcon from '@/components/ui/UserIcon'
 const searchLabels = {
   cases: 'ค้นหารหัสเคสหรือรหัสเสาไฟ',
   videos: 'ค้นหาชื่อไฟล์วิดีโอ',
+  notifications: 'ค้นหาการแจ้งเตือน รหัสเคส หรือไฟล์วิดีโอ',
   superadmin: 'ค้นหารหัสเคส รหัสเสาไฟ หรือรายละเอียด',
   'superadmin-users': 'ค้นหาชื่อ อีเมล หรือแผนก',
 }
@@ -40,7 +41,7 @@ function AccountMenu() {
   )
 }
 
-export default function DashboardTopBar({ activePage, title, query, onQueryChange, searchAction }) {
+export default function AppHeader({ activePage, title, query, onQueryChange, searchAction }) {
   const searchLabel = searchLabels[activePage] ?? 'ค้นหารหัสจุดเสี่ยง'
   const isMap = activePage === 'map'
   const hasSearch = Boolean(onQueryChange)

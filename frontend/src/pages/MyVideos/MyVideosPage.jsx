@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import Icon from '@/components/ui/UserIcon'
-import DashboardLayout from '@/components/layout/dashboard/DashboardLayout'
+import AppShell from '@/components/layout/app-shell/AppShell'
 import { apiGet } from '@/services/api'
 import VideoUpload from './components/VideoUpload'
 import './my-videos.css'
@@ -41,7 +41,7 @@ export default function MyVideosPage() {
   const visible = result.videos.filter((video) => video.name.toLowerCase().includes(term))
 
   return (
-    <DashboardLayout
+    <AppShell
       activePage="videos"
       title="วิดีโอของฉัน"
       query={query}
@@ -78,6 +78,6 @@ export default function MyVideosPage() {
           ))}
         </ul>}
       </section>
-    </DashboardLayout>
+    </AppShell>
   )
 }

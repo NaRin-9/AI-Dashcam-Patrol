@@ -27,7 +27,7 @@ URL ที่ไม่ได้ลงทะเบียนจะกลับไ�
 | งาน | เริ่มจากไฟล์ |
 |---|---|
 | URL ของหน้า สิทธิ์การเข้าถึง และเมนูหลัก | [routes/index.jsx](frontend/src/routes/index.jsx) |
-| เมนูด้านซ้ายและรายการเมนูของแต่ละบทบาท | [DashboardSidebar.jsx](frontend/src/components/layout/dashboard/DashboardSidebar.jsx) |
+| เมนูด้านซ้ายและรายการเมนูของแต่ละบทบาท | [Sidebar.jsx](frontend/src/components/sidebar/Sidebar.jsx) และ [sidebar.css](frontend/src/components/sidebar/sidebar.css) |
 | หัวข้อหน้า ช่องค้นหา และเมนูบัญชี | [DashboardTopBar.jsx](frontend/src/components/layout/dashboard/DashboardTopBar.jsx) |
 | โครงหน้าปฏิบัติงานของ User, Admin และ Super Admin | [DashboardLayout.jsx](frontend/src/components/layout/dashboard/DashboardLayout.jsx) และ [dashboard-layout.css](frontend/src/components/layout/dashboard/dashboard-layout.css) |
 | แผนที่ หมุด และรายละเอียดจุดเสี่ยง | [components/risk-cases/](frontend/src/components/risk-cases/) |
