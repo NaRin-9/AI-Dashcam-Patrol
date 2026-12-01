@@ -21,6 +21,7 @@ const patrolGroupItems = [
 
 const myVideosItem = { page: 'videos', path: '/my-videos', icon: 'video', label: 'วิดีโอของฉัน' }
 const notificationsItem = { page: 'notifications', path: '/notifications', icon: 'notifications', label: 'การแจ้งเตือน' }
+const settingItem = { page: 'settings', path: '/settings', icon: 'settings', label: 'การตั้งค่า' }
 
 const superadminGroupItems = [
   { page: 'superadmin-users', path: '/superadmin/users', icon: 'users', label: 'จัดการผู้ใช้' },
@@ -63,6 +64,7 @@ function getNavigationConfig(isSuperadmin, isAdminOrAbove) {
       myVideosItem,
       ...(isAdminOrAbove ? [{ page: 'admin', path: '/admin', icon: 'users', label: 'จัดการผู้ใช้' }] : []),
       notificationsItem,
+      settingItem
     ],
   }
 }
