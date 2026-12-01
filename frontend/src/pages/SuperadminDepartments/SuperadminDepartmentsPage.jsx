@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import AppShell from '@/components/layout/app-shell/AppShell'
+import DepartmentFormModal from '@/components/admin/DepartmentFormModal'
 import { showConfirm } from '@/components/ui/ConfirmDialog'
 import { apiGet, apiPost, apiPut, apiDelete } from '@/services/api'
 import UserIcon from '@/components/ui/UserIcon'
@@ -12,8 +13,8 @@ export default function SuperadminDepartmentsPage() {
   const [deptError, setDeptError] = useState(null)
 
   // Department Modals state
-  const [showAddDeptModal, setShowAddDeptModal] = useState(false)
-  const [showEditDeptModal, setShowEditDeptModal] = useState(false)
+  const [modalOpen, setModalOpen] = useState(false)
+  const [modalMode, setModalMode] = useState('add')
   const [selectedDept, setSelectedDept] = useState(null)
   const [deptFormData, setDeptFormData] = useState({ name: '', description: '' })
   const [modalLoading, setModalLoading] = useState(false)
@@ -44,7 +45,7 @@ export default function SuperadminDepartmentsPage() {
     setModalError(null)
     try {
       await apiPost('/departments', deptFormData)
-      setShowAddDeptModal(false)
+      setModalOpen(false)
       setDeptFormData({ name: '', description: '' })
       await fetchDepartments()
     } catch (err) {
@@ -61,7 +62,7 @@ export default function SuperadminDepartmentsPage() {
     setModalError(null)
     try {
       await apiPut(`/departments/${selectedDept.id}`, deptFormData)
-      setShowEditDeptModal(false)
+      setModalOpen(false)
       setSelectedDept(null)
       await fetchDepartments()
     } catch (err) {
@@ -89,7 +90,8 @@ export default function SuperadminDepartmentsPage() {
       description: dept.description || '',
     })
     setModalError(null)
-    setShowEditDeptModal(true)
+    setModalMode('edit')
+    setModalOpen(true)
   }
 
   return (
@@ -109,16 +111,18 @@ export default function SuperadminDepartmentsPage() {
           <button
             className="superadmin-btn-primary"
             onClick={() => {
+              setSelectedDept(null)
               setDeptFormData({ name: '', description: '' })
               setModalError(null)
-              setShowAddDeptModal(true)
+              setModalMode('add')
+              setModalOpen(true)
             }}
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
               <line x1="12" y1="5" x2="12" y2="19" />
               <line x1="5" y1="12" x2="19" y2="12" />
             </svg>
-            + เพิ่มแผนกใหม่
+            เพิ่มแผนกใหม่
           </button>
         </div>
 
@@ -191,10 +195,9 @@ export default function SuperadminDepartmentsPage() {
                           onClick={() => {
                             showConfirm({
                               title: 'ยืนยันการลบแผนก',
-                              message: `คุณแน่ใจหรือไม่ว่าต้องการลบแผนก "${dept.name}"?\n\nผู้ใช้งานที่สังกัดแผนกนี้ (${dept.userCount || 0} คน) จะถูกปลดสังกัดแผนกโดยอัตโนมัติ (ไม่ถูกลบบัญชี)`,
-                              confirmLabel: 'ยืนยันลบแผนก',
-                              cancelLabel: 'ยกเลิก',
-                              isDanger: true,
+                              content: `คุณแน่ใจหรือไม่ว่าต้องการลบแผนก "${dept.name}"? ผู้ใช้งานที่สังกัดแผนกนี้ (${dept.userCount || 0} คน) จะถูกปลดสังกัดแผนกโดยอัตโนมัติ (ไม่ถูกลบบัญชี)`,
+                              okText: 'ยืนยันลบแผนก',
+                              cancelText: 'ยกเลิก',
                               onConfirm: () => handleDeleteDept(dept),
                             })
                           }}
@@ -225,105 +228,17 @@ export default function SuperadminDepartmentsPage() {
         )}
       </section>
 
-      {/* ================= MODAL: ADD DEPARTMENT ================= */}
-      {showAddDeptModal && (
-        <div className="superadmin-modal-overlay" onClick={() => setShowAddDeptModal(false)}>
-          <div className="superadmin-modal" onClick={(e) => e.stopPropagation()}>
-            <div className="superadmin-modal-header">
-              <h3>
-                <UserIcon name="buildingComplex" size={18} />
-                <span>เพิ่มแผนกใหม่</span>
-              </h3>
-              <button className="superadmin-modal-close" onClick={() => setShowAddDeptModal(false)}>×</button>
-            </div>
-            <form onSubmit={handleAddDept}>
-              <div className="superadmin-modal-body">
-                {modalError && (
-                  <div style={{ padding: '8px 12px', background: '#fee2e2', color: '#b91c1c', borderRadius: 6, fontSize: '0.85rem' }}>
-                    {modalError}
-                  </div>
-                )}
-                <div className="superadmin-form-group">
-                  <label>ชื่อแผนก (Department Name) *</label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="เช่น แผนกปฏิบัติการและบำรุงรักษา"
-                    value={deptFormData.name}
-                    onChange={(e) => setDeptFormData({ ...deptFormData, name: e.target.value })}
-                  />
-                </div>
-                <div className="superadmin-form-group">
-                  <label>รายละเอียด / ขอบเขตงาน</label>
-                  <input
-                    type="text"
-                    placeholder="เช่น ดูแลบำรุงรักษาระบบสายส่งและจำหน่ายไฟฟ้า"
-                    value={deptFormData.description}
-                    onChange={(e) => setDeptFormData({ ...deptFormData, description: e.target.value })}
-                  />
-                </div>
-              </div>
-              <div className="superadmin-modal-footer">
-                <button type="button" className="btn-secondary" onClick={() => setShowAddDeptModal(false)}>
-                  ยกเลิก
-                </button>
-                <button type="submit" className="superadmin-btn-primary" disabled={modalLoading}>
-                  {modalLoading ? 'กำลังบันทึก...' : 'บันทึกแผนก'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* ================= MODAL: EDIT DEPARTMENT ================= */}
-      {showEditDeptModal && selectedDept && (
-        <div className="superadmin-modal-overlay" onClick={() => setShowEditDeptModal(false)}>
-          <div className="superadmin-modal" onClick={(e) => e.stopPropagation()}>
-            <div className="superadmin-modal-header">
-              <h3>
-                <UserIcon name="Pencil" size={18} />
-                <span>แก้ไขแผนก: {selectedDept.name}</span>
-              </h3>
-              <button className="superadmin-modal-close" onClick={() => setShowEditDeptModal(false)}>×</button>
-            </div>
-            <form onSubmit={handleEditDept}>
-              <div className="superadmin-modal-body">
-                {modalError && (
-                  <div style={{ padding: '8px 12px', background: '#fee2e2', color: '#b91c1c', borderRadius: 6, fontSize: '0.85rem' }}>
-                    {modalError}
-                  </div>
-                )}
-                <div className="superadmin-form-group">
-                  <label>ชื่อแผนก (Department Name) *</label>
-                  <input
-                    type="text"
-                    required
-                    value={deptFormData.name}
-                    onChange={(e) => setDeptFormData({ ...deptFormData, name: e.target.value })}
-                  />
-                </div>
-                <div className="superadmin-form-group">
-                  <label>รายละเอียด / ขอบเขตงาน</label>
-                  <input
-                    type="text"
-                    value={deptFormData.description}
-                    onChange={(e) => setDeptFormData({ ...deptFormData, description: e.target.value })}
-                  />
-                </div>
-              </div>
-              <div className="superadmin-modal-footer">
-                <button type="button" className="btn-secondary" onClick={() => setShowEditDeptModal(false)}>
-                  ยกเลิก
-                </button>
-                <button type="submit" className="superadmin-btn-primary" disabled={modalLoading}>
-                  {modalLoading ? 'กำลังบันทึก...' : 'บันทึกการแก้ไข'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      <DepartmentFormModal
+        open={modalOpen}
+        mode={modalMode}
+        departmentName={selectedDept?.name || ''}
+        formData={deptFormData}
+        onChange={setDeptFormData}
+        onSubmit={modalMode === 'edit' ? handleEditDept : handleAddDept}
+        onCancel={() => setModalOpen(false)}
+        loading={modalLoading}
+        error={modalError}
+      />
     </AppShell>
   )
 }

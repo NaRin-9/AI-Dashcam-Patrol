@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import AppShell from '@/components/layout/app-shell/AppShell'
+import UserFormModal from '@/components/admin/UserFormModal'
 import { showConfirm } from '@/components/ui/ConfirmDialog'
 import { useAuth } from '@/contexts/AuthContext'
 import { apiGet, apiPost, apiPut, apiDelete } from '@/services/api'
@@ -45,8 +46,8 @@ export default function AdminDashboardPage() {
   const [updating, setUpdating] = useState(null)
 
   // Modals
-  const [showAddModal, setShowAddModal] = useState(false)
-  const [showEditModal, setShowEditModal] = useState(false)
+  const [modalOpen, setModalOpen] = useState(false)
+  const [modalMode, setModalMode] = useState('add')
   const [selectedUser, setSelectedUser] = useState(null)
   const [modalLoading, setModalLoading] = useState(false)
   const [modalError, setModalError] = useState(null)
@@ -104,7 +105,7 @@ export default function AdminDashboardPage() {
         password: formData.password,
         roleId: Number(formData.roleId),
       })
-      setShowAddModal(false)
+      setModalOpen(false)
       setFormData({
         username: '',
         email: '',
@@ -146,7 +147,7 @@ export default function AdminDashboardPage() {
         })
       }
 
-      setShowEditModal(false)
+      setModalOpen(false)
       setSelectedUser(null)
       await fetchUsers()
     } catch (err) {
@@ -207,7 +208,8 @@ export default function AdminDashboardPage() {
       isActive: u.isActive,
     })
     setModalError(null)
-    setShowEditModal(true)
+    setModalMode('edit')
+    setModalOpen(true)
   }
 
   function openDeleteModal(u) {
@@ -231,6 +233,7 @@ export default function AdminDashboardPage() {
             </div>
             <button
               onClick={() => {
+                setSelectedUser(null)
                 setFormData({
                   username: '',
                   email: '',
@@ -242,7 +245,8 @@ export default function AdminDashboardPage() {
                   isActive: true,
                 })
                 setModalError(null)
-                setShowAddModal(true)
+                setModalMode('add')
+                setModalOpen(true)
               }}
               style={addBtn}
             >
@@ -358,188 +362,18 @@ export default function AdminDashboardPage() {
         </div>
       </AppShell>
 
-      {/* Add User Modal */}
-      {showAddModal && (
-        <div style={modalOverlay} onClick={() => setShowAddModal(false)}>
-          <div style={modalBox} onClick={(e) => e.stopPropagation()}>
-            <h3 style={{ margin: '0 0 16px', fontSize: '1.2rem', color: '#fff' }}>+ เพิ่มผู้ใช้งานใหม่</h3>
-            {modalError && <p style={{ color: '#ffd54a', fontSize: '0.85rem' }}>⚠️ {modalError}</p>}
-            <form onSubmit={handleAddUser}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-                <div style={formGroup}>
-                  <label style={labelStyle}>ชื่อจริง (First Name)</label>
-                  <input
-                    style={inputStyle}
-                    value={formData.firstName}
-                    onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
-                  />
-                </div>
-                <div style={formGroup}>
-                  <label style={labelStyle}>นามสกุล (Last Name)</label>
-                  <input
-                    style={inputStyle}
-                    value={formData.lastName}
-                    onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
-                  />
-                </div>
-              </div>
-              <div style={formGroup}>
-                <label style={labelStyle}>แผนก (Department)</label>
-                <select
-                  style={inputStyle}
-                  value={formData.departmentId}
-                  onChange={(e) => setFormData({ ...formData, departmentId: e.target.value })}
-                >
-                  <option value="" style={{ color: '#000' }}>-- ไม่ระบุแผนก --</option>
-                  {departments.map((d) => (
-                    <option key={d.id} value={d.id} style={{ color: '#000' }}>{d.name}</option>
-                  ))}
-                </select>
-              </div>
-              <div style={formGroup}>
-                <label style={labelStyle}>Username *</label>
-                <input
-                  required
-                  style={inputStyle}
-                  value={formData.username}
-                  onChange={(e) => setFormData({ ...formData, username: e.target.value })}
-                />
-              </div>
-              <div style={formGroup}>
-                <label style={labelStyle}>Email *</label>
-                <input
-                  required
-                  type="email"
-                  style={inputStyle}
-                  value={formData.email}
-                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                />
-              </div>
-              <div style={formGroup}>
-                <label style={labelStyle}>Password * (อย่างน้อย 8 ตัวอักษร)</label>
-                <input
-                  required
-                  type="password"
-                  minLength={8}
-                  style={inputStyle}
-                  value={formData.password}
-                  onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                />
-              </div>
-              <div style={formGroup}>
-                <label style={labelStyle}>Role *</label>
-                <select
-                  style={inputStyle}
-                  value={formData.roleId}
-                  onChange={(e) => setFormData({ ...formData, roleId: Number(e.target.value) })}
-                >
-                  <option value={1} style={{ color: '#000' }}>User (ผู้ใช้งานทั่วไป)</option>
-                  <option value={2} style={{ color: '#000' }}>Admin (ผู้ดูแลระบบ)</option>
-                  <option value={3} style={{ color: '#000' }}>Super Admin (ผู้ดูแลระบบสูงสุด)</option>
-                </select>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 20 }}>
-                <button type="button" onClick={() => setShowAddModal(false)} style={cancelBtn}>ยกเลิก</button>
-                <button type="submit" disabled={modalLoading} style={submitBtn}>
-                  {modalLoading ? 'กำลังบันทึก...' : 'บันทึก'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Edit User Modal */}
-      {showEditModal && selectedUser && (
-        <div style={modalOverlay} onClick={() => setShowEditModal(false)}>
-          <div style={modalBox} onClick={(e) => e.stopPropagation()}>
-            <h3 style={{ margin: '0 0 16px', fontSize: '1.2rem', color: '#fff' }}>✏️ แก้ไขข้อมูล: {selectedUser.username}</h3>
-            {modalError && <p style={{ color: '#ffd54a', fontSize: '0.85rem' }}>⚠️ {modalError}</p>}
-            <form onSubmit={handleEditUser}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-                <div style={formGroup}>
-                  <label style={labelStyle}>ชื่อจริง (First Name)</label>
-                  <input
-                    style={inputStyle}
-                    value={formData.firstName}
-                    onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
-                  />
-                </div>
-                <div style={formGroup}>
-                  <label style={labelStyle}>นามสกุล (Last Name)</label>
-                  <input
-                    style={inputStyle}
-                    value={formData.lastName}
-                    onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
-                  />
-                </div>
-              </div>
-              <div style={formGroup}>
-                <label style={labelStyle}>แผนก (Department)</label>
-                <select
-                  style={inputStyle}
-                  value={formData.departmentId}
-                  onChange={(e) => setFormData({ ...formData, departmentId: e.target.value })}
-                >
-                  <option value="" style={{ color: '#000' }}>-- ไม่ระบุแผนก --</option>
-                  {departments.map((d) => (
-                    <option key={d.id} value={d.id} style={{ color: '#000' }}>{d.name}</option>
-                  ))}
-                </select>
-              </div>
-              <div style={formGroup}>
-                <label style={labelStyle}>Username</label>
-                <input
-                  required
-                  style={inputStyle}
-                  value={formData.username}
-                  onChange={(e) => setFormData({ ...formData, username: e.target.value })}
-                />
-              </div>
-              <div style={formGroup}>
-                <label style={labelStyle}>Email</label>
-                <input
-                  required
-                  type="email"
-                  style={inputStyle}
-                  value={formData.email}
-                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                />
-              </div>
-              <div style={formGroup}>
-                <label style={labelStyle}>Role</label>
-                <select
-                  style={inputStyle}
-                  value={formData.roleId}
-                  onChange={(e) => setFormData({ ...formData, roleId: Number(e.target.value) })}
-                >
-                  <option value={1} style={{ color: '#000' }}>User</option>
-                  <option value={2} style={{ color: '#000' }}>Admin</option>
-                  <option value={3} style={{ color: '#000' }}>Super Admin</option>
-                </select>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '14px 0' }}>
-                <input
-                  type="checkbox"
-                  id="adminIsActive"
-                  checked={formData.isActive}
-                  onChange={(e) => setFormData({ ...formData, isActive: e.target.checked })}
-                />
-                <label htmlFor="adminIsActive" style={{ color: '#fff', fontSize: '0.9rem', cursor: 'pointer' }}>
-                  เปิดใช้งานบัญชี (Active)
-                </label>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 20 }}>
-                <button type="button" onClick={() => setShowEditModal(false)} style={cancelBtn}>ยกเลิก</button>
-                <button type="submit" disabled={modalLoading} style={submitBtn}>
-                  {modalLoading ? 'กำลังบันทึก...' : 'บันทึกการแก้ไข'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
+      <UserFormModal
+        open={modalOpen}
+        mode={modalMode}
+        username={selectedUser?.username || ''}
+        formData={formData}
+        departments={departments}
+        onChange={setFormData}
+        onSubmit={modalMode === 'edit' ? handleEditUser : handleAddUser}
+        onCancel={() => setModalOpen(false)}
+        loading={modalLoading}
+        error={modalError}
+      />
     </>
   )
 }
@@ -582,71 +416,6 @@ const smallBtn = {
   borderRadius: 6,
   color: '#fff',
   fontSize: '0.8rem',
-  fontWeight: 600,
-  cursor: 'pointer',
-}
-
-const modalOverlay = {
-  position: 'fixed',
-  inset: 0,
-  background: 'rgba(0,0,0,0.6)',
-  backdropFilter: 'blur(4px)',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  zIndex: 1000,
-  padding: 20,
-}
-
-const modalBox = {
-  background: '#2b0c36',
-  borderRadius: 16,
-  padding: '28px',
-  width: '100%',
-  maxWidth: 480,
-  maxHeight: 'calc(100dvh - 40px)',
-  overflowY: 'auto',
-  border: '1px solid rgba(255,255,255,0.2)',
-  boxShadow: '0 20px 40px rgba(0,0,0,0.4)',
-}
-
-const formGroup = {
-  display: 'flex',
-  flexDirection: 'column',
-  gap: 6,
-  marginBottom: 14,
-}
-
-const labelStyle = {
-  fontSize: '0.85rem',
-  fontWeight: 600,
-  color: '#e5e7eb',
-}
-
-const inputStyle = {
-  padding: '8px 12px',
-  borderRadius: 8,
-  border: '1px solid rgba(255,255,255,0.25)',
-  background: 'rgba(255,255,255,0.1)',
-  color: '#fff',
-  fontSize: '0.9rem',
-}
-
-const cancelBtn = {
-  padding: '8px 16px',
-  background: 'rgba(255,255,255,0.1)',
-  border: '1px solid rgba(255,255,255,0.2)',
-  borderRadius: 8,
-  color: '#fff',
-  cursor: 'pointer',
-}
-
-const submitBtn = {
-  padding: '8px 18px',
-  background: 'var(--gold)',
-  border: 'none',
-  borderRadius: 8,
-  color: '#fff',
   fontWeight: 600,
   cursor: 'pointer',
 }
