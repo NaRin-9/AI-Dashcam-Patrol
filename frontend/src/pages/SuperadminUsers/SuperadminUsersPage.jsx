@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import AppShell from '@/components/layout/app-shell/AppShell'
+import UserFormModal from '@/components/admin/UserFormModal'
 import { showConfirm } from '@/components/ui/ConfirmDialog'
 import { useAuth } from '@/contexts/AuthContext'
 import { apiGet, apiPost, apiPut, apiDelete } from '@/services/api'
@@ -20,8 +21,8 @@ export default function SuperadminUsersPage() {
   const [departments, setDepartments] = useState([])
 
   // User Modals state
-  const [showAddModal, setShowAddModal] = useState(false)
-  const [showEditModal, setShowEditModal] = useState(false)
+  const [modalOpen, setModalOpen] = useState(false)
+  const [modalMode, setModalMode] = useState('add')
   const [selectedUser, setSelectedUser] = useState(null)
   const [modalLoading, setModalLoading] = useState(false)
   const [modalError, setModalError] = useState(null)
@@ -82,7 +83,7 @@ export default function SuperadminUsersPage() {
         password: formData.password,
         roleId: Number(formData.roleId),
       })
-      setShowAddModal(false)
+      setModalOpen(false)
       setFormData({
         username: '',
         email: '',
@@ -125,7 +126,7 @@ export default function SuperadminUsersPage() {
         })
       }
 
-      setShowEditModal(false)
+      setModalOpen(false)
       setSelectedUser(null)
       await fetchUsers()
       await fetchDepartments()
@@ -195,7 +196,8 @@ export default function SuperadminUsersPage() {
       isActive: u.isActive,
     })
     setModalError(null)
-    setShowEditModal(true)
+    setModalMode('edit')
+    setModalOpen(true)
   }
 
   // Filter users
@@ -232,6 +234,7 @@ export default function SuperadminUsersPage() {
           <button
             className="superadmin-btn-primary"
             onClick={() => {
+              setSelectedUser(null)
               setFormData({
                 username: '',
                 email: '',
@@ -243,14 +246,15 @@ export default function SuperadminUsersPage() {
                 isActive: true,
               })
               setModalError(null)
-              setShowAddModal(true)
+              setModalMode('add')
+              setModalOpen(true)
             }}
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
               <line x1="12" y1="5" x2="12" y2="19" />
               <line x1="5" y1="12" x2="19" y2="12" />
             </svg>
-            + เพิ่มผู้ใช้งานใหม่
+            เพิ่มผู้ใช้งานใหม่
           </button>
         </div>
 
@@ -428,10 +432,9 @@ export default function SuperadminUsersPage() {
                             onClick={() => {
                               showConfirm({
                                 title: 'ยืนยันการลบผู้ใช้งาน',
-                                message: `คุณแน่ใจหรือไม่ว่าต้องการลบผู้ใช้ "${u.username}" (${u.role})?\n\nบัญชีผู้ใช้นี้จะถูกลบออกจากระบบและไม่สามารถเข้าสู่ระบบได้อีกต่อไป`,
-                                confirmLabel: 'ยืนยันลบผู้ใช้',
-                                cancelLabel: 'ยกเลิก',
-                                isDanger: true,
+                                content: `คุณแน่ใจหรือไม่ว่าต้องการลบผู้ใช้ "${u.username}" (${u.role})? บัญชีผู้ใช้นี้จะถูกลบออกจากระบบและไม่สามารถเข้าสู่ระบบได้อีกต่อไป`,
+                                okText: 'ยืนยันลบผู้ใช้',
+                                cancelText: 'ยกเลิก',
                                 onConfirm: () => handleDeleteUser(u),
                               })
                             }}
@@ -464,218 +467,18 @@ export default function SuperadminUsersPage() {
         )}
       </section>
 
-      {/* ================= MODAL: ADD USER ================= */}
-      {showAddModal && (
-        <div className="superadmin-modal-overlay" onClick={() => setShowAddModal(false)}>
-          <div className="superadmin-modal" style={{ maxWidth: 540 }} onClick={(e) => e.stopPropagation()}>
-            <div className="superadmin-modal-header">
-              <h3>
-                <UserIcon name="users" size={18} />
-                <span>เพิ่มผู้ใช้งานใหม่</span>
-              </h3>
-              <button className="superadmin-modal-close" onClick={() => setShowAddModal(false)}>×</button>
-            </div>
-            <form onSubmit={handleAddUser}>
-              <div className="superadmin-modal-body">
-                {modalError && (
-                  <div style={{ padding: '8px 12px', background: '#fee2e2', color: '#b91c1c', borderRadius: 6, fontSize: '0.85rem' }}>
-                    {modalError}
-                  </div>
-                )}
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-                  <div className="superadmin-form-group">
-                    <label>ชื่อจริง (First Name)</label>
-                    <input
-                      type="text"
-                      placeholder="เช่น สมชาย"
-                      value={formData.firstName}
-                      onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
-                    />
-                  </div>
-                  <div className="superadmin-form-group">
-                    <label>นามสกุล (Last Name)</label>
-                    <input
-                      type="text"
-                      placeholder="เช่น สว่างดี"
-                      value={formData.lastName}
-                      onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
-                    />
-                  </div>
-                </div>
-
-                <div className="superadmin-form-group">
-                  <label>แผนก (Department)</label>
-                  <select
-                    value={formData.departmentId}
-                    onChange={(e) => setFormData({ ...formData, departmentId: e.target.value })}
-                  >
-                    <option value="">-- ไม่ระบุแผนก --</option>
-                    {departments.map((d) => (
-                      <option key={d.id} value={d.id}>{d.name}</option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="superadmin-form-group">
-                  <label>ชื่อผู้ใช้งาน (Username) *</label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="เช่น somchai_pea"
-                    value={formData.username}
-                    onChange={(e) => setFormData({ ...formData, username: e.target.value })}
-                  />
-                </div>
-                <div className="superadmin-form-group">
-                  <label>อีเมล (Email) *</label>
-                  <input
-                    type="email"
-                    required
-                    placeholder="เช่น somchai@pea.co.th"
-                    value={formData.email}
-                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  />
-                </div>
-                <div className="superadmin-form-group">
-                  <label>รหัสผ่าน (Password) * (อย่างน้อย 8 ตัวอักษร)</label>
-                  <input
-                    type="password"
-                    required
-                    minLength={8}
-                    placeholder="กำหนดรหัสผ่าน"
-                    value={formData.password}
-                    onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                  />
-                </div>
-                <div className="superadmin-form-group">
-                  <label>บทบาท (Role) *</label>
-                  <select
-                    value={formData.roleId}
-                    onChange={(e) => setFormData({ ...formData, roleId: Number(e.target.value) })}
-                  >
-                    <option value={1}>User (ผู้ใช้งานทั่วไป)</option>
-                    <option value={2}>Admin (ผู้ดูแลระบบ)</option>
-                    <option value={3}>Super Admin (ผู้ดูแลระบบสูงสุด)</option>
-                  </select>
-                </div>
-              </div>
-              <div className="superadmin-modal-footer">
-                <button type="button" className="btn-secondary" onClick={() => setShowAddModal(false)}>
-                  ยกเลิก
-                </button>
-                <button type="submit" className="superadmin-btn-primary" disabled={modalLoading}>
-                  {modalLoading ? 'กำลังบันทึก...' : 'บันทึกผู้ใช้'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* ================= MODAL: EDIT USER ================= */}
-      {showEditModal && selectedUser && (
-        <div className="superadmin-modal-overlay" onClick={() => setShowEditModal(false)}>
-          <div className="superadmin-modal" style={{ maxWidth: 540 }} onClick={(e) => e.stopPropagation()}>
-            <div className="superadmin-modal-header">
-              <h3>
-                <UserIcon name="Pencil" size={18} />
-                <span>แก้ไขข้อมูล: {selectedUser.username}</span>
-              </h3>
-              <button className="superadmin-modal-close" onClick={() => setShowEditModal(false)}>×</button>
-            </div>
-            <form onSubmit={handleEditUser}>
-              <div className="superadmin-modal-body">
-                {modalError && (
-                  <div style={{ padding: '8px 12px', background: '#fee2e2', color: '#b91c1c', borderRadius: 6, fontSize: '0.85rem' }}>
-                    {modalError}
-                  </div>
-                )}
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-                  <div className="superadmin-form-group">
-                    <label>ชื่อจริง (First Name)</label>
-                    <input
-                      type="text"
-                      value={formData.firstName}
-                      onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
-                    />
-                  </div>
-                  <div className="superadmin-form-group">
-                    <label>นามสกุล (Last Name)</label>
-                    <input
-                      type="text"
-                      value={formData.lastName}
-                      onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
-                    />
-                  </div>
-                </div>
-
-                <div className="superadmin-form-group">
-                  <label>แผนก (Department)</label>
-                  <select
-                    value={formData.departmentId}
-                    onChange={(e) => setFormData({ ...formData, departmentId: e.target.value })}
-                  >
-                    <option value="">-- ไม่ระบุแผนก --</option>
-                    {departments.map((d) => (
-                      <option key={d.id} value={d.id}>{d.name}</option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="superadmin-form-group">
-                  <label>ชื่อผู้ใช้งาน (Username)</label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.username}
-                    onChange={(e) => setFormData({ ...formData, username: e.target.value })}
-                  />
-                </div>
-                <div className="superadmin-form-group">
-                  <label>อีเมล (Email)</label>
-                  <input
-                    type="email"
-                    required
-                    value={formData.email}
-                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  />
-                </div>
-                <div className="superadmin-form-group">
-                  <label>บทบาท (Role)</label>
-                  <select
-                    value={formData.roleId}
-                    onChange={(e) => setFormData({ ...formData, roleId: Number(e.target.value) })}
-                  >
-                    <option value={1}>User (ผู้ใช้งานทั่วไป)</option>
-                    <option value={2}>Admin (ผู้ดูแลระบบ)</option>
-                    <option value={3}>Super Admin (ผู้ดูแลระบบสูงสุด)</option>
-                  </select>
-                </div>
-                <div className="superadmin-form-group" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                  <input
-                    type="checkbox"
-                    id="isActiveCheck"
-                    style={{ width: 18, height: 18, cursor: 'pointer' }}
-                    checked={formData.isActive}
-                    onChange={(e) => setFormData({ ...formData, isActive: e.target.checked })}
-                  />
-                  <label htmlFor="isActiveCheck" style={{ cursor: 'pointer', marginBottom: 0 }}>
-                    เปิดใช้งานบัญชีนี้ (Active)
-                  </label>
-                </div>
-              </div>
-              <div className="superadmin-modal-footer">
-                <button type="button" className="btn-secondary" onClick={() => setShowEditModal(false)}>
-                  ยกเลิก
-                </button>
-                <button type="submit" className="superadmin-btn-primary" disabled={modalLoading}>
-                  {modalLoading ? 'กำลังบันทึก...' : 'บันทึกการแก้ไข'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      <UserFormModal
+        open={modalOpen}
+        mode={modalMode}
+        username={selectedUser?.username || ''}
+        formData={formData}
+        departments={departments}
+        onChange={setFormData}
+        onSubmit={modalMode === 'edit' ? handleEditUser : handleAddUser}
+        onCancel={() => setModalOpen(false)}
+        loading={modalLoading}
+        error={modalError}
+      />
     </AppShell>
   )
 }
