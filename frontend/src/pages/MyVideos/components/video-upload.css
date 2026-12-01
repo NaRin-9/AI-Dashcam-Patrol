@@ -30,6 +30,27 @@
   background: #21111d59;
   backdrop-filter: blur(2px);
 }
+.video-upload-confirm {
+  width: min(26rem, calc(100% - 2rem));
+  padding: 20px;
+  border: 1px solid var(--dash-line);
+  border-radius: 14px;
+  color: #302933;
+  background: white;
+  box-shadow: 0 12px 40px #20031c33;
+}
+.video-upload-confirm::backdrop { background: #21111d59; }
+.video-upload-confirm h3 { margin: 0 0 8px; font-size: 1.125rem; }
+.video-upload-confirm p { margin: 0 0 20px; overflow-wrap: anywhere; }
+.video-upload-confirm-remove {
+  min-height: 42px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 8px;
+  color: white;
+  background: #b91c1c;
+}
+.video-upload-confirm-remove:hover { background: #991b1b; }
 
 .video-upload form { display: grid; gap: 12px; padding: 20px; }
 .video-upload-heading, .video-upload-progress {
@@ -83,8 +104,34 @@
 .video-upload-file { display: grid; gap: 3px; font-size: .9rem; overflow-wrap: anywhere; }
 .video-upload-file small { color: var(--dash-muted); }
 .video-upload-progress, .video-upload-items .video-upload-error { grid-column: 1 / -1; }
-.video-upload-progress progress { flex: 1; accent-color: var(--purple); }
+.video-upload-progress { display: block; }
+.video-upload-progress-stack { width: 100%; }
+.video-upload-progress .ant-progress { width: 100%; }
 .video-upload-submit { min-height: 42px; padding: 8px 16px; }
+.video-upload-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.video-upload-retry {
+  min-height: 42px;
+  padding: 8px 16px;
+  border: 1px solid var(--dash-line);
+  border-radius: 8px;
+  background: white;
+  color: var(--red);
+}
+.video-upload-file-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 42px;
+  padding-inline: 8px;
+  font-size: .875rem;
+}
+.video-upload-file-action.is-remove { color: #b91c1c; }
+.video-upload-file-action.is-remove:hover { background: #fff2f2; }
 .video-upload button:disabled { opacity: .5; cursor: default; }
 
 @media (max-width: 760px) {

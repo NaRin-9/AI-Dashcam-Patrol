@@ -86,17 +86,20 @@ func main() {
 	userController := controllers.NewUserController(userService)
 	deptController := controllers.NewDepartmentController(deptService)
 	riskReportsController := controllers.NewRiskReportsController()
-	videoUploadsController := controllers.NewVideoUploadsController(db, videoUploadDir())
+	notificationHub := services.NewNotificationHub()
+	videoUploadsController := controllers.NewVideoUploadsController(db, videoUploadDir(), notificationHub)
+	notificationsController := controllers.NewNotificationsController(notificationHub)
 
 	// กำหนด Routes และ Engine
 	router := routes.Setup(routes.Dependencies{
-		AuthController:         authController,
-		UserController:         userController,
-		DepartmentController:   deptController,
-		RiskReportsController:  riskReportsController,
-		VideoUploadsController: videoUploadsController,
-		JWTSecret:              cfg.JWTSecret,
-		AllowedOrigin:          cfg.AllowedOrigin,
+		AuthController:          authController,
+		UserController:          userController,
+		DepartmentController:    deptController,
+		RiskReportsController:   riskReportsController,
+		VideoUploadsController:  videoUploadsController,
+		NotificationsController: notificationsController,
+		JWTSecret:               cfg.JWTSecret,
+		AllowedOrigin:           cfg.AllowedOrigin,
 	})
 
 	var handler http.Handler = router
