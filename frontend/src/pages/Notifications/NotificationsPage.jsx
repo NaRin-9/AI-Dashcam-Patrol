@@ -263,6 +263,11 @@ export default function NotificationsPage() {
             <Icon name="checkAll" size={16} />
             <span>ทำเครื่องหมายอ่านทั้งหมด</span>
           </button>
+
+          <div>
+            {!isMobile && filterButton}
+          </div>
+          
         </header>
 
         <div className="notifications-toolbar">
@@ -270,7 +275,6 @@ export default function NotificationsPage() {
             <strong>กิจกรรมล่าสุด</strong>
             <span>{visible.length} รายการ</span>
           </div>
-          {!isMobile && filterButton}
         </div>
 
         {loading && notifications.length === 0 && (

@@ -22,7 +22,8 @@ import {
   MapPin,
   BuildingComplex,
   Pencil,
-  Trash
+  Trash,
+  Settings
 } from 'lucide-react'
 
 const iconComponents = {
@@ -52,6 +53,7 @@ const iconComponents = {
   pencil: Pencil,
   Trash: Trash,
   trash: Trash,
+  settings: Settings
 }
 
 export default function UserIcon({ name, size = 20, className = '' }) {
