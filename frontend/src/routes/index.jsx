@@ -11,6 +11,8 @@ import MyVideosPage from '@/pages/MyVideos'
 import NotificationsPage from '@/pages/Notifications'
 import AdminDashboardPage from '@/pages/AdminDashboard'
 import SuperadminDashboardPage from '@/pages/SuperadminDashboard'
+import SuperadminUsersPage from '@/pages/SuperadminUsers'
+import SuperadminDepartmentsPage from '@/pages/SuperadminDepartments'
 import ProtectedRoute from '@/components/auth/ProtectedRoute'
 import { Navigate } from './router'
 
@@ -67,6 +69,22 @@ export const routes = [
     element: (
       <ProtectedRoute roles={['superadmin']}>
         <SuperadminDashboardPage />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: '/superadmin/users',
+    element: (
+      <ProtectedRoute roles={['superadmin']}>
+        <SuperadminUsersPage />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: '/superadmin/departments',
+    element: (
+      <ProtectedRoute roles={['superadmin']}>
+        <SuperadminDepartmentsPage />
       </ProtectedRoute>
     ),
   },
