@@ -56,7 +56,10 @@ func Setup(deps Dependencies) *gin.Engine {
 			// User self-management (Resource ownership: จัดการได้เฉพาะข้อมูลตนเอง)
 			authenticated.GET("/users/me", deps.UserController.GetProfile)
 			authenticated.PUT("/users/me", deps.UserController.UpdateProfile)
+			authenticated.PUT("/users/me/avatar", deps.UserController.UpdateProfileAvatar)
 			authenticated.PUT("/users/me/password", deps.UserController.ChangePassword)
+			authenticated.GET("/users/me/notification-preferences", deps.UserController.GetNotificationPreferences)
+			authenticated.PUT("/users/me/notification-preferences", deps.UserController.UpdateNotificationPreferences)
 
 			// Data endpoints
 			authenticated.GET("/risk-reports", deps.RiskReportsController.ListRiskReports)
@@ -71,6 +74,7 @@ func Setup(deps Dependencies) *gin.Engine {
 			if deps.VideoUploadsController != nil {
 				authenticated.GET("/videos", deps.VideoUploadsController.ListMine)
 				authenticated.POST("/videos", deps.VideoUploadsController.Upload)
+				authenticated.PUT("/videos/:id", deps.VideoUploadsController.RenameMine)
 				authenticated.GET("/videos/:id/playback", deps.VideoUploadsController.CreatePlayback)
 				authenticated.DELETE("/videos/:id", deps.VideoUploadsController.DeleteMine)
 			}

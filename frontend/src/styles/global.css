@@ -26,6 +26,27 @@
   --text-left: clamp(16px, 11.2vw, 200px);
 }
 
+:root[data-appearance="dark"] {
+  --ui-background: #17141a;
+  --ui-surface: #211d25;
+  --ui-surface-raised: #28222d;
+  --ui-hover: #2f2834;
+  --ui-line: #493f4e;
+  --ui-text: #f1eaf3;
+  --ui-muted: #c0b3c3;
+  --ui-accent: #f1a6df;
+  --ui-accent-soft: #422b42;
+  --ui-danger: #ffacb6;
+  --ui-danger-soft: #47292f;
+  --ui-warning: #ffd594;
+  --ui-warning-soft: #403321;
+  --ui-success: #9be3c0;
+  --ui-success-soft: #223d34;
+  --ui-info: #d5bcff;
+  --ui-info-soft: #393049;
+  color-scheme: dark;
+}
+
 *,
 *::before,
 *::after {

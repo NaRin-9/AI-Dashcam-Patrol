@@ -13,11 +13,16 @@ const searchLabels = {
 
 function AccountMenu() {
   const { user, isAdminOrAbove, isSuperadmin, logout, logoutAll } = useAuth()
+  const menuRef = useRef(null)
   const displayName = [user.firstName?.trim(), user.lastName?.trim()].filter(Boolean).join(' ') || user.username
   const department = user.department?.trim() || 'ยังไม่ระบุแผนก'
 
+  function closeMenu() {
+    if (menuRef.current) menuRef.current.open = false
+  }
+
   return (
-    <details className="dash-account">
+    <details className="dash-account" ref={menuRef}>
       <summary>
         <b aria-hidden="true">{displayName.slice(0, 1).toUpperCase()}</b>
         <span className="dash-account-identity">
@@ -26,12 +31,15 @@ function AccountMenu() {
         </span>
       </summary>
       <div className="dash-account-menu">
-        <strong>{displayName}</strong>
-        <small>{department}</small>
+        <Link className="dash-account-profile" to="/profile" onClick={closeMenu}>
+          <strong>{displayName}</strong>
+          <small>{department}</small>
+        </Link>
         {displayName !== user.username && <small>ชื่อผู้ใช้ {user.username}</small>}
         <small>{user.email}</small>
         <small>{user.isActive ? 'เปิดใช้งาน' : 'ปิดใช้งาน'}</small>
         {user.createdAt && <small>สมัครเมื่อ {new Date(user.createdAt).toLocaleDateString('th-TH')}</small>}
+        <Link to="/settings" onClick={closeMenu}>ตั้งค่า</Link>
         {isAdminOrAbove && <Link to="/admin">หน้าผู้ดูแลระบบ</Link>}
         {isSuperadmin && <Link to="/superadmin">หน้าผู้ดูแลระบบสูงสุด</Link>}
         <button onClick={logout}>ออกจากระบบ</button>
@@ -41,7 +49,9 @@ function AccountMenu() {
   )
 }
 
-export default function AppHeader({ activePage, title, query, onQueryChange, searchAction }) {
+const dashboardBackLink = { to: '/dashboard', label: 'กลับหน้าภาพรวม' }
+
+export default function AppHeader({ activePage, title, backLink = dashboardBackLink, query, onQueryChange, searchAction }) {
   const searchLabel = searchLabels[activePage] ?? 'ค้นหารหัสจุดเสี่ยง'
   const isMap = activePage === 'map'
   const hasSearch = Boolean(onQueryChange)
@@ -57,11 +67,11 @@ export default function AppHeader({ activePage, title, query, onQueryChange, sea
   return (
     <header className="dash-top" data-search={hasSearch}>
       {activePage !== 'overview' && (
-        <Link className="dash-map-back" to="/dashboard" aria-label="กลับหน้าภาพรวม">
+        <Link className="dash-map-back" to={backLink.to} aria-label={backLink.label}>
           <UserIcon name="back" size={22} />
         </Link>
       )}
-      <h1>{title}</h1>
+      <h1 className="dash-page-title">{title}</h1>
       {hasSearch && <div className="dash-search" id={searchId} data-expanded={searchExpanded}>
         <label>
           <UserIcon name="search" />

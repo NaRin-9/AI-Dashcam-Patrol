@@ -76,6 +76,7 @@ go run ./cmd/server -seed-demo-users
 | GET | `/api/risk-reports` | รายงานช่วงเสาที่มีความเสี่ยง ตอนนี้คืนรายการว่าง | ล็อกอิน |
 | GET | `/api/videos` | ดูรายการวิดีโอของบัญชีที่ล็อกอิน | ล็อกอิน |
 | POST | `/api/videos` | อัปโหลด MP4 หรือ MOV แล้วบันทึกสถานะเริ่มต้นเป็น `queued` | ล็อกอิน |
+| PUT | `/api/videos/:id` | เปลี่ยนชื่อวิดีโอของบัญชีที่ล็อกอิน | ล็อกอิน |
 | GET | `/api/admin/users` | ดูรายการบัญชีผู้ใช้ | Admin และ Superadmin |
 
 ดูเส้นทางทั้งหมดได้ที่ [routes.go](internal/routes/routes.go)

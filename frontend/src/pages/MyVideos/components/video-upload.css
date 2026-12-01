@@ -21,8 +21,8 @@
   padding: 0;
   border: 1px solid var(--dash-line);
   border-radius: 18px;
-  background: white;
-  color: #302933;
+  background: var(--ui-surface, white);
+  color: var(--ui-text, #302933);
   box-shadow: 0 12px 40px #20031c33;
 }
 
@@ -35,8 +35,8 @@
   padding: 20px;
   border: 1px solid var(--dash-line);
   border-radius: 14px;
-  color: #302933;
-  background: white;
+  color: var(--ui-text, #302933);
+  background: var(--ui-surface, white);
   box-shadow: 0 12px 40px #20031c33;
 }
 .video-upload-confirm::backdrop { background: #21111d59; }
@@ -65,8 +65,8 @@
   height: 34px;
   border: 0;
   border-radius: 50%;
-  color: var(--purple-dark);
-  background: #f5edf4;
+  color: var(--ui-accent, var(--purple-dark));
+  background: var(--ui-accent-soft, #f5edf4);
   font-size: 1.25rem;
 }
 .video-upload-drop {
@@ -82,15 +82,15 @@
   text-align: center;
   cursor: pointer;
 }
-.video-upload-drop strong { color: var(--purple); text-decoration: underline; }
+.video-upload-drop strong { color: var(--ui-accent, var(--purple)); text-decoration: underline; }
 .video-upload-drop:focus-within, .video-upload-drop.is-dragging {
   outline: 2px solid var(--purple);
-  background: #faf4fa;
+  background: var(--ui-accent-soft, #faf4fa);
 }
 .video-upload-hint, .video-upload-error { margin: 0; font-size: .875rem; overflow-wrap: anywhere; }
 .video-upload-hint { color: var(--dash-muted); }
-.video-upload-error { color: #a61b29; }
-.video-upload-success { color: #176748; }
+.video-upload-error { color: var(--ui-danger, #a61b29); }
+.video-upload-success { color: var(--ui-success, #176748); }
 .video-upload-items { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .video-upload-items li {
   display: grid;
@@ -119,7 +119,7 @@
   padding: 8px 16px;
   border: 1px solid var(--dash-line);
   border-radius: 8px;
-  background: white;
+  background: var(--ui-surface, white);
   color: var(--red);
 }
 .video-upload-file-action {
@@ -130,8 +130,8 @@
   padding-inline: 8px;
   font-size: .875rem;
 }
-.video-upload-file-action.is-remove { color: #b91c1c; }
-.video-upload-file-action.is-remove:hover { background: #fff2f2; }
+.video-upload-file-action.is-remove { color: var(--ui-danger, #b91c1c); }
+.video-upload-file-action.is-remove:hover { background: var(--ui-danger-soft, #fff2f2); }
 .video-upload button:disabled { opacity: .5; cursor: default; }
 
 @media (max-width: 760px) {

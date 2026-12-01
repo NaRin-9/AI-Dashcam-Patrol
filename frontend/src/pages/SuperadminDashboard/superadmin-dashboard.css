@@ -2,13 +2,13 @@
 :root {
   --sa-purple: #741270;
   --sa-purple-light: #911b8c;
-  --sa-purple-soft: #fbf3fa;
-  --sa-border: #e5e7eb;
-  --sa-text: #1f2937;
-  --sa-text-muted: #6b7280;
-  --sa-pending: #ef4444;
-  --sa-processing: #f59e0b;
-  --sa-done: #10b981;
+  --sa-purple-soft: var(--ui-accent-soft, #fbf3fa);
+  --sa-border: var(--ui-line, #e5e7eb);
+  --sa-text: var(--ui-text, #1f2937);
+  --sa-text-muted: var(--ui-muted, #6b7280);
+  --sa-pending: var(--ui-danger, #ef4444);
+  --sa-processing: var(--ui-warning, #f59e0b);
+  --sa-done: var(--ui-success, #10b981);
 }
 
 /* ================= Dashboard Content ================= */
@@ -30,7 +30,7 @@
 
 .superadmin-time-pills {
   display: inline-flex;
-  background: #e5e7eb;
+  background: var(--ui-surface-raised, #e5e7eb);
   padding: 4px;
   border-radius: 20px;
   gap: 4px;
@@ -53,8 +53,8 @@
 }
 
 .superadmin-time-pill.active {
-  background: #ffffff;
-  color: var(--sa-purple);
+  background: var(--ui-surface, #ffffff);
+  color: var(--ui-accent, var(--sa-purple));
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
 }
 
@@ -66,7 +66,7 @@
 }
 
 .superadmin-stat-card {
-  background: #ffffff;
+  background: var(--ui-surface, #ffffff);
   border-radius: 16px;
   padding: 20px 24px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
@@ -132,7 +132,7 @@
 
 /* Map Panel (แสดงแผนที่) */
 .superadmin-map-panel {
-  background: #ffffff;
+  background: var(--ui-surface, #ffffff);
   border-radius: 16px;
   border: 1px solid var(--sa-border);
   overflow: hidden;
@@ -164,12 +164,12 @@
   flex: 1;
   position: relative;
   min-height: 420px;
-  background: #e5e7eb;
+  background: var(--ui-surface-raised, #e5e7eb);
 }
 
 .superadmin-map-caption {
   padding: 10px 20px;
-  background: #fafafa;
+  background: var(--ui-hover, #fafafa);
   border-top: 1px solid var(--sa-border);
   font-size: var(--text-sm);
   color: var(--sa-text-muted);
@@ -180,7 +180,7 @@
 
 /* Alerts Panel (แจ้งเตือน) */
 .superadmin-alerts-panel {
-  background: #ffffff;
+  background: var(--ui-surface, #ffffff);
   border-radius: 16px;
   border: 1px solid var(--sa-border);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
@@ -201,38 +201,38 @@
   font-size: var(--text-xs);
   font-weight: 600;
   cursor: pointer;
-  background: #f3f4f6;
+  background: var(--ui-surface-raised, #f3f4f6);
   color: var(--sa-text-muted);
   transition: all 0.2s;
 }
 
 .superadmin-alert-tab:hover {
-  background: #e5e7eb;
+  background: var(--ui-surface-raised, #e5e7eb);
 }
 
 .superadmin-alert-tab.active {
-  background: #fdf2f8;
-  color: #db2777;
-  border-color: #fbcfe8;
+  background: var(--ui-accent-soft, #fdf2f8);
+  color: var(--ui-accent, #db2777);
+  border-color: var(--ui-line, #fbcfe8);
   font-weight: 700;
 }
 
 .superadmin-alert-tab.active.tab-pending {
-  background: #fef2f2;
+  background: var(--ui-danger-soft, #fef2f2);
   color: var(--sa-pending);
-  border-color: #fecaca;
+  border-color: var(--ui-line, #fecaca);
 }
 
 .superadmin-alert-tab.active.tab-processing {
-  background: #fffbeb;
+  background: var(--ui-warning-soft, #fffbeb);
   color: var(--sa-processing);
-  border-color: #fde68a;
+  border-color: var(--ui-line, #fde68a);
 }
 
 .superadmin-alert-tab.active.tab-done {
-  background: #ecfdf5;
+  background: var(--ui-success-soft, #ecfdf5);
   color: var(--sa-done);
-  border-color: #a7f3d0;
+  border-color: var(--ui-line, #a7f3d0);
 }
 
 .superadmin-alerts-list {
@@ -254,7 +254,7 @@
 }
 
 .superadmin-alert-item:hover {
-  background: #f9fafb;
+  background: var(--ui-surface-raised, #f9fafb);
 }
 
 .superadmin-alert-item.selected {
@@ -272,18 +272,18 @@
 }
 
 .superadmin-alert-badge.badge-pending {
-  background: #fee2e2;
-  color: #b91c1c;
+  background: var(--ui-danger-soft, #fee2e2);
+  color: var(--ui-danger, #b91c1c);
 }
 
 .superadmin-alert-badge.badge-processing {
-  background: #fef3c7;
-  color: #b45309;
+  background: var(--ui-warning-soft, #fef3c7);
+  color: var(--ui-warning, #b45309);
 }
 
 .superadmin-alert-badge.badge-done {
-  background: #d1fae5;
-  color: #047857;
+  background: var(--ui-success-soft, #d1fae5);
+  color: var(--ui-success, #047857);
 }
 
 .superadmin-alert-info {

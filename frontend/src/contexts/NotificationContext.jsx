@@ -1,11 +1,23 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { useAuth } from './AuthContext'
-import { apiGet, apiStream } from '@/services/api'
+import { apiGet, apiPut, apiStream } from '@/services/api'
 import { riskLabels } from '@/utils/risk-case-format'
 import Toast from '@/components/ui/Toast'
 
 const NotificationContext = createContext(null)
 const readStoragePrefix = 'pea-patrol:read-notifications:'
+const preferencesPath = '/users/me/notification-preferences'
+
+function isVideoUpload(id) {
+  return id.startsWith('video:') && id.endsWith(':queued')
+}
+
+function readVideoUploadPreference(response) {
+  if (typeof response.videoUploads !== 'boolean') {
+    throw new Error('ไม่พบค่าการแจ้งเตือนวิดีโอ')
+  }
+  return response.videoUploads
+}
 
 function readIdsFor(userId) {
   try {
@@ -63,9 +75,51 @@ async function consumeStream(signal, onEvent) {
 
 export function NotificationProvider({ children }) {
   const { user, isAuthenticated } = useAuth()
+  const userId = user?.id
   const [unreadCount, setUnreadCount] = useState(0)
   const [toast, setToast] = useState(null)
   const knownIds = useRef(null)
+  const [preferences, setPreferences] = useState(null)
+  const [preferencesVersion, setPreferencesVersion] = useState(0)
+  const preferencesRef = useRef(null)
+  const activePreferences = preferences?.userId === userId ? preferences : null
+
+  useEffect(() => {
+    if (!userId) return undefined
+    const request = new AbortController()
+    apiGet(preferencesPath, { signal: request.signal })
+      .then(readVideoUploadPreference)
+      .then((enabled) => {
+        if (request.signal.aborted) return
+        const updated = { userId, enabled }
+        preferencesRef.current = updated
+        setPreferences(updated)
+      })
+      .catch(() => {
+        if (!request.signal.aborted) setPreferences({ userId, error: true })
+      })
+    return () => request.abort()
+  }, [userId, preferencesVersion])
+
+  function retryPreferences() {
+    setPreferences(null)
+    setPreferencesVersion((version) => version + 1)
+  }
+
+  async function updateVideoUploadPreference(enabled) {
+    const saved = await apiPut(preferencesPath, { videoUploads: enabled })
+    const updated = { userId, enabled: readVideoUploadPreference(saved) }
+    if (preferencesRef.current?.userId === userId) {
+      preferencesRef.current = updated
+      setPreferences(updated)
+    }
+  }
+
+  const showNotification = useCallback((id) => {
+    return !isVideoUpload(id) || (
+      preferencesRef.current?.userId === userId && preferencesRef.current?.enabled === true
+    )
+  }, [userId])
 
   const refresh = useCallback(async () => {
     if (!isAuthenticated) return
@@ -74,17 +128,17 @@ export function NotificationProvider({ children }) {
 
     const items = getItems(surveyResult.value, videosResult.value?.videos ?? [])
     const ids = new Set(items.map((item) => item.id))
-    const readIds = readIdsFor(user?.id)
+    const readIds = readIdsFor(userId)
     setUnreadCount([...ids].filter((id) => !readIds.has(id)).length)
 
     if (knownIds.current) {
       const newItem = items
-        .filter((item) => !knownIds.current.has(item.id))
+        .filter((item) => !knownIds.current.has(item.id) && showNotification(item.id))
         .sort((a, b) => b.timeMs - a.timeMs)[0]
       if (newItem) setToast({ title: 'มีแจ้งเตือนใหม่', message: `${newItem.title} · ${newItem.message}` })
     }
     knownIds.current = ids
-  }, [isAuthenticated, user?.id])
+  }, [isAuthenticated, showNotification, userId])
 
   const handleEvent = useCallback((event) => {
     if (event.type !== 'notification' || !event.data) return
@@ -95,15 +149,16 @@ export function NotificationProvider({ children }) {
       return
     }
     const id = event.id || notification.id
-    if (!id || knownIds.current?.has(id)) return
+    if (typeof id !== 'string' || !id || knownIds.current?.has(id)) return
     knownIds.current ??= new Set()
     knownIds.current.add(id)
-    if (!readIdsFor(user?.id).has(id)) setUnreadCount((current) => current + 1)
+    if (!readIdsFor(userId).has(id)) setUnreadCount((current) => current + 1)
+    if (!showNotification(id)) return
     setToast({
       title: 'มีแจ้งเตือนใหม่',
       message: [notification.title, notification.message].filter(Boolean).join(' · '),
     })
-  }, [user?.id])
+  }, [showNotification, userId])
 
   useEffect(() => {
     knownIds.current = null
@@ -135,10 +190,16 @@ export function NotificationProvider({ children }) {
       window.removeEventListener('storage', syncReadState)
       window.removeEventListener('notifications-read', syncReadState)
     }
-  }, [handleEvent, isAuthenticated, refresh, user?.id])
+  }, [handleEvent, isAuthenticated, refresh, userId])
 
   return (
-    <NotificationContext.Provider value={{ unreadCount, refresh }}>
+    <NotificationContext.Provider value={{
+      unreadCount,
+      refresh,
+      notificationPreferences: activePreferences,
+      retryPreferences,
+      updateVideoUploadPreference,
+    }}>
       {children}
       {toast && <Toast message={toast.message} onClose={() => setToast(null)} />}
     </NotificationContext.Provider>

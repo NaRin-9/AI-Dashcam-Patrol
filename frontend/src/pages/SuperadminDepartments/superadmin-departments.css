@@ -2,11 +2,11 @@
   --sa-purple: #741270;
   --sa-purple-light: #8e1b8a;
   --sa-purple-dark: #560d53;
-  --sa-bg: #f8f9fa;
-  --sa-card: #ffffff;
-  --sa-text: #1f2937;
-  --sa-text-muted: #6b7280;
-  --sa-border: #e5e7eb;
+  --sa-bg: var(--ui-background, #f8f9fa);
+  --sa-card: var(--ui-surface, #ffffff);
+  --sa-text: var(--ui-text, #1f2937);
+  --sa-text-muted: var(--ui-muted, #6b7280);
+  --sa-border: var(--ui-line, #e5e7eb);
   --sa-yellow: #f59e0b;
   --sa-red: #ef4444;
   --sa-blue: #3b82f6;
@@ -14,7 +14,7 @@
 
 /* ================= Department Management Section ================= */
 .superadmin-departments-view {
-  background: #ffffff;
+  background: var(--ui-surface, #ffffff);
   border-radius: 16px;
   border: 1px solid var(--sa-border);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
@@ -76,7 +76,7 @@
 }
 
 .superadmin-table th {
-  background: #f9fafb;
+  background: var(--ui-surface-raised, #f9fafb);
   padding: 12px 16px;
   font-weight: 600;
   color: var(--sa-text-muted);
@@ -91,7 +91,7 @@
 }
 
 .superadmin-table tbody tr:hover {
-  background: #fbf8fa;
+  background: var(--ui-hover, #fbf8fa);
 }
 
 /* Modals */
@@ -108,7 +108,7 @@
 }
 
 .superadmin-modal {
-  background: #ffffff;
+  background: var(--ui-surface, #ffffff);
   color: var(--sa-text);
   border-radius: 18px;
   width: 100%;
@@ -192,7 +192,7 @@
 
 .superadmin-modal-footer {
   padding: 16px 24px;
-  background: #f9fafb;
+  background: var(--ui-surface-raised, #f9fafb);
   border-top: 1px solid var(--sa-border);
   display: flex;
   justify-content: flex-end;
@@ -201,7 +201,7 @@
 
 .btn-secondary {
   padding: 8px 18px;
-  background: #ffffff;
+  background: var(--ui-surface, #ffffff);
   border: 1px solid var(--sa-border);
   border-radius: 8px;
   color: var(--sa-text);

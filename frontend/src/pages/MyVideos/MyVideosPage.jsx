@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
-import { Dropdown } from 'antd'
+import { Dropdown, Input, message, Modal } from 'antd'
 import { EllipsisVertical, Play } from 'lucide-react'
 import Icon from '@/components/ui/UserIcon'
 import AppShell from '@/components/layout/app-shell/AppShell'
 import { showConfirm } from '@/components/ui/ConfirmDialog'
-import { apiDelete, apiGet } from '@/services/api'
+import { useSearchParams } from '@/routes/router'
+import { apiDelete, apiGet, apiPut } from '@/services/api'
 import VideoUpload from './components/VideoUpload'
 import VideoPlayer from './components/VideoPlayer'
 import './my-videos.css'
@@ -24,7 +25,12 @@ const uploadTime = new Intl.DateTimeFormat('th-TH', {
 
 export default function MyVideosPage() {
   const [query, setQuery] = useState('')
-  const [selectedVideo, setSelectedVideo] = useState(null)
+  const [selectedVideoId, setSelectedVideoId] = useState(null)
+  const [searchParams, setSearchParams] = useSearchParams()
+  const linkedVideoId = searchParams.get('video')
+  const [renameVideo, setRenameVideo] = useState(null)
+  const [renameValue, setRenameValue] = useState('')
+  const [renameSaving, setRenameSaving] = useState(false)
   const [result, setResult] = useState({ videos: [], error: false, version: -1 })
   const [requestVersion, setRequestVersion] = useState(0)
   const loading = requestVersion !== result.version
@@ -44,6 +50,17 @@ export default function MyVideosPage() {
 
   const term = query.trim().toLowerCase()
   const visible = result.videos.filter((video) => video.name.toLowerCase().includes(term))
+  const selectedVideo = result.videos.find((video) => video.id === (selectedVideoId ?? linkedVideoId))
+  const linkedVideoMissing = linkedVideoId && !selectedVideo && !loading && !result.error
+
+  function closePlayer() {
+    setSelectedVideoId(null)
+    if (linkedVideoId) {
+      const next = new URLSearchParams(searchParams)
+      next.delete('video')
+      setSearchParams(next, { replace: true })
+    }
+  }
 
   function confirmRemove(video) {
     showConfirm({
@@ -56,6 +73,40 @@ export default function MyVideosPage() {
         setResult((current) => ({ ...current, videos: current.videos.filter((item) => item.id !== video.id) }))
       },
     })
+  }
+
+  function openRename(video) {
+    setRenameVideo(video)
+    setRenameValue(video.name)
+  }
+
+  async function saveRename() {
+    const name = renameValue.trim()
+    if (!name) {
+      message.error('กรุณาระบุชื่อวิดีโอ')
+      return
+    }
+
+    if (name === renameVideo.name) {
+      setRenameVideo(null)
+      return
+    }
+
+    setRenameSaving(true)
+    try {
+      const response = await apiPut(`/videos/${encodeURIComponent(renameVideo.id)}`, { name })
+      const updatedName = response.video?.name ?? name
+      setResult((current) => ({
+        ...current,
+        videos: current.videos.map((item) => item.id === renameVideo.id ? { ...item, name: updatedName } : item),
+      }))
+      setRenameVideo(null)
+      message.success('เปลี่ยนชื่อวิดีโอแล้ว')
+    } catch (error) {
+      message.error(error?.message || 'เปลี่ยนชื่อวิดีโอไม่สำเร็จ')
+    } finally {
+      setRenameSaving(false)
+    }
   }
 
   return (
@@ -73,6 +124,7 @@ export default function MyVideosPage() {
         </header>
         {loading && <p className="dash-empty" role="status">กำลังโหลดสถานะวิดีโอ…</p>}
         {!loading && result.error && <p className="dash-empty" role="alert">โหลดรายการวิดีโอไม่สำเร็จ กรุณาลองโหลดหน้าใหม่</p>}
+        {linkedVideoMissing && <p className="dash-empty" role="status">ไม่พบวิดีโอจากการแจ้งเตือนนี้</p>}
         {!loading && !result.error && !visible.length && (
           <p className="dash-empty">{term ? 'ไม่พบวิดีโอที่ตรงกับชื่อไฟล์นี้' : 'ยังไม่มีวิดีโอที่อัปโหลด'}</p>
         )}
@@ -96,7 +148,7 @@ export default function MyVideosPage() {
                   className="my-videos-play"
                   aria-label={`ดูวิดีโอ ${video.name}`}
                   aria-haspopup="dialog"
-                  onClick={() => setSelectedVideo(video)}
+                  onClick={() => setSelectedVideoId(video.id)}
                 >
                   <Play size={16} aria-hidden="true" /> ดูวิดีโอ
                 </button>
@@ -104,8 +156,11 @@ export default function MyVideosPage() {
                   trigger={['click']}
                   placement="bottomRight"
                   menu={{
-                    items: [{ key: 'remove', label: 'ลบออกจากรายการ', danger: true }],
-                    onClick: () => confirmRemove(video),
+                    items: [
+                      { key: 'rename', label: 'เปลี่ยนชื่อวิดีโอ' },
+                      { key: 'remove', label: 'ลบออกจากรายการ', danger: true },
+                    ],
+                    onClick: ({ key }) => key === 'rename' ? openRename(video) : confirmRemove(video),
                   }}
                 >
                   <button type="button" className="my-videos-row-action" aria-label={`จัดการวิดีโอ ${video.name}`} aria-haspopup="menu">
@@ -116,7 +171,30 @@ export default function MyVideosPage() {
             </li>
           ))}
         </ul>}
-        {selectedVideo && <VideoPlayer key={selectedVideo.id} video={selectedVideo} onClose={() => setSelectedVideo(null)} />}
+        <Modal
+          title="เปลี่ยนชื่อวิดีโอ"
+          open={Boolean(renameVideo)}
+          centered
+          okText="บันทึก"
+          cancelText="ยกเลิก"
+          confirmLoading={renameSaving}
+          onOk={saveRename}
+          onCancel={() => !renameSaving && setRenameVideo(null)}
+        >
+          <div className="video-rename-field">
+            <label htmlFor="rename-video-input">ชื่อวิดีโอ</label>
+            <Input
+              id="rename-video-input"
+              value={renameValue}
+              maxLength={255}
+              showCount
+              autoFocus
+              onChange={(event) => setRenameValue(event.target.value)}
+              onPressEnter={saveRename}
+            />
+          </div>
+        </Modal>
+        {selectedVideo && <VideoPlayer key={selectedVideo.id} video={selectedVideo} onClose={closePlayer} />}
         </section>
       </div>
     </AppShell>

@@ -2,6 +2,9 @@
 package controllers
 
 import (
+	"bytes"
+	"errors"
+	"image/jpeg"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -29,25 +32,100 @@ func (ctrl *UserController) GetProfile(c *gin.Context) {
 		c.JSON(http.StatusNotFound, gin.H{"error": "user not found"})
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"user": user})
+	avatar, err := ctrl.userService.GetProfileAvatar(c.Request.Context(), currentUser.ID)
+	if err != nil {
+		_ = c.Error(err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "โหลดรูปโปรไฟล์ไม่สำเร็จ"})
+		return
+	}
+	c.Header("Cache-Control", "no-store")
+	c.JSON(http.StatusOK, gin.H{"user": user, "avatar": avatar})
+}
+
+func (ctrl *UserController) UpdateProfileAvatar(c *gin.Context) {
+	const maxAvatarBytes = 160 * 1024
+	const avatarSize = 256
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 224*1024)
+	var req struct {
+		Avatar []byte `json:"avatar"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil || len(req.Avatar) == 0 || len(req.Avatar) > maxAvatarBytes {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "ไฟล์รูปโปรไฟล์ไม่ถูกต้องหรือมีขนาดใหญ่เกินไป"})
+		return
+	}
+	config, err := jpeg.DecodeConfig(bytes.NewReader(req.Avatar))
+	if err != nil || config.Width != avatarSize || config.Height != avatarSize {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "รูปโปรไฟล์ต้องเป็น JPEG ขนาด 256 × 256 พิกเซล"})
+		return
+	}
+	if _, err := jpeg.Decode(bytes.NewReader(req.Avatar)); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "ไม่สามารถอ่านรูปโปรไฟล์ได้"})
+		return
+	}
+	currentUser := middleware.GetCurrentUser(c)
+	if err := ctrl.userService.UpdateProfileAvatar(c.Request.Context(), currentUser.ID, req.Avatar); err != nil {
+		_ = c.Error(err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "บันทึกรูปโปรไฟล์ไม่สำเร็จ"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"updated": true})
 }
 
 // UpdateProfile อัปเดตโปรไฟล์ตัวเอง: PUT /api/users/me
 func (ctrl *UserController) UpdateProfile(c *gin.Context) {
 	currentUser := middleware.GetCurrentUser(c)
 
-	var req user.UpdateUserRequest
+	var req user.UpdateContactRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "กรุณาตรวจสอบอีเมลและความยาวของเบอร์โทรศัพท์"})
+		return
+	}
+	if req.OfficePhone == nil && req.MobilePhone == nil && req.Email == nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "กรุณาระบุข้อมูลติดต่อที่ต้องการแก้ไข"})
 		return
 	}
 
 	user, err := ctrl.userService.UpdateProfile(c.Request.Context(), currentUser.ID, req)
+	if errors.Is(err, services.ErrContactEmailInUse) {
+		c.JSON(http.StatusConflict, gin.H{"error": err.Error()})
+		return
+	}
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		_ = c.Error(err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "บันทึกข้อมูลติดต่อไม่สำเร็จ"})
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"user": user})
+}
+
+func (ctrl *UserController) GetNotificationPreferences(c *gin.Context) {
+	currentUser := middleware.GetCurrentUser(c)
+	enabled, err := ctrl.userService.GetVideoUploadPreference(c.Request.Context(), currentUser.ID)
+	if err != nil {
+		_ = c.Error(err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "โหลดการตั้งค่าการแจ้งเตือนไม่สำเร็จ"})
+		return
+	}
+	c.Header("Cache-Control", "no-store")
+	c.JSON(http.StatusOK, gin.H{"videoUploads": enabled})
+}
+
+func (ctrl *UserController) UpdateNotificationPreferences(c *gin.Context) {
+	var req struct {
+		VideoUploads *bool `json:"videoUploads" binding:"required"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "กรุณาระบุสถานะการแจ้งเตือน"})
+		return
+	}
+	currentUser := middleware.GetCurrentUser(c)
+	enabled, err := ctrl.userService.UpdateVideoUploadPreference(c.Request.Context(), currentUser.ID, *req.VideoUploads)
+	if err != nil {
+		_ = c.Error(err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "บันทึกการตั้งค่าการแจ้งเตือนไม่สำเร็จ"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"videoUploads": enabled})
 }
 
 // ChangePassword เปลี่ยนรหัสผ่าน: PUT /api/users/me/password
@@ -56,12 +134,21 @@ func (ctrl *UserController) ChangePassword(c *gin.Context) {
 
 	var req user.ChangePasswordRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "กรุณากรอกรหัสผ่านปัจจุบันและรหัสใหม่อย่างน้อย 8 ตัวอักษร"})
+		return
+	}
+	if len(req.NewPassword) > 72 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "รหัสผ่านใหม่ต้องมีขนาดไม่เกิน 72 ไบต์"})
 		return
 	}
 
 	if err := ctrl.userService.ChangePassword(c.Request.Context(), currentUser.ID, req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		if errors.Is(err, services.ErrCurrentPassword) {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+		_ = c.Error(err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "เปลี่ยนรหัสผ่านไม่สำเร็จ"})
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"message": "password changed"})
