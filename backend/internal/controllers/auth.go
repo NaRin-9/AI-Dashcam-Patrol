@@ -40,15 +40,15 @@ func (ctrl *AuthController) Register(c *gin.Context) {
 	}
 
 	// Login อัตโนมัติหลังลงทะเบียน
-	loginReq := auth.LoginRequest{Username: req.Username, Password: req.Password}
-	resp, refreshToken, err := ctrl.authService.Login(c.Request.Context(), loginReq)
+	loginReq := auth.LoginRequest{Username: req.Username, Password: req.Password, RememberMe: true}
+	resp, refreshToken, rememberMe, err := ctrl.authService.Login(c.Request.Context(), loginReq)
 	if err != nil {
 		// ลงทะเบียนสำเร็จแต่ login ไม่ได้ — ส่ง user กลับไปโดยไม่มี token
 		c.JSON(http.StatusCreated, gin.H{"user": user})
 		return
 	}
 
-	setRefreshTokenCookie(c, refreshToken)
+	setRefreshTokenCookie(c, refreshToken, rememberMe)
 	c.JSON(http.StatusCreated, resp)
 }
 
@@ -60,13 +60,13 @@ func (ctrl *AuthController) Login(c *gin.Context) {
 		return
 	}
 
-	resp, refreshToken, err := ctrl.authService.Login(c.Request.Context(), req)
+	resp, refreshToken, rememberMe, err := ctrl.authService.Login(c.Request.Context(), req)
 	if err != nil {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
 		return
 	}
 
-	setRefreshTokenCookie(c, refreshToken)
+	setRefreshTokenCookie(c, refreshToken, rememberMe)
 	c.JSON(http.StatusOK, resp)
 }
 
@@ -78,14 +78,14 @@ func (ctrl *AuthController) RefreshToken(c *gin.Context) {
 		return
 	}
 
-	resp, newRefreshToken, err := ctrl.authService.RefreshToken(c.Request.Context(), rawToken)
+	resp, newRefreshToken, rememberMe, err := ctrl.authService.RefreshToken(c.Request.Context(), rawToken)
 	if err != nil {
 		clearRefreshTokenCookie(c)
 		c.JSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
 		return
 	}
 
-	setRefreshTokenCookie(c, newRefreshToken)
+	setRefreshTokenCookie(c, newRefreshToken, rememberMe)
 	c.JSON(http.StatusOK, resp)
 }
 
@@ -111,10 +111,14 @@ func (ctrl *AuthController) GetMe(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"user": user})
 }
 
-// setRefreshTokenCookie ตั้งค่า cookie สำหรับ refresh token
-func setRefreshTokenCookie(c *gin.Context, token string) {
+// setRefreshTokenCookie ตั้งค่า cookie สำหรับ refresh token (ถ้า rememberMe=false จะใช้ maxAge=0 เป็น session cookie)
+func setRefreshTokenCookie(c *gin.Context, token string, rememberMe bool) {
+	maxAge := 0
+	if rememberMe {
+		maxAge = refreshTokenMaxAge
+	}
 	c.SetSameSite(http.SameSiteLaxMode)
-	c.SetCookie("refresh_token", token, refreshTokenMaxAge, "/api/auth", "", false, true)
+	c.SetCookie("refresh_token", token, maxAge, "/api/auth", "", false, true)
 }
 
 // clearRefreshTokenCookie ลบ cookie ของ refresh token
