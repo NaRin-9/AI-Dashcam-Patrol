@@ -12,13 +12,14 @@ import (
 
 // Dependencies รวบรวม controller ทั้งหมดที่ routes ต้องใช้
 type Dependencies struct {
-	AuthController         *controllers.AuthController
-	UserController         *controllers.UserController
-	DepartmentController   *controllers.DepartmentController
-	RiskReportsController  *controllers.RiskReportsController
-	VideoUploadsController *controllers.VideoUploadsController
-	JWTSecret              string
-	AllowedOrigin          string
+	AuthController          *controllers.AuthController
+	UserController          *controllers.UserController
+	DepartmentController    *controllers.DepartmentController
+	RiskReportsController   *controllers.RiskReportsController
+	VideoUploadsController  *controllers.VideoUploadsController
+	NotificationsController *controllers.NotificationsController
+	JWTSecret               string
+	AllowedOrigin           string
 }
 
 // Setup กำหนดเส้นทาง API ทั้งหมดด้วย Gin
@@ -60,6 +61,9 @@ func Setup(deps Dependencies) *gin.Engine {
 			// Data endpoints
 			authenticated.GET("/risk-reports", deps.RiskReportsController.ListRiskReports)
 			authenticated.GET("/live-map", controllers.GetLiveMap)
+			if deps.NotificationsController != nil {
+				authenticated.GET("/notifications/stream", deps.NotificationsController.Stream)
+			}
 			if deps.DepartmentController != nil {
 				authenticated.GET("/departments", deps.DepartmentController.List)
 				authenticated.GET("/departments/:id", deps.DepartmentController.Get)
@@ -68,6 +72,7 @@ func Setup(deps Dependencies) *gin.Engine {
 				authenticated.GET("/videos", deps.VideoUploadsController.ListMine)
 				authenticated.POST("/videos", deps.VideoUploadsController.Upload)
 				authenticated.GET("/videos/:id/playback", deps.VideoUploadsController.CreatePlayback)
+				authenticated.DELETE("/videos/:id", deps.VideoUploadsController.DeleteMine)
 			}
 
 			// Admin & Superadmin endpoints (จัดการผู้ใช้: เพิ่ม ลบ แก้ไข ทั้ง user, admin, superadmin)

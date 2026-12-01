@@ -167,6 +167,28 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.sidebar-link-icon {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+.sidebar-notification-badge {
+  position: absolute;
+  top: -8px;
+  right: -10px;
+  display: grid;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  place-items: center;
+  border: 2px solid var(--sidebar-surface);
+  border-radius: 999px;
+  color: #fff;
+  background: #c3314b;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+}
 
 /* Collapsible Group */
 .sidebar-group {

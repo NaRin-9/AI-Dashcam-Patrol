@@ -1,5 +1,5 @@
 import { Modal } from 'antd'
-import { captureTime, riskLabels } from '@/utils/risk-case-format'
+import { captureTime, getRiskStatusLabel, riskLabels } from '@/utils/risk-case-format'
 import './risk-details.css'
 
 export default function RiskDetails({ riskCase, onClose, loading = false }) {
@@ -33,8 +33,8 @@ export default function RiskDetails({ riskCase, onClose, loading = false }) {
           <div className="risk-details-case"><dt>รหัสเคส</dt><dd><strong>{riskCase.id}</strong></dd></div>
           <div><dt>รหัสเสาไฟ</dt><dd>{riskCase.poleId || 'ยังไม่มีข้อมูล'}</dd></div>
           <div><dt>ความเสี่ยง</dt><dd>{riskLabels[riskCase.riskLevel] ?? 'จุดเสี่ยง'}</dd></div>
-          <div className="risk-details-status" data-has-status={Boolean(riskCase.statusLabel)}>
-            <dt>สถานะงาน</dt><dd>{riskCase.statusLabel || 'ยังไม่มีข้อมูล'}</dd>
+          <div className="risk-details-status" data-has-status={Boolean(riskCase.status || riskCase.statusLabel)}>
+            <dt>สถานะงาน</dt><dd>{getRiskStatusLabel(riskCase.status ?? riskCase.statusLabel)}</dd>
           </div>
           <div><dt>พิกัด</dt><dd>{hasCoordinates ? `${latitude.toFixed(6)}, ${longitude.toFixed(6)}` : 'ยังไม่มีข้อมูล'}</dd></div>
         </dl>

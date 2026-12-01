@@ -1,20 +1,28 @@
 import { useRef, useState } from 'react'
+import { Trash } from 'lucide-react'
 import { uploadVideo } from '@/services/api'
+import UploadProgress from './UploadProgress'
 import './video-upload.css'
 
 const formatSize = new Intl.NumberFormat('th-TH', { maximumFractionDigits: 1 })
 
 export default function VideoUpload({ onUploaded }) {
   const dialog = useRef(null)
+  const removeDialog = useRef(null)
   const nextId = useRef(0)
+  const queue = useRef([])
+  const activeUpload = useRef(null)
+  const running = useRef(false)
   const [items, setItems] = useState([])
   const [uploading, setUploading] = useState(false)
   const [dragging, setDragging] = useState(false)
   const [notice, setNotice] = useState('')
-  const pending = items.filter((item) => item.status !== 'saved')
+  const [fileToRemove, setFileToRemove] = useState(null)
+  const ready = items.filter((item) => item.status === 'ready')
+  const failed = items.filter((item) => item.status === 'failed')
+  const savedCount = items.filter((item) => item.status === 'saved').length
 
   function addFiles(files) {
-    if (uploading) return
     const accepted = []
     const rejected = []
     for (const file of files) {
@@ -32,25 +40,75 @@ export default function VideoUpload({ onUploaded }) {
     setItems((current) => current.map((item) => item.id === id ? { ...item, ...changes } : item))
   }
 
-  async function submit(event) {
-    event.preventDefault()
-    if (uploading || !pending.length) return
+  function removeFile(id) {
+    const active = activeUpload.current
+    if (active?.id === id) {
+      if (active.progress === 100) return
+      active.controller.abort()
+    } else {
+      queue.current = queue.current.filter((item) => item.id !== id)
+    }
+    setItems((current) => current.filter((item) => item.id !== id))
+  }
+
+  function confirmRemove() {
+    if (fileToRemove) removeFile(fileToRemove.id)
+    removeDialog.current.close()
+  }
+
+  async function startUploads(files) {
+    queue.current.push(...files)
+    if (running.current || !queue.current.length) return
+
+    running.current = true
     setUploading(true)
-    setNotice('')
+    let shouldRefresh = false
     try {
-      for (const { id, file } of pending) {
+      while (queue.current.length > 0) {
+        const { id, file } = queue.current.shift()
+        const controller = new AbortController()
+        const active = { id, controller, progress: 0 }
+        activeUpload.current = active
         update(id, { status: 'uploading', progress: 0, error: '' })
         try {
-          await uploadVideo(file, (progress) => update(id, { progress }))
+          await uploadVideo(file, (progress) => {
+            active.progress = progress
+            update(id, { progress })
+          }, { signal: controller.signal })
           update(id, { status: 'saved', progress: 100 })
-          onUploaded?.()
+          shouldRefresh = true
         } catch (error) {
-          update(id, { status: 'failed', error: error.message })
+          if (controller.signal.aborted) shouldRefresh = true
+          else update(id, { status: 'failed', error: error.message })
+        } finally {
+          activeUpload.current = null
         }
       }
     } finally {
+      running.current = false
       setUploading(false)
     }
+    if (shouldRefresh) onUploaded?.()
+  }
+
+  function submit(event) {
+    event.preventDefault()
+    if (running.current || !ready.length) return
+    setNotice('')
+    startUploads(ready)
+  }
+
+  function retryFailed() {
+    if (running.current || !failed.length) return
+    setNotice('')
+    setItems((current) => current.map((item) => item.status === 'failed'
+      ? { ...item, status: 'ready', progress: 0, error: '' }
+      : item))
+    startUploads(failed)
+  }
+
+  function closeDialog() {
+    if (!running.current) dialog.current.close()
   }
 
   return (
@@ -62,9 +120,13 @@ export default function VideoUpload({ onUploaded }) {
         ref={dialog}
         className="video-upload"
         aria-labelledby="video-upload-title"
-        onCancel={(event) => { if (uploading) event.preventDefault() }}
-        onClose={() => {
-          setItems((current) => current.filter((item) => item.status !== 'saved'))
+        onCancel={(event) => {
+          if (event.target === event.currentTarget && running.current) event.preventDefault()
+        }}
+        onClose={(event) => {
+          if (event.target !== event.currentTarget) return
+          setItems([])
+          queue.current = []
           setNotice('')
           setDragging(false)
         }}
@@ -72,11 +134,11 @@ export default function VideoUpload({ onUploaded }) {
         <form onSubmit={submit}>
           <div className="video-upload-heading">
             <h2 id="video-upload-title">อัปโหลดวิดีโอ</h2>
-            <button type="button" className="video-upload-close" aria-label="ปิด" disabled={uploading} onClick={() => dialog.current.close()}>×</button>
+            <button type="button" className="video-upload-close" aria-label="ปิด" disabled={uploading} onClick={closeDialog}>×</button>
           </div>
           <label
             className={dragging ? 'video-upload-drop is-dragging' : 'video-upload-drop'}
-            onDragOver={(event) => { event.preventDefault(); if (!uploading) setDragging(true) }}
+            onDragOver={(event) => { event.preventDefault(); setDragging(true) }}
             onDragLeave={() => setDragging(false)}
             onDrop={(event) => {
               event.preventDefault()
@@ -89,7 +151,6 @@ export default function VideoUpload({ onUploaded }) {
               className="sr-only"
               accept=".mp4,.mov,video/mp4,video/quicktime"
               multiple
-              disabled={uploading}
               aria-label="เลือกไฟล์วิดีโอ"
               onChange={(event) => {
                 addFiles(event.currentTarget.files)
@@ -99,40 +160,82 @@ export default function VideoUpload({ onUploaded }) {
             <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M13 3H5v18h14V9l-6-6Zm0 0v6h6M12 17v-5m-2 2 2-2 2 2" />
             </svg>
-            <span>ลากไฟล์มาวาง หรือ <strong>เลือกไฟล์</strong></span>
+            <span>ลากวิดีโอมาวาง หรือ <strong>{items.length ? 'เลือกวิดีโอเพิ่ม' : 'เลือกวิดีโอ'}</strong></span>
           </label>
           <p className="video-upload-hint">รองรับไฟล์ MP4 และ MOV</p>
           {notice && <p className="video-upload-error" role="alert">{notice}</p>}
+          {items.length > 1 && <p className="video-upload-hint" role="status">อัปโหลดแล้ว {savedCount} จาก {items.length} ไฟล์</p>}
           {items.length > 0 && <ul className="video-upload-items" aria-label="ไฟล์วิดีโอ">
             {items.map(({ id, file, status, progress, error }) => (
               <li key={id}>
                 <div className="video-upload-file">
                   <strong>{file.name}</strong>
                   <small>{formatSize.format(file.size / 1024 / 1024)} MB</small>
+                  {status === 'ready' && <small>รออัปโหลด</small>}
+                  {status === 'uploading' && progress === 100 && <small role="status">ส่งไฟล์ครบแล้ว กำลังรอเซิร์ฟเวอร์ยืนยัน</small>}
                 </div>
                 {status === 'saved' ? (
                   <small className="video-upload-success" role="status">อัปโหลดแล้ว · รอประมวลผล</small>
                 ) : (
-                  <button type="button" className="video-upload-close" aria-label={`เอา ${file.name} ออกจากรายการ`} disabled={uploading} onClick={() => setItems((current) => current.filter((item) => item.id !== id))}>×</button>
+                  <button
+                    type="button"
+                    className={status === 'uploading'
+                      ? 'video-upload-retry video-upload-file-action'
+                      : 'video-upload-retry video-upload-file-action is-remove'}
+                    aria-label={`${status === 'uploading' ? 'ยกเลิกอัปโหลด' : 'เอาออกจากรายการ'} ${file.name}`}
+                    disabled={status === 'uploading' && progress === 100}
+                    onClick={() => {
+                      if (status === 'uploading') {
+                        removeFile(id)
+                      } else {
+                        setFileToRemove({ id, name: file.name })
+                        removeDialog.current.showModal()
+                      }
+                    }}
+                  >
+                    {status === 'uploading' ? 'ยกเลิกอัปโหลด' : <Trash size={18} aria-hidden="true" />}
+                  </button>
                 )}
-                {status === 'uploading' && (
+                {status !== 'ready' && (
                   <div className="video-upload-progress">
-                    <progress max="100" value={progress === 100 ? undefined : progress} aria-label={`ความคืบหน้า ${file.name}`} />
-                    <small>{progress === 100 ? 'กำลังบันทึก' : `${progress}%`}</small>
+                    <UploadProgress
+                      percent={status === 'saved' ? 100 : progress}
+                      status={status === 'failed' ? 'exception' : status === 'saved' ? 'success' : 'active'}
+                      label={`ความคืบหน้า ${file.name}`}
+                    />
                   </div>
                 )}
                 {error && <small className="video-upload-error" role="alert">{error}</small>}
               </li>
             ))}
           </ul>}
-          {items.length > 0 && pending.length === 0 ? (
-            <button type="button" className="video-upload-submit" onClick={() => dialog.current.close()}>เสร็จสิ้น</button>
-          ) : (
-            <button type="submit" className="video-upload-submit" disabled={uploading || !pending.length}>
-              {uploading ? 'กำลังอัปโหลด…' : 'อัปโหลดวิดีโอ'}
+          <div className="video-upload-footer">
+            {ready.length > 0 && (
+              <button type="submit" className="video-upload-submit" disabled={uploading}>
+                เริ่มอัปโหลด ({ready.length})
+              </button>
+            )}
+            {!uploading && failed.length > 0 && (
+              <button type="button" className="video-upload-retry" onClick={retryFailed}>ลองอัปโหลดอีกครั้ง</button>
+            )}
+            <button type="button" className="video-upload-retry" disabled={uploading} onClick={closeDialog}>
+              เสร็จสิ้น
             </button>
-          )}
+          </div>
         </form>
+        <dialog
+          ref={removeDialog}
+          className="video-upload-confirm"
+          aria-labelledby="video-upload-confirm-title"
+          onClose={() => setFileToRemove(null)}
+        >
+          <h3 id="video-upload-confirm-title">เอาวิดีโอออกจากรายการ?</h3>
+          <p>ต้องการเอา “{fileToRemove?.name}” ออกจากรายการอัปโหลดใช่ไหม?</p>
+          <div className="video-upload-footer">
+            <button type="button" className="video-upload-retry" onClick={() => removeDialog.current.close()}>ยกเลิก</button>
+            <button type="button" className="video-upload-confirm-remove" onClick={confirmRemove}>ตกลง</button>
+          </div>
+        </dialog>
       </dialog>
     </>
   )
