@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/binary"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"os"
@@ -14,6 +15,7 @@ import (
 
 	"ai-dashcam-patrol/backend/internal/entities/videoupload"
 	"ai-dashcam-patrol/backend/internal/middleware"
+	"ai-dashcam-patrol/backend/internal/services"
 	"github.com/gin-gonic/gin"
 )
 
@@ -21,17 +23,19 @@ type VideoUploadsController struct {
 	db          *sql.DB
 	dir         string
 	playbackKey []byte
+	hub         *services.NotificationHub
 }
 
-func NewVideoUploadsController(db *sql.DB, dir, jwtSecret string) *VideoUploadsController {
-	return &VideoUploadsController{db: db, dir: dir, playbackKey: []byte("video-playback:" + jwtSecret)}
+func NewVideoUploadsController(db *sql.DB, dir, jwtSecret string, hub *services.NotificationHub) *VideoUploadsController {
+	return &VideoUploadsController{db: db, dir: dir, playbackKey: []byte("video-playback:" + jwtSecret), hub: hub}
 }
 
 func (ctrl *VideoUploadsController) ListMine(c *gin.Context) {
 	user := middleware.GetCurrentUser(c)
 	rows, err := ctrl.db.QueryContext(c.Request.Context(),
 		`SELECT id, original_name, size_bytes, status, created_at
-		 FROM video_uploads WHERE uploaded_by = $1 ORDER BY created_at DESC, id DESC`, user.ID)
+		 FROM video_uploads WHERE uploaded_by = $1 AND deleted_at IS NULL
+		 ORDER BY created_at DESC, id DESC`, user.ID)
 	if err != nil {
 		replyVideoListError(c, err)
 		return
@@ -53,6 +57,25 @@ func (ctrl *VideoUploadsController) ListMine(c *gin.Context) {
 	}
 	c.Header("Cache-Control", "no-store")
 	c.JSON(http.StatusOK, gin.H{"videos": videos})
+}
+
+func (ctrl *VideoUploadsController) DeleteMine(c *gin.Context) {
+	user := middleware.GetCurrentUser(c)
+	var id string
+	err := ctrl.db.QueryRowContext(c.Request.Context(),
+		`UPDATE video_uploads SET deleted_at = NOW()
+		 WHERE uploaded_by = $1 AND id::text = $2 AND deleted_at IS NULL
+		 RETURNING id`, user.ID, c.Param("id")).Scan(&id)
+	if errors.Is(err, sql.ErrNoRows) {
+		c.JSON(http.StatusNotFound, gin.H{"error": "ไม่พบวิดีโอในรายการของคุณ"})
+		return
+	}
+	if err != nil {
+		_ = c.Error(err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "ลบวิดีโอออกจากรายการไม่สำเร็จ"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"deleted": true})
 }
 
 func replyVideoListError(c *gin.Context, err error) {
@@ -132,6 +155,19 @@ func (ctrl *VideoUploadsController) Upload(c *gin.Context) {
 		return
 	}
 	saved = true
+	if ctrl.hub != nil {
+		ctrl.hub.Publish(user.ID, services.NotificationEvent{
+			ID:   fmt.Sprintf("video:%s:%s", id, status),
+			Type: "notification",
+			Data: gin.H{
+				"id":       fmt.Sprintf("video:%s:%s", id, status),
+				"title":    name,
+				"message":  "อัปโหลดวิดีโอใหม่แล้ว และกำลังรอประมวลผล",
+				"category": "video",
+				"severity": status,
+			},
+		})
+	}
 	c.JSON(http.StatusCreated, gin.H{"id": id, "name": name, "sizeBytes": size, "status": status})
 }
 

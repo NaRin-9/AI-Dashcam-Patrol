@@ -104,7 +104,7 @@ func (ctrl *VideoUploadsController) findVideo(c *gin.Context, id, owner string) 
 	err := ctrl.db.QueryRowContext(c.Request.Context(),
 		`SELECT v.storage_key FROM video_uploads v
 		 JOIN users u ON u.id = v.uploaded_by
-		 WHERE v.id = $1 AND v.uploaded_by = $2 AND u.is_active`, id, owner,
+		 WHERE v.id = $1 AND v.uploaded_by = $2 AND v.deleted_at IS NULL AND u.is_active`, id, owner,
 	).Scan(&key)
 	if errors.Is(err, sql.ErrNoRows) {
 		replyVideoNotFound(c)

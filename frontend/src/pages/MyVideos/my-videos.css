@@ -1,6 +1,6 @@
-.my-videos { max-width: 1050px; margin-inline: auto; }
+.my-videos-grid { grid-template-columns: minmax(0, 1fr); }
 .my-videos-list { margin: 0; padding: 0; list-style: none; }
-.my-videos-list li {
+.my-videos-list > li {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
@@ -36,6 +36,18 @@
   white-space: nowrap;
 }
 .my-videos-play:hover { background: #f2e4f0; }
+.my-videos-row-action {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  color: var(--purple);
+  background: transparent;
+}
+.my-videos-row-action:hover { background: #f5edf4; }
 .my-videos-status {
   padding: 5px 8px;
   border-radius: 8px;
@@ -77,7 +89,7 @@
     font-size: .875rem;
   }
   .my-videos-list { display: grid; gap: 8px; }
-  .my-videos-list li {
+  .my-videos-list > li {
     grid-template-columns: 32px minmax(0, 1fr) auto;
     gap: 4px 8px;
     padding: 10px 8px;
@@ -86,10 +98,10 @@
   }
   .my-videos-icon { width: 32px; height: 32px; }
   .my-videos-file { font-size: .875rem; }
-  .my-videos-row-actions { flex-direction: column; align-items: end; gap: 5px; }
+  .my-videos-row-actions { display: grid; grid-template-columns: auto auto; gap: 5px; }
   .patrol-dashboard .my-videos-play { font-size: .75rem; }
   .my-videos-file small, .my-videos-status { font-size: .75rem; }
-  .my-videos-status { max-width: min(28vw, 9rem); padding: 4px 6px; }
+  .my-videos-status { grid-column: 1 / -1; justify-self: end; max-width: min(28vw, 9rem); padding: 4px 6px; }
   .my-videos > .dash-empty {
     padding: 18px 12px;
     border: 1px solid var(--dash-line);

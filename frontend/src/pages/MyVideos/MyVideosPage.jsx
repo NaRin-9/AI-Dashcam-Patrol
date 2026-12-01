@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
-import { Play } from 'lucide-react'
+import { Dropdown } from 'antd'
+import { EllipsisVertical, Play } from 'lucide-react'
 import Icon from '@/components/ui/UserIcon'
 import AppShell from '@/components/layout/app-shell/AppShell'
-import { apiGet } from '@/services/api'
+import { showConfirm } from '@/components/ui/ConfirmDialog'
+import { apiDelete, apiGet } from '@/services/api'
 import VideoUpload from './components/VideoUpload'
 import VideoPlayer from './components/VideoPlayer'
 import './my-videos.css'
@@ -43,6 +45,19 @@ export default function MyVideosPage() {
   const term = query.trim().toLowerCase()
   const visible = result.videos.filter((video) => video.name.toLowerCase().includes(term))
 
+  function confirmRemove(video) {
+    showConfirm({
+      title: 'ลบวิดีโอออกจากรายการ?',
+      content: <>“{video.name}” จะถูกนำออกจากรายการวิดีโอของคุณ ข้อมูลตรวจจับเดิมจะยังถูกเก็บไว้</>,
+      okText: 'ลบออกจากรายการ',
+      onConfirm: async () => {
+        await apiDelete(`/videos/${encodeURIComponent(video.id)}`)
+        refresh()
+        setResult((current) => ({ ...current, videos: current.videos.filter((item) => item.id !== video.id) }))
+      },
+    })
+  }
+
   return (
     <AppShell
       activePage="videos"
@@ -50,7 +65,8 @@ export default function MyVideosPage() {
       query={query}
       onQueryChange={setQuery}
     >
-      <section className="dash-panel my-videos" aria-label="สถานะวิดีโอ" aria-busy={loading}>
+      <div className="dash-grid my-videos-grid">
+        <section className="dash-panel my-videos" aria-label="สถานะวิดีโอ" aria-busy={loading}>
         <header>
           <h2>สถานะการประมวลผล</h2>
           <VideoUpload onUploaded={refresh} />
@@ -84,12 +100,25 @@ export default function MyVideosPage() {
                 >
                   <Play size={16} aria-hidden="true" /> ดูวิดีโอ
                 </button>
+                <Dropdown
+                  trigger={['click']}
+                  placement="bottomRight"
+                  menu={{
+                    items: [{ key: 'remove', label: 'ลบออกจากรายการ', danger: true }],
+                    onClick: () => confirmRemove(video),
+                  }}
+                >
+                  <button type="button" className="my-videos-row-action" aria-label={`จัดการวิดีโอ ${video.name}`} aria-haspopup="menu">
+                    <EllipsisVertical size={20} aria-hidden="true" />
+                  </button>
+                </Dropdown>
               </div>
             </li>
           ))}
         </ul>}
         {selectedVideo && <VideoPlayer key={selectedVideo.id} video={selectedVideo} onClose={() => setSelectedVideo(null)} />}
-      </section>
+        </section>
+      </div>
     </AppShell>
   )
 }

@@ -94,6 +94,18 @@ export async function apiGet(path, { signal } = {}) {
   return apiFetch(path, { signal })
 }
 
+export async function apiStream(path, { signal } = {}) {
+  const headers = {}
+  if (accessToken) headers.Authorization = `Bearer ${accessToken}`
+  let res = await fetch(`${BASE_URL}${path}`, { headers, credentials: 'include', signal })
+  if (res.status === 401 && await tryRefresh()) {
+    headers.Authorization = `Bearer ${accessToken}`
+    res = await fetch(`${BASE_URL}${path}`, { headers, credentials: 'include', signal })
+  }
+  if (!res.ok) throw new ApiError(res.status, await res.json().catch(() => ({ error: 'เชื่อมต่อการแจ้งเตือนไม่สำเร็จ' })))
+  return res
+}
+
 export async function apiPost(path, body) {
   return apiFetch(path, {
     method: 'POST',
@@ -118,12 +130,13 @@ export async function getVideoPlaybackUrl(id, signal) {
   return `${BASE_URL}${path}/content?token=${encodeURIComponent(token)}`
 }
 
-export async function uploadVideo(file, onProgress) {
+export async function uploadVideo(file, onProgress, { signal } = {}) {
   const form = new FormData()
   form.append('video', file)
 
   function send() {
     return new Promise((resolve, reject) => {
+      signal?.throwIfAborted()
       const request = new XMLHttpRequest()
       request.open('POST', `${BASE_URL}/videos`)
       request.withCredentials = true
@@ -138,15 +151,25 @@ export async function uploadVideo(file, onProgress) {
         resetIdleTimer()
         if (event.lengthComputable) onProgress(Math.floor(event.loaded / event.total * 100))
       }
-      request.upload.onload = resetIdleTimer
+      request.upload.onload = () => {
+        resetIdleTimer()
+        onProgress(100)
+      }
       request.onload = () => {
         if (request.status === 201) resolve(request.response)
         else reject(new ApiError(request.status, request.response ?? { error: 'อัปโหลดไม่สำเร็จ' }))
       }
       request.onerror = () => reject(new Error('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาลองอีกครั้ง'))
-      request.onabort = () => reject(new Error('การอัปโหลดหยุดตอบสนอง กรุณาตรวจรายการวิดีโอก่อนลองอีกครั้ง'))
-      request.onloadend = () => clearTimeout(idleTimer)
+      request.onabort = () => reject(signal?.aborted
+        ? signal.reason
+        : new Error('การอัปโหลดหยุดตอบสนอง กรุณาตรวจรายการวิดีโอก่อนลองอีกครั้ง'))
+      const abort = () => request.abort()
+      request.onloadend = () => {
+        clearTimeout(idleTimer)
+        signal?.removeEventListener('abort', abort)
+      }
       request.send(form)
+      signal?.addEventListener('abort', abort, { once: true })
       resetIdleTimer()
     })
   }
@@ -155,7 +178,11 @@ export async function uploadVideo(file, onProgress) {
     return await send()
   } catch (error) {
     if (error.status !== 401) throw error
-    if (!await tryRefresh(AbortSignal.timeout(15_000))) throw new Error('กรุณาเข้าสู่ระบบใหม่แล้วลองอีกครั้ง')
+    signal?.throwIfAborted()
+    const refreshTimeout = AbortSignal.timeout(15_000)
+    const refreshed = await tryRefresh(signal ? AbortSignal.any([signal, refreshTimeout]) : refreshTimeout)
+    signal?.throwIfAborted()
+    if (!refreshed) throw new Error('กรุณาเข้าสู่ระบบใหม่แล้วลองอีกครั้ง')
     onProgress(0)
     return send()
   }
