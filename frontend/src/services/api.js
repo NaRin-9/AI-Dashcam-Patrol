@@ -1,6 +1,7 @@
 // จุดเดียวที่ frontend ใช้เรียก backend
 // ตั้งค่า URL ได้ในไฟล์ .env (ดู .env.example) ถ้าไม่ตั้ง จะเรียก /api ผ่าน proxy ของ Vite
 const BASE_URL = import.meta.env.VITE_API_URL || '/api'
+const videoUploadIdleMs = 90_000
 
 // เก็บ access token ใน memory เท่านั้น (ไม่เก็บใน localStorage เพื่อความปลอดภัย)
 let accessToken = null
@@ -25,11 +26,12 @@ class ApiError extends Error {
   }
 }
 
-async function tryRefresh() {
+async function tryRefresh(signal) {
   try {
     const res = await fetch(`${BASE_URL}/auth/refresh`, {
       method: 'POST',
       credentials: 'include',
+      signal,
     })
     if (!res.ok) return false
     const data = await res.json()
@@ -122,6 +124,12 @@ export async function apiDelete(path) {
   return apiFetch(path, { method: 'DELETE' })
 }
 
+export async function getVideoPlaybackUrl(id, signal) {
+  const path = `/videos/${encodeURIComponent(id)}`
+  const { token } = await apiGet(`${path}/playback`, { signal })
+  return `${BASE_URL}${path}/content?token=${encodeURIComponent(token)}`
+}
+
 export async function uploadVideo(file, onProgress, { signal } = {}) {
   const form = new FormData()
   form.append('video', file)
@@ -134,20 +142,35 @@ export async function uploadVideo(file, onProgress, { signal } = {}) {
       request.withCredentials = true
       request.responseType = 'json'
       if (accessToken) request.setRequestHeader('Authorization', `Bearer ${accessToken}`)
+      let idleTimer
+      const resetIdleTimer = () => {
+        clearTimeout(idleTimer)
+        idleTimer = setTimeout(() => request.abort(), videoUploadIdleMs)
+      }
       request.upload.onprogress = (event) => {
+        resetIdleTimer()
         if (event.lengthComputable) onProgress(Math.floor(event.loaded / event.total * 100))
       }
-      request.upload.onload = () => onProgress(100)
+      request.upload.onload = () => {
+        resetIdleTimer()
+        onProgress(100)
+      }
       request.onload = () => {
         if (request.status === 201) resolve(request.response)
         else reject(new ApiError(request.status, request.response ?? { error: 'อัปโหลดไม่สำเร็จ' }))
       }
       request.onerror = () => reject(new Error('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาลองอีกครั้ง'))
-      request.onabort = () => reject(signal?.reason ?? new DOMException('Upload aborted', 'AbortError'))
+      request.onabort = () => reject(signal?.aborted
+        ? signal.reason
+        : new Error('การอัปโหลดหยุดตอบสนอง กรุณาตรวจรายการวิดีโอก่อนลองอีกครั้ง'))
       const abort = () => request.abort()
-      request.onloadend = () => signal?.removeEventListener('abort', abort)
+      request.onloadend = () => {
+        clearTimeout(idleTimer)
+        signal?.removeEventListener('abort', abort)
+      }
       request.send(form)
       signal?.addEventListener('abort', abort, { once: true })
+      resetIdleTimer()
     })
   }
 
@@ -156,7 +179,8 @@ export async function uploadVideo(file, onProgress, { signal } = {}) {
   } catch (error) {
     if (error.status !== 401) throw error
     signal?.throwIfAborted()
-    const refreshed = await tryRefresh()
+    const refreshTimeout = AbortSignal.timeout(15_000)
+    const refreshed = await tryRefresh(signal ? AbortSignal.any([signal, refreshTimeout]) : refreshTimeout)
     signal?.throwIfAborted()
     if (!refreshed) throw new Error('กรุณาเข้าสู่ระบบใหม่แล้วลองอีกครั้ง')
     onProgress(0)

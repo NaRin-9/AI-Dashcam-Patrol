@@ -87,7 +87,7 @@ func main() {
 	deptController := controllers.NewDepartmentController(deptService)
 	riskReportsController := controllers.NewRiskReportsController()
 	notificationHub := services.NewNotificationHub()
-	videoUploadsController := controllers.NewVideoUploadsController(db, videoUploadDir(), notificationHub)
+	videoUploadsController := controllers.NewVideoUploadsController(db, videoUploadDir(), cfg.JWTSecret, notificationHub)
 	notificationsController := controllers.NewNotificationsController(notificationHub)
 
 	// กำหนด Routes และ Engine
