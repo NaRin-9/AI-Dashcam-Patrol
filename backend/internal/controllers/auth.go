@@ -100,18 +100,6 @@ func (ctrl *AuthController) Logout(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"message": "logged out"})
 }
 
-// LogoutAll ออกจากระบบทุกอุปกรณ์: POST /api/auth/logout-all
-func (ctrl *AuthController) LogoutAll(c *gin.Context) {
-	currentUser := middleware.GetCurrentUser(c)
-	if err := ctrl.authService.LogoutAll(c.Request.Context(), currentUser.ID); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "cannot logout all sessions"})
-		return
-	}
-
-	clearRefreshTokenCookie(c)
-	c.JSON(http.StatusOK, gin.H{"message": "all sessions logged out"})
-}
-
 // GetMe ดึงข้อมูล user ปัจจุบัน: GET /api/auth/me
 func (ctrl *AuthController) GetMe(c *gin.Context) {
 	currentUser := middleware.GetCurrentUser(c)

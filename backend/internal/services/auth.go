@@ -183,12 +183,6 @@ func (s *AuthService) Logout(ctx context.Context, rawToken string) error {
 	return err
 }
 
-// LogoutAll ลบ refresh token ทั้งหมดของ user
-func (s *AuthService) LogoutAll(ctx context.Context, userID string) error {
-	_, err := s.db.ExecContext(ctx, `DELETE FROM refresh_tokens WHERE user_id = $1`, userID)
-	return err
-}
-
 // GenerateAccessToken สร้าง JWT access token
 func (s *AuthService) GenerateAccessToken(user user.User) (string, error) {
 	claims := auth.TokenClaims{

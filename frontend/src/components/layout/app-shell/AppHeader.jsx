@@ -12,7 +12,7 @@ const searchLabels = {
 }
 
 function AccountMenu() {
-  const { user, isAdminOrAbove, isSuperadmin, logout, logoutAll } = useAuth()
+  const { user, isAdminOrAbove, isSuperadmin, logout } = useAuth()
   const displayName = [user.firstName?.trim(), user.lastName?.trim()].filter(Boolean).join(' ') || user.username
   const department = user.department?.trim() || 'ยังไม่ระบุแผนก'
 
@@ -35,7 +35,6 @@ function AccountMenu() {
         {isAdminOrAbove && <Link to="/admin">หน้าผู้ดูแลระบบ</Link>}
         {isSuperadmin && <Link to="/superadmin">หน้าผู้ดูแลระบบสูงสุด</Link>}
         <button onClick={logout}>ออกจากระบบ</button>
-        <button onClick={logoutAll}>ออกจากระบบทุกอุปกรณ์</button>
       </div>
     </details>
   )

@@ -68,7 +68,7 @@ function getNavigationConfig(isSuperadmin, isAdminOrAbove) {
 }
 
 export default function Sidebar({ activePage, className = '' }) {
-  const { user, isSuperadmin, isAdminOrAbove, logout, logoutAll } = useAuth()
+  const { user, isSuperadmin, isAdminOrAbove, logout } = useAuth()
   const { unreadCount } = useNotificationAlerts()
   const hasSideRail = useMediaQuery('(width > 760px)')
   const [expanded, setExpanded] = useState(() => desktopRailExpanded)
@@ -259,9 +259,6 @@ export default function Sidebar({ activePage, className = '' }) {
                   <button type="button" onClick={() => { setAccountOpen(false); logout() }}>
                     <UserIcon name="logout" size={16} />
                     <span>ออกจากระบบ</span>
-                  </button>
-                  <button type="button" onClick={() => { setAccountOpen(false); logoutAll() }}>
-                    ออกจากระบบทุกอุปกรณ์
                   </button>
                 </div>
               </div>

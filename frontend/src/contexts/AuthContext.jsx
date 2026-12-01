@@ -57,17 +57,6 @@ export function AuthProvider({ children }) {
     navigate('/login', { replace: true })
   }, [navigate])
 
-  const logoutAll = useCallback(async () => {
-    try {
-      await authApi.logoutAll()
-    } catch {
-      // ignore errors
-    }
-    clearAccessToken()
-    setUser(null)
-    navigate('/login', { replace: true })
-  }, [navigate])
-
   // ตรวจสอบ role
   const hasRole = useCallback((role) => {
     return user?.role === role
@@ -94,7 +83,6 @@ export function AuthProvider({ children }) {
     login,
     register,
     logout,
-    logoutAll,
     hasRole,
     hasAnyRole,
   }
