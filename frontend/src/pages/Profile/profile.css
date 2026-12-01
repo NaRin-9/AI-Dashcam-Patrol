@@ -1,0 +1,51 @@
+.dash-grid.profile-grid { grid-template-columns: minmax(0, 1fr); }
+
+.profile-identity {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.profile-avatar-editor {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+
+.profile-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 84px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--ui-accent-soft, #f4e8f1);
+  color: var(--ui-accent, var(--purple));
+  font-size: 2rem;
+  font-weight: 700;
+}
+
+.profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.profile-avatar-editor .profile-avatar-error { color: var(--ui-danger, #9c2134); }
+.profile-avatar-editor .profile-avatar-status { color: var(--ui-success, #176447); }
+.profile-identity p { margin: 4px 0 0; color: var(--dash-muted); }
+.profile-details { display: grid; gap: 10px; margin: 0; }
+.profile-details > div { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 4px 12px; }
+.profile-details dt { color: var(--dash-muted); }
+.profile-details dd { margin: 0; overflow-wrap: anywhere; }
+.profile-contact-form { display: grid; gap: 12px; }
+.profile-contact-form label { display: grid; gap: 4px; }
+.profile-form-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.profile-save-status { margin: 12px 0 0; color: var(--ui-success, #176447); }
+
+@media (max-width: 760px) {
+  .profile-avatar-controls { display: none; }
+}
+
+@media (max-width: 480px) {
+  .profile-details > div { grid-template-columns: 1fr; }
+}

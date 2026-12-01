@@ -10,8 +10,8 @@
   padding: 14px 14px 14px 16px;
   border: 1px solid #e4cfe0;
   border-radius: 12px;
-  color: #302933;
-  background: #fff;
+  color: var(--ui-text, #302933);
+  background: var(--ui-surface, #fff);
   box-shadow: 0 12px 28px rgba(48, 41, 51, .16);
 }
 .shared-toast-content {
@@ -19,8 +19,8 @@
   gap: 3px;
   min-width: 0;
 }
-.shared-toast-content strong { color: var(--purple-dark); font-size: .875rem; }
-.shared-toast-content span { color: #665b67; font-size: .8125rem; line-height: 1.4; overflow-wrap: anywhere; }
+.shared-toast-content strong { color: var(--ui-accent, var(--purple-dark)); font-size: .875rem; }
+.shared-toast-content span { color: var(--ui-muted, #665b67); font-size: .8125rem; line-height: 1.4; overflow-wrap: anywhere; }
 .shared-toast-close {
   display: grid;
   flex: none;
@@ -30,10 +30,10 @@
   padding: 0;
   border: 0;
   border-radius: 7px;
-  color: #766b79;
+  color: var(--ui-muted, #766b79);
   background: transparent;
 }
-.shared-toast-close:hover { color: var(--purple-dark); background: #f6edf5; }
+.shared-toast-close:hover { color: var(--ui-accent, var(--purple-dark)); background: var(--ui-accent-soft, #f6edf5); }
 @media (max-width: 760px) {
   .shared-toast { right: 16px; bottom: 84px; }
 }

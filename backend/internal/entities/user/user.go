@@ -11,6 +11,12 @@ type User struct {
 	LastName       string    `json:"lastName"`
 	DepartmentID   *int      `json:"departmentId"`
 	DepartmentName string    `json:"department"`
+	EmployeeCode   string    `json:"employeeCode,omitempty"`
+	JobTitle       string    `json:"jobTitle,omitempty"`
+	UtilityRegion  string    `json:"utilityRegion,omitempty"`
+	Province       string    `json:"province,omitempty"`
+	OfficePhone    string    `json:"officePhone,omitempty"`
+	MobilePhone    string    `json:"mobilePhone,omitempty"`
 	PasswordHash   string    `json:"-"`
 	RoleID         int       `json:"roleId"`
 	RoleName       string    `json:"role"`
@@ -19,7 +25,13 @@ type User struct {
 	UpdatedAt      time.Time `json:"updatedAt"`
 }
 
-// UpdateUserRequest คำขออัปเดตโปรไฟล์ผู้ใช้
+type UpdateContactRequest struct {
+	OfficePhone *string `json:"officePhone" binding:"omitempty,max=64"`
+	MobilePhone *string `json:"mobilePhone" binding:"omitempty,max=64"`
+	Email       *string `json:"email" binding:"omitempty,email,max=255"`
+}
+
+// UpdateUserRequest คำขออัปเดตข้อมูลผู้ใช้โดยผู้ดูแลระบบ
 type UpdateUserRequest struct {
 	Username     *string `json:"username" binding:"omitempty,min=3,max=100"`
 	Email        *string `json:"email" binding:"omitempty,email"`

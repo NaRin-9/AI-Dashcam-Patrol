@@ -2,13 +2,13 @@
   --sidebar-width: clamp(228px, 18vw, 260px);
   --sidebar-collapsed-width: 72px;
   --sidebar-border: var(--dash-line, #e5e1e4);
-  --sidebar-surface: #ffffff;
-  --sidebar-ink: #302933;
-  --sidebar-muted: #6c646c;
-  --sidebar-hover: #f7f5f8;
-  --sidebar-active-bg: #f4e8f1;
-  --sidebar-active-ink: var(--purple-dark, #5a0349);
-  --sidebar-accent: var(--purple, #74045f);
+  --sidebar-surface: var(--ui-surface, #ffffff);
+  --sidebar-ink: var(--ui-text, #302933);
+  --sidebar-muted: var(--ui-muted, #6c646c);
+  --sidebar-hover: var(--ui-hover, #f7f5f8);
+  --sidebar-active-bg: var(--ui-accent-soft, #f4e8f1);
+  --sidebar-active-ink: var(--ui-accent, var(--purple-dark, #5a0349));
+  --sidebar-accent: var(--ui-accent, var(--purple, #74045f));
   position: relative;
   z-index: 5;
   height: 100%;
@@ -62,7 +62,7 @@
   width: 36px;
   height: 36px;
   border-radius: 10px;
-  background: #f4e8f1;
+  background: var(--ui-accent-soft, #f4e8f1);
   border: 1px solid #ead8e6;
 }
 .sidebar-brand-mark img {
@@ -335,7 +335,7 @@
   padding: 12px;
   border: 1px solid var(--sidebar-border);
   border-radius: 12px;
-  background: #ffffff;
+  background: var(--ui-surface, #ffffff);
   box-shadow: 0 10px 28px #30293320;
 }
 .sidebar-account-meta {
@@ -358,7 +358,7 @@
   gap: 2px;
   padding-top: 8px;
 }
-.sidebar-account-actions button {
+.sidebar-account-actions :is(a, button) {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -372,7 +372,7 @@
   font-weight: 600;
   text-align: left;
 }
-.sidebar-account-actions button:hover {
+.sidebar-account-actions :is(a, button):hover {
   background: var(--sidebar-active-bg);
 }
 

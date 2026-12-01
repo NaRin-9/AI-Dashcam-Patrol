@@ -59,6 +59,45 @@ func (ctrl *VideoUploadsController) ListMine(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"videos": videos})
 }
 
+type renameVideoRequest struct {
+	Name string `json:"name"`
+}
+
+func (ctrl *VideoUploadsController) RenameMine(c *gin.Context) {
+	var req renameVideoRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "กรุณาระบุชื่อวิดีโอ"})
+		return
+	}
+
+	name := strings.TrimSpace(req.Name)
+	if name == "" || utf8.RuneCountInString(name) > 255 || !utf8.ValidString(name) || strings.ContainsRune(name, 0) || strings.ContainsAny(name, `/\`) {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "กรุณาระบุชื่อวิดีโอที่ถูกต้อง โดยห้ามมี / หรือ \\"})
+		return
+	}
+
+	user := middleware.GetCurrentUser(c)
+	var video videoupload.Summary
+	err := ctrl.db.QueryRowContext(c.Request.Context(),
+		`UPDATE video_uploads
+		 SET original_name = $1
+		 WHERE uploaded_by = $2 AND id::text = $3 AND deleted_at IS NULL
+		 RETURNING id, original_name, size_bytes, status, created_at`,
+		name, user.ID, c.Param("id")).Scan(
+		&video.ID, &video.Name, &video.SizeBytes, &video.Status, &video.CreatedAt)
+	if errors.Is(err, sql.ErrNoRows) {
+		c.JSON(http.StatusNotFound, gin.H{"error": "ไม่พบวิดีโอในรายการของคุณ"})
+		return
+	}
+	if err != nil {
+		_ = c.Error(err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "เปลี่ยนชื่อวิดีโอไม่สำเร็จ"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"video": video})
+}
+
 func (ctrl *VideoUploadsController) DeleteMine(c *gin.Context) {
 	user := middleware.GetCurrentUser(c)
 	var id string

@@ -6,7 +6,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { apiGet, apiPost, apiPut, apiDelete } from '@/services/api'
 
 const card = {
-  background: '#fff',
+  background: 'var(--ui-surface, #fff)',
   border: '1px solid var(--dash-line)',
   borderRadius: 16,
   padding: 'clamp(12px, 3vw, 28px)',
@@ -265,7 +265,7 @@ export default function AdminDashboardPage() {
             </div>
 
             {error && (
-              <p style={{ color: '#b91c1c', marginBottom: 16 }}>⚠️ {error}</p>
+              <p style={{ color: 'var(--ui-danger, #b91c1c)', marginBottom: 16 }}>⚠️ {error}</p>
             )}
 
             {loading ? (
@@ -303,7 +303,7 @@ export default function AdminDashboardPage() {
                                 display: 'inline-block',
                                 padding: '2px 8px',
                                 borderRadius: 6,
-                                background: '#f4e8f1',
+                                background: 'var(--ui-accent-soft, #f4e8f1)',
                                 fontSize: '0.8rem',
                               }}>
                                 🏢 {u.department}
@@ -391,8 +391,8 @@ const addBtn = {
 
 const refreshBtn = {
   padding: '6px 16px',
-  background: '#f4e8f1',
-  color: 'var(--purple-dark)',
+  background: 'var(--ui-accent-soft, #f4e8f1)',
+  color: 'var(--ui-accent, var(--purple-dark))',
   border: 'none',
   borderRadius: 8,
   fontWeight: 600,
@@ -404,8 +404,8 @@ const selectStyle = {
   padding: '5px 8px',
   borderRadius: 6,
   border: '1px solid var(--dash-line)',
-  background: '#fff',
-  color: '#302933',
+  background: 'var(--ui-surface, #fff)',
+  color: 'var(--ui-text, #302933)',
   fontSize: '0.8rem',
   cursor: 'pointer',
 }

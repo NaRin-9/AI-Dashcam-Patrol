@@ -4,6 +4,7 @@ import AppShell from '@/components/layout/app-shell/AppShell'
 import FilterPopover from '@/components/ui/FilterPopover'
 import useMediaQuery from '@/hooks/useMediaQuery'
 import useSurvey from '@/hooks/useSurvey'
+import { useSearchParams } from '@/routes/router'
 import RiskCasesDesktop from './RiskCasesDesktop'
 import RiskCasesMobile from './RiskCasesMobile'
 import { getRiskStatusLabel, riskLabels } from '@/utils/risk-case-format'
@@ -28,6 +29,10 @@ export default function RiskCasesPage() {
   const term = query.trim().toLowerCase()
   const [filters, setFilters] = useState(emptyFilters)
   const [selectedCase, setSelectedCase] = useState(null)
+  const [searchParams, setSearchParams] = useSearchParams()
+  const linkedCaseId = searchParams.get('case')
+  const openedCase = selectedCase ?? data?.cases?.find((item) => item.id === linkedCaseId)
+  const linkedCaseMissing = linkedCaseId && data && !openedCase && !error
   const isMobile = useMediaQuery('(max-width: 760px)')
   const statusOptions = useMemo(() => {
     const values = new Set((data?.cases ?? []).map((item) => item.status ?? item.statusLabel ?? missingStatusValue))
@@ -66,6 +71,16 @@ export default function RiskCasesPage() {
     return { cases }
   }, [data, filters, term])
   const cases = filteredData?.cases ?? []
+
+  function closeDetails() {
+    setSelectedCase(null)
+    if (linkedCaseId) {
+      const next = new URLSearchParams(searchParams)
+      next.delete('case')
+      setSearchParams(next, { replace: true })
+    }
+  }
+
   const filterButton = (
     <FilterPopover
       value={filters}
@@ -97,8 +112,9 @@ export default function RiskCasesPage() {
           )}
           {error && <p className="dash-empty" role="alert">โหลดรายการจุดเสี่ยงไม่สำเร็จ <button onClick={() => window.location.reload()}>ลองอีกครั้ง</button></p>}
           {!error && !data && <p className="dash-empty" role="status">กำลังโหลดจุดเสี่ยง…</p>}
+          {linkedCaseMissing && <p className="dash-empty" role="status">ไม่พบจุดเสี่ยงจากการแจ้งเตือนนี้</p>}
           {data && !cases.length && <p className="dash-empty" role="status">{term || hasFilters ? 'ไม่พบจุดเสี่ยงที่ตรงกับการค้นหา' : 'ยังไม่มีจุดเสี่ยงที่ยืนยันแล้ว'}</p>}
-          {selectedCase && <RiskDetails riskCase={selectedCase} onClose={() => setSelectedCase(null)} />}
+          {openedCase && <RiskDetails riskCase={openedCase} onClose={closeDetails} />}
         </section>
       </div>
     </AppShell>

@@ -1,0 +1,81 @@
+import { useRef, useState } from 'react'
+import { Button } from 'antd'
+import UserIcon from '@/components/ui/UserIcon'
+import { apiPut } from '@/services/api'
+
+const avatarSize = 256
+const maxFileSize = 12 * 1024 * 1024
+
+async function prepareAvatar(file) {
+  const bitmap = await createImageBitmap(file)
+  try {
+    const canvas = document.createElement('canvas')
+    canvas.width = avatarSize
+    canvas.height = avatarSize
+    const context = canvas.getContext('2d', { alpha: false })
+    context.fillStyle = '#fff'
+    context.fillRect(0, 0, avatarSize, avatarSize)
+    const side = Math.min(bitmap.width, bitmap.height)
+    const left = (bitmap.width - side) / 2
+    const top = (bitmap.height - side) / 2
+    context.drawImage(bitmap, left, top, side, side, 0, 0, avatarSize, avatarSize)
+    return canvas.toDataURL('image/jpeg', 0.86).split(',')[1]
+  } finally {
+    bitmap.close()
+  }
+}
+
+export default function ProfileAvatar({ displayName, initialAvatar }) {
+  const picker = useRef(null)
+  const [avatar, setAvatar] = useState(initialAvatar)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+  const [saved, setSaved] = useState(false)
+
+  async function changeAvatar(event) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file || saving) return
+
+    setError('')
+    setSaved(false)
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > maxFileSize) {
+      setError('กรุณาเลือกไฟล์ JPG, PNG หรือ WebP ขนาดไม่เกิน 12 MB')
+      return
+    }
+
+    setSaving(true)
+    try {
+      const nextAvatar = await prepareAvatar(file)
+      await apiPut('/users/me/avatar', { avatar: nextAvatar })
+      setAvatar(nextAvatar)
+      setSaved(true)
+    } catch (error) {
+      setError(error.status ? error.message : 'เปลี่ยนรูปโปรไฟล์ไม่สำเร็จ กรุณาลองอีกครั้ง')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <div className="profile-avatar-editor">
+      <div className="profile-avatar" aria-hidden="true">
+        {avatar
+          ? <img src={`data:image/jpeg;base64,${avatar}`} alt="" />
+          : Array.from(displayName)[0]?.toUpperCase()}
+      </div>
+      <div className="profile-avatar-controls">
+        <input ref={picker} type="file" accept="image/jpeg,image/png,image/webp" onChange={changeAvatar} hidden />
+        <Button
+          icon={<UserIcon name="pencil" size={16} />}
+          loading={saving}
+          onClick={() => picker.current?.click()}
+        >
+          เปลี่ยนรูปโปรไฟล์
+        </Button>
+      </div>
+      {error && <p className="profile-avatar-error" role="alert">{error}</p>}
+      {saved && <p className="profile-avatar-status" role="status">บันทึกรูปโปรไฟล์แล้ว</p>}
+    </div>
+  )
+}

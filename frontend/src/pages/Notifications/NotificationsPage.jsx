@@ -143,7 +143,7 @@ export default function NotificationsPage() {
         priorityLabel: level === 'touching' ? 'เร่งด่วน' : 'ควรตรวจสอบ',
         timestamp: item.capturedAt,
         timeMs: Date.parse(item.capturedAt) || 0,
-        actionTo: '/risk-cases',
+        actionTo: `/risk-cases?case=${encodeURIComponent(item.id)}`,
         actionLabel: 'ดูจุดเสี่ยง',
       }
     })
@@ -167,7 +167,7 @@ export default function NotificationsPage() {
         priorityLabel: video.status === 'failed' ? 'ต้องดำเนินการ' : video.status === 'processed' ? 'เสร็จแล้ว' : 'กำลังดำเนินการ',
         timestamp: video.createdAt,
         timeMs: Date.parse(video.createdAt) || 0,
-        actionTo: '/my-videos',
+        actionTo: `/my-videos?video=${encodeURIComponent(video.id)}`,
         actionLabel: 'ดูวิดีโอ',
       }
     })
@@ -345,6 +345,7 @@ export default function NotificationsPage() {
                     <Link
                       to={item.actionTo}
                       className="notifications-item-link"
+                      aria-label={`${item.actionLabel} · ${item.title}`}
                       onClick={() => markAsRead(item.id)}
                     >
                       {item.actionLabel}

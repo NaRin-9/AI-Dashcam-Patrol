@@ -1,4 +1,5 @@
 import { AuthProvider, useAuth } from '@/contexts/AuthContext'
+import { AppearanceProvider } from '@/contexts/AppearanceContext'
 import { NotificationProvider } from '@/contexts/NotificationContext'
 import useMediaQuery from '@/hooks/useMediaQuery'
 import { routes } from '@/routes'
@@ -42,13 +43,15 @@ function AppRoutes() {
 
 export default function App() {
   return (
-    <Router>
-      <AuthProvider>
-        <NotificationProvider>
-          <ScrollToTop />
-          <AppRoutes />
-        </NotificationProvider>
-      </AuthProvider>
-    </Router>
+    <AppearanceProvider>
+      <Router>
+        <AuthProvider>
+          <NotificationProvider>
+            <ScrollToTop />
+            <AppRoutes />
+          </NotificationProvider>
+        </AuthProvider>
+      </Router>
+    </AppearanceProvider>
   )
 }

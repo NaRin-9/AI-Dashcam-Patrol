@@ -6,7 +6,9 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strings"
 
+	"github.com/lib/pq"
 	"golang.org/x/crypto/bcrypt"
 
 	"ai-dashcam-patrol/backend/internal/entities/role"
@@ -29,7 +31,8 @@ func (s *UserService) GetByID(ctx context.Context, id string) (*user.User, error
 	err := s.db.QueryRowContext(ctx,
 		`SELECT u.id, u.username, u.email, COALESCE(u.first_name, ''), COALESCE(u.last_name, ''),
 		        u.department_id, COALESCE(d.name, ''),
-		        u.password_hash, u.role_id, r.name, u.is_active, u.created_at, u.updated_at
+		        u.password_hash, u.role_id, r.name, u.is_active, u.created_at, u.updated_at,
+		        u.employee_code, u.job_title, u.utility_region, u.province, u.office_phone, u.mobile_phone
 		 FROM users u
 		 JOIN roles r ON u.role_id = r.id
 		 LEFT JOIN departments d ON u.department_id = d.id
@@ -37,7 +40,8 @@ func (s *UserService) GetByID(ctx context.Context, id string) (*user.User, error
 		id,
 	).Scan(&user.ID, &user.Username, &user.Email, &user.FirstName, &user.LastName,
 		&user.DepartmentID, &user.DepartmentName,
-		&user.PasswordHash, &user.RoleID, &user.RoleName, &user.IsActive, &user.CreatedAt, &user.UpdatedAt)
+		&user.PasswordHash, &user.RoleID, &user.RoleName, &user.IsActive, &user.CreatedAt, &user.UpdatedAt,
+		&user.EmployeeCode, &user.JobTitle, &user.UtilityRegion, &user.Province, &user.OfficePhone, &user.MobilePhone)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, fmt.Errorf("user not found")
@@ -76,17 +80,66 @@ func (s *UserService) GetAll(ctx context.Context) ([]user.User, error) {
 	return users, rows.Err()
 }
 
-// UpdateProfile ผู้ใช้อัปเดตโปรไฟล์ตัวเอง (ไม่สามารถเปลี่ยน role ได้)
-func (s *UserService) UpdateProfile(ctx context.Context, userID string, req user.UpdateUserRequest) (*user.User, error) {
-	// ไม่อนุญาตให้ user ทั่วไปเปลี่ยน isActive
-	safeReq := user.UpdateUserRequest{
-		Username:     req.Username,
-		Email:        req.Email,
-		FirstName:    req.FirstName,
-		LastName:     req.LastName,
-		DepartmentID: req.DepartmentID,
+var ErrContactEmailInUse = errors.New("อีเมลนี้ถูกใช้งานแล้ว")
+var ErrCurrentPassword = errors.New("รหัสผ่านปัจจุบันไม่ถูกต้อง")
+
+func (s *UserService) GetVideoUploadPreference(ctx context.Context, userID string) (bool, error) {
+	var enabled bool
+	err := s.db.QueryRowContext(ctx, `SELECT notify_video_uploads FROM users WHERE id = $1`, userID).Scan(&enabled)
+	return enabled, err
+}
+
+func (s *UserService) UpdateVideoUploadPreference(ctx context.Context, userID string, enabled bool) (bool, error) {
+	var saved bool
+	err := s.db.QueryRowContext(ctx,
+		`UPDATE users SET notify_video_uploads = $2 WHERE id = $1 RETURNING notify_video_uploads`,
+		userID, enabled,
+	).Scan(&saved)
+	return saved, err
+}
+
+func (s *UserService) GetProfileAvatar(ctx context.Context, userID string) ([]byte, error) {
+	var avatar []byte
+	err := s.db.QueryRowContext(ctx, `SELECT avatar_jpeg FROM users WHERE id = $1`, userID).Scan(&avatar)
+	return avatar, err
+}
+
+func (s *UserService) UpdateProfileAvatar(ctx context.Context, userID string, avatar []byte) error {
+	var id string
+	return s.db.QueryRowContext(ctx,
+		`UPDATE users SET avatar_jpeg = $2, updated_at = NOW() WHERE id = $1 RETURNING id`,
+		userID, avatar,
+	).Scan(&id)
+}
+
+// UpdateProfile จำกัดการแก้ไขโปรไฟล์ด้วยตนเองไว้ที่ช่องทางการติดต่อ
+func (s *UserService) UpdateProfile(ctx context.Context, userID string, req user.UpdateContactRequest) (*user.User, error) {
+	if req.Email != nil {
+		normalized := strings.ToLower(*req.Email)
+		req.Email = &normalized
 	}
-	return s.updateUser(ctx, userID, safeReq)
+	var updatedID string
+	err := s.db.QueryRowContext(ctx,
+		`UPDATE users AS u
+		 SET office_phone = COALESCE(BTRIM($2), u.office_phone),
+		     mobile_phone = COALESCE(BTRIM($3), u.mobile_phone),
+		     email = COALESCE($4, u.email), updated_at = NOW()
+		 WHERE u.id = $1 AND (
+		   $4::text IS NULL OR LOWER(u.email) = $4 OR NOT EXISTS (
+		     SELECT 1 FROM users AS other
+		     WHERE other.id <> u.id AND (LOWER(other.email) = $4 OR LOWER(other.username) = $4)
+		   )
+		 )
+		 RETURNING u.id`, userID, req.OfficePhone, req.MobilePhone, req.Email,
+	).Scan(&updatedID)
+	var pgErr *pq.Error
+	if errors.Is(err, sql.ErrNoRows) || (errors.As(err, &pgErr) && pgErr.Code == "23505") {
+		return nil, ErrContactEmailInUse
+	}
+	if err != nil {
+		return nil, fmt.Errorf("cannot update profile contact details: %w", err)
+	}
+	return s.GetByID(ctx, updatedID)
 }
 
 // ChangePassword ตรวจสอบรหัสเก่าแล้วเปลี่ยนรหัสใหม่
@@ -100,7 +153,7 @@ func (s *UserService) ChangePassword(ctx context.Context, userID string, req use
 	}
 
 	if err := bcrypt.CompareHashAndPassword([]byte(currentHash), []byte(req.OldPassword)); err != nil {
-		return fmt.Errorf("old password is incorrect")
+		return ErrCurrentPassword
 	}
 
 	newHash, err := bcrypt.GenerateFromPassword([]byte(req.NewPassword), bcrypt.DefaultCost)
@@ -108,10 +161,15 @@ func (s *UserService) ChangePassword(ctx context.Context, userID string, req use
 		return fmt.Errorf("cannot hash password: %w", err)
 	}
 
-	_, err = s.db.ExecContext(ctx,
-		`UPDATE users SET password_hash = $1, updated_at = NOW() WHERE id = $2`,
-		string(newHash), userID,
-	)
+	var id string
+	err = s.db.QueryRowContext(ctx,
+		`UPDATE users SET password_hash = $1, updated_at = NOW()
+		 WHERE id = $2 AND password_hash = $3 RETURNING id`,
+		string(newHash), userID, currentHash,
+	).Scan(&id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return ErrCurrentPassword
+	}
 	return err
 }
 

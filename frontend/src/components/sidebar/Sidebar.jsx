@@ -256,6 +256,8 @@ export default function Sidebar({ activePage, className = '' }) {
                   {user.email && <small>{user.email}</small>}
                 </div>
                 <div className="sidebar-account-actions">
+                  <Link to="/profile" onClick={() => setAccountOpen(false)}>โปรไฟล์</Link>
+                  <Link to="/settings" onClick={() => setAccountOpen(false)}>ตั้งค่า</Link>
                   <button type="button" onClick={() => { setAccountOpen(false); logout() }}>
                     <UserIcon name="logout" size={16} />
                     <span>ออกจากระบบ</span>
