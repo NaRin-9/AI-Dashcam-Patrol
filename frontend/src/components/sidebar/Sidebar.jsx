@@ -62,7 +62,6 @@ function getNavigationConfig(isSuperadmin, isAdminOrAbove) {
     },
     trailing: [
       myVideosItem,
-      ...(isAdminOrAbove ? [{ page: 'admin', path: '/admin', icon: 'users', label: 'จัดการผู้ใช้' }] : []),
       notificationsItem,
       settingItem
     ],

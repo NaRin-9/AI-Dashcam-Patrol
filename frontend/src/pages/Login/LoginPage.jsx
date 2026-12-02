@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import LoadingOverlay from './components/LoadingOverlay'
 import { Link, useNavigate } from '@/routes/router'
+import { homePathForRole } from '@/routes'
 import { useAuth } from '@/contexts/AuthContext'
 import logo from '@/assets/pea-logo.png'
 import phone from '@/assets/phone.svg'
@@ -43,13 +44,7 @@ export default function LoginPage() {
   // Role-based redirect if already authenticated
   useEffect(() => {
     if (isAuthenticated && user) {
-      if (user.role === 'superadmin') {
-        navigate('/superadmin', { replace: true })
-      } else if (user.role === 'admin') {
-        navigate('/admin', { replace: true })
-      } else {
-        navigate('/dashboard', { replace: true })
-      }
+      navigate(homePathForRole(user.role), { replace: true })
     }
   }, [isAuthenticated, user, navigate])
 
@@ -90,14 +85,7 @@ export default function LoginPage() {
       setLoginStatus('success')
       await new Promise((resolve) => setTimeout(resolve, 400))
 
-      const role = data?.user?.role
-      if (role === 'superadmin') {
-        navigate('/superadmin', { replace: true })
-      } else if (role === 'admin') {
-        navigate('/admin', { replace: true })
-      } else {
-        navigate('/dashboard', { replace: true })
-      }
+      navigate(homePathForRole(data?.user?.role), { replace: true })
     } catch (err) {
       let msg = err.message
       if (msg === 'invalid credentials') {
