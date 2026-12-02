@@ -1,3 +1,5 @@
+go run ./cmd/server -seed-demo-reviews
+
 # Backend (Go)
 
 API ของ AI Dashcam Patrol ใช้ Go, Gin และ PostgreSQL สำหรับระบบล็อกอิน

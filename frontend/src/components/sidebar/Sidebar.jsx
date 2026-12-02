@@ -21,6 +21,7 @@ const patrolGroupItems = [
 
 const myVideosItem = { page: 'videos', path: '/my-videos', icon: 'video', label: 'วิดีโอของฉัน' }
 const notificationsItem = { page: 'notifications', path: '/notifications', icon: 'notifications', label: 'การแจ้งเตือน' }
+const reviewsItem = { page: 'reviews', path: '/reviews', icon: 'list', label: 'รายการรอตรวจสอบ' }
 const settingItem = { page: 'settings', path: '/settings', icon: 'settings', label: 'การตั้งค่า' }
 
 const superadminGroupItems = [
@@ -45,7 +46,7 @@ function getNavigationConfig(isSuperadmin, isAdminOrAbove) {
         label: 'การจัดการระบบ',
         items: superadminGroupItems,
       },
-      trailing: [notificationsItem],
+      trailing: [reviewsItem, notificationsItem],
     }
   }
 
@@ -58,7 +59,7 @@ function getNavigationConfig(isSuperadmin, isAdminOrAbove) {
       id: 'patrol-survey',
       icon: 'patrol',
       label: 'สำรวจจุดเสี่ยง',
-      items: patrolGroupItems,
+      items: isAdminOrAbove ? [patrolGroupItems[0], reviewsItem] : patrolGroupItems,
     },
     trailing: [
       myVideosItem,
@@ -142,8 +143,8 @@ export default function Sidebar({ activePage, className = '' }) {
     ...navConfig.trailing,
   ]
   const mobilePrimaryItems = isSuperadmin
-    ? [navConfig.primary[0], superadminGroupItems[0], notificationsItem]
-    : [navConfig.primary[0], patrolGroupItems[1], patrolGroupItems[0], notificationsItem]
+    ? [navConfig.primary[0], ...superadminGroupItems, notificationsItem]
+    : [navConfig.primary[0], isAdminOrAbove ? reviewsItem : patrolGroupItems[1], patrolGroupItems[0], notificationsItem]
   const mobileMoreItems = flatMobileItems.filter((item) => !mobilePrimaryItems.some((primary) => primary.page === item.page))
 
   const displayName = [user?.firstName?.trim(), user?.lastName?.trim()].filter(Boolean).join(' ') || user?.username || 'ผู้ใช้งาน'

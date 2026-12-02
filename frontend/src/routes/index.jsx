@@ -2,6 +2,7 @@
 // phoneElement = หน้าที่แสดงแทนบนมือถือ (กว้างไม่เกิน 760px)
 import DashboardPage from '@/pages/Dashboard'
 import RiskCasesPage from '@/pages/RiskCases'
+import ReviewsPage from '@/pages/Reviews/ReviewsPage'
 import LiveMapPage from '@/pages/LiveMap'
 import LoginPage from '@/pages/Login'
 import RegisterPage from '@/pages/Register'
@@ -46,6 +47,10 @@ export const routes = [
     element: <ProtectedRoute><RiskCasesPage /></ProtectedRoute>,
   },
   {
+    path: '/reviews',
+    element: <ProtectedRoute roles={['admin', 'superadmin']}><ReviewsPage /></ProtectedRoute>,
+  },
+  {
     path: '/my-videos',
     element: (
       <ProtectedRoute>
@@ -75,14 +80,6 @@ export const routes = [
     path,
     element: <ProtectedRoute><SettingPage key={section} section={section} /></ProtectedRoute>,
   })),
-  {
-    path: '/admin',
-    element: (
-      <ProtectedRoute roles={['admin', 'superadmin']}>
-        <AdminDashboardPage />
-      </ProtectedRoute>
-    ),
-  },
   {
     path: '/superadmin',
     element: (

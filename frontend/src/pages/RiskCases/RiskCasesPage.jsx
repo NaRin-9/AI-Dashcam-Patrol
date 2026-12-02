@@ -1,9 +1,9 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import RiskDetails from '@/components/risk-cases/RiskDetails'
 import AppShell from '@/components/layout/app-shell/AppShell'
 import FilterPopover from '@/components/ui/FilterPopover'
 import useMediaQuery from '@/hooks/useMediaQuery'
-import useSurvey from '@/hooks/useSurvey'
+import { apiGet } from '@/services/api'
 import { useSearchParams } from '@/routes/router'
 import RiskCasesDesktop from './RiskCasesDesktop'
 import RiskCasesMobile from './RiskCasesMobile'
@@ -24,7 +24,15 @@ function normalizeDate(value) {
 }
 
 export default function RiskCasesPage() {
-  const { data, error } = useSurvey()
+  const [result, setResult] = useState({ data: null, error: false })
+  const { data, error } = result
+  useEffect(() => {
+    const request = new AbortController()
+    apiGet('/risk-cases', { signal: request.signal })
+      .then((data) => { if (!request.signal.aborted) setResult({ data, error: false }) })
+      .catch(() => { if (!request.signal.aborted) setResult({ data: null, error: true }) })
+    return () => request.abort()
+  }, [])
   const [query, setQuery] = useState('')
   const term = query.trim().toLowerCase()
   const [filters, setFilters] = useState(emptyFilters)
