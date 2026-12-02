@@ -76,6 +76,7 @@ export default function Sidebar({ activePage, className = '' }) {
   const [expanded, setExpanded] = useState(() => desktopRailExpanded)
   const [groupOpen, setGroupOpen] = useState(() => navGroupExpanded)
   const [accountOpen, setAccountOpen] = useState(false)
+  const [moreOpen, setMoreOpen] = useState(false)
   const rootRef = useRef(null)
   const accountRef = useRef(null)
   const railMotion = useRef(null)
@@ -141,6 +142,10 @@ export default function Sidebar({ activePage, className = '' }) {
     ...navConfig.group.items,
     ...navConfig.trailing,
   ]
+  const mobilePrimaryItems = isSuperadmin
+    ? [navConfig.primary[0], superadminGroupItems[0], notificationsItem]
+    : [navConfig.primary[0], patrolGroupItems[1], patrolGroupItems[0], notificationsItem]
+  const mobileMoreItems = flatMobileItems.filter((item) => !mobilePrimaryItems.some((primary) => primary.page === item.page))
 
   const displayName = [user?.firstName?.trim(), user?.lastName?.trim()].filter(Boolean).join(' ') || user?.username || 'ผู้ใช้งาน'
   const subtitle = user?.email?.trim() || user?.department?.trim() || roleLabels[user?.role] || ''
@@ -209,7 +214,15 @@ export default function Sidebar({ activePage, className = '' }) {
         )}
 
         <nav className="sidebar-nav" aria-label="เมนูผู้ใช้งาน">
-          {!hasSideRail || isCollapsed ? (
+          {!hasSideRail ? (
+            <>
+              {mobilePrimaryItems.map(renderNavLink)}
+              <button type="button" className="sidebar-more-trigger" aria-expanded={moreOpen} onClick={() => setMoreOpen((open) => !open)}>
+                <span className="sidebar-link-icon"><UserIcon name="settings" size={21} /></span>
+                <span className="sidebar-link-label">เพิ่มเติม</span>
+              </button>
+            </>
+          ) : isCollapsed ? (
             flatMobileItems.map(renderNavLink)
           ) : (
             <>
@@ -247,6 +260,30 @@ export default function Sidebar({ activePage, className = '' }) {
             </>
           )}
         </nav>
+
+        {!hasSideRail && moreOpen && (
+          <div className="sidebar-mobile-more" role="dialog" aria-label="เมนูเพิ่มเติม">
+            <div className="sidebar-mobile-more-header">
+              <strong>เมนูเพิ่มเติม</strong>
+              <button type="button" aria-label="ปิดเมนู" onClick={() => setMoreOpen(false)}>×</button>
+            </div>
+            {mobileMoreItems.map(({ page, path, icon, label }) => (
+              <Link key={page} to={path} className="sidebar-mobile-more-link" onClick={() => setMoreOpen(false)} aria-current={activePage === page ? 'page' : undefined}>
+                <UserIcon name={icon} size={19} />
+                <span>{label}</span>
+              </Link>
+            ))}
+            <Link to="/profile" className="sidebar-mobile-more-link" onClick={() => setMoreOpen(false)}>
+              <UserIcon name="users" size={19} /><span>โปรไฟล์</span>
+            </Link>
+            <Link to="/settings" className="sidebar-mobile-more-link" onClick={() => setMoreOpen(false)}>
+              <UserIcon name="settings" size={19} /><span>ตั้งค่า</span>
+            </Link>
+            <button type="button" className="sidebar-mobile-more-link" onClick={logout}>
+              <UserIcon name="logout" size={19} /><span>ออกจากระบบ</span>
+            </button>
+          </div>
+        )}
 
         {hasSideRail && user && (
           <footer className="sidebar-footer" ref={accountRef}>

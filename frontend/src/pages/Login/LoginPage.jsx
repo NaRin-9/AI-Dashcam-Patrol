@@ -18,11 +18,8 @@ function readRememberedUsername() {
 
 function persistRememberedUsername(username, rememberMe) {
   try {
-    if (rememberMe && username) {
-      window.localStorage.setItem(REMEMBERED_USERNAME_KEY, username)
-    } else {
-      window.localStorage.removeItem(REMEMBERED_USERNAME_KEY)
-    }
+    if (rememberMe && username) window.localStorage.setItem(REMEMBERED_USERNAME_KEY, username)
+    else window.localStorage.removeItem(REMEMBERED_USERNAME_KEY)
   } catch {
     // ignore storage errors
   }
@@ -37,11 +34,11 @@ export default function LoginPage() {
   }))
   const [rememberMe, setRememberMe] = useState(() => Boolean(readRememberedUsername()))
   const [showPassword, setShowPassword] = useState(false)
-  const [lang, setLang] = useState('TH')
   const [errors, setErrors] = useState({})
   const [apiError, setApiError] = useState('')
   const [loading, setLoading] = useState(false)
   const [loginStatus, setLoginStatus] = useState('loading') // 'loading' | 'success'
+  const isTH = true
 
   // Role-based redirect if already authenticated
   useEffect(() => {
@@ -67,8 +64,8 @@ export default function LoginPage() {
     if (loading) return
 
     const next = {}
-    if (!values.username.trim()) next.username = lang === 'TH' ? 'กรุณากรอกรหัสพนักงานหรือชื่อผู้ใช้งาน' : 'Please enter employee ID or username'
-    if (!values.password) next.password = lang === 'TH' ? 'กรุณากรอกรหัสผ่าน' : 'Please enter password'
+    if (!values.username.trim()) next.username = 'กรุณากรอกรหัสพนักงานหรือชื่อผู้ใช้งาน'
+    if (!values.password) next.password = 'กรุณากรอกรหัสผ่าน'
     setErrors(next)
     if (Object.keys(next).length) return
 
@@ -104,17 +101,15 @@ export default function LoginPage() {
     } catch (err) {
       let msg = err.message
       if (msg === 'invalid credentials') {
-        msg = lang === 'TH' ? 'ชื่อผู้ใช้งาน/อีเมล หรือรหัสผ่านไม่ถูกต้อง' : 'Invalid username/email or password'
+        msg = 'ชื่อผู้ใช้งาน/อีเมล หรือรหัสผ่านไม่ถูกต้อง'
       } else if (msg === 'account is deactivated') {
-        msg = lang === 'TH' ? 'บัญชีผู้ใช้นี้ถูกปิดการใช้งาน (Deactivated)' : 'Account is deactivated'
+        msg = 'บัญชีผู้ใช้นี้ถูกปิดการใช้งาน (Deactivated)'
       }
-      setApiError(msg || (lang === 'TH' ? 'รหัสพนักงานหรือรหัสผ่านไม่ถูกต้อง' : 'Invalid credentials'))
+      setApiError(msg || 'รหัสพนักงานหรือรหัสผ่านไม่ถูกต้อง')
       setLoading(false)
       setLoginStatus('loading')
     }
   }
-
-  const isTH = lang === 'TH'
 
   return (
     <div className="login-split-page">
@@ -133,26 +128,13 @@ export default function LoginPage() {
       {/* ================= ฝั่งซ้าย: Clean White Center Login Form ================= */}
       <main className="login-clean-left" aria-label="เข้าสู่ระบบ">
         <div className="login-clean-center-box">
-          {/* Top Bar: Security Badge + Language Switch */}
+          {/* Top Bar */}
           <div className="login-clean-topbar">
             {/* <div className="login-clean-sec-pill">
               <span className="clean-sec-dot" />
               <span>{isTH ? 'การเชื่อมต่อปลอดภัย (PEA Official Portal)' : 'Secure Connection (PEA Official Portal)'}</span>
             </div> */}
 
-            <button
-              type="button"
-              className="login-clean-lang-btn"
-              onClick={() => setLang(isTH ? 'EN' : 'TH')}
-              aria-label="เปลี่ยนภาษา"
-            >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="clean-globe-icon">
-                <circle cx="12" cy="12" r="10" />
-                <line x1="2" y1="12" x2="22" y2="12" />
-                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
-              </svg>
-              <span>{lang} / {isTH ? 'EN' : 'TH'}</span>
-            </button>
           </div>
 
           {/* Brand Header */}
@@ -273,7 +255,6 @@ export default function LoginPage() {
                 />
                 <span>{isTH ? 'จดจำการเข้าสู่ระบบ' : 'Remember me'}</span>
               </label>
-
               <Link to="/reset-password" className="login-clean-forgot">
                 {isTH ? 'ลืมรหัสผ่าน?' : 'Forgot Password?'}
               </Link>

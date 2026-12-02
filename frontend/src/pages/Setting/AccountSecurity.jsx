@@ -1,35 +1,26 @@
 import { useState } from 'react'
 import { Alert, Button, Input } from 'antd'
 import { KeyRound } from 'lucide-react'
-import { useAuth } from '@/contexts/AuthContext'
 import { apiPut } from '@/services/api'
 import SettingsLink from './SettingsLink'
 
 const passwordFields = [
-  { key: 'oldPassword', label: 'รหัสผ่านปัจจุบัน', autoComplete: 'current-password' },
-  { key: 'newPassword', label: 'รหัสผ่านใหม่', autoComplete: 'new-password' },
-  { key: 'confirmPassword', label: 'ยืนยันรหัสผ่านใหม่', autoComplete: 'new-password' },
+  { key: 'oldPassword', label: 'currentPassword', autoComplete: 'current-password' },
+  { key: 'newPassword', label: 'newPassword', autoComplete: 'new-password' },
+  { key: 'confirmPassword', label: 'confirmPassword', autoComplete: 'new-password' },
 ]
 const emptyPasswords = { oldPassword: '', newPassword: '', confirmPassword: '' }
 
 export default function AccountSecurity() {
-  const { logoutAll } = useAuth()
   return (
     <section className="dash-panel" aria-labelledby="security-title">
       <header><h2 id="security-title">บัญชีและความปลอดภัย</h2></header>
       <SettingsLink
         to="/settings/security/password"
         title="เปลี่ยนรหัสผ่าน"
-        description="ตั้งรหัสผ่านใหม่สำหรับบัญชีนี้"
+        description="เปลี่ยนรหัสผ่านบัญชีของคุณ"
         Icon={KeyRound}
       />
-      <div className="settings-row settings-logout-row">
-        <div>
-          <strong>เซสชันที่เข้าสู่ระบบ</strong>
-          <p>ให้อุปกรณ์ทั้งหมดเข้าสู่ระบบใหม่เมื่อเซสชันหมดอายุ</p>
-        </div>
-        <Button danger onClick={logoutAll}>ออกจากระบบทุกอุปกรณ์</Button>
-      </div>
     </section>
   )
 }
@@ -47,15 +38,15 @@ export function ChangePassword() {
     setSaved(false)
 
     if (Array.from(newPassword).length < 8) {
-      setError('รหัสผ่านใหม่ต้องมีอย่างน้อย 8 ตัวอักษร')
+      setError('passwordShort')
       return
     }
     if (new TextEncoder().encode(newPassword).length > 72) {
-      setError('รหัสผ่านใหม่ยาวเกินไป กรุณาใช้รหัสผ่านที่สั้นลง')
+      setError('passwordLong')
       return
     }
     if (newPassword !== confirmPassword) {
-      setError('รหัสผ่านใหม่และรหัสผ่านยืนยันไม่ตรงกัน')
+      setError('passwordMismatch')
       return
     }
 
@@ -66,7 +57,7 @@ export function ChangePassword() {
       setPasswords(emptyPasswords)
       setSaved(true)
     } catch (error) {
-      setError(error.status === 400 ? error.message : 'เปลี่ยนรหัสผ่านไม่สำเร็จ กรุณาลองอีกครั้ง')
+      setError(error.status === 400 ? error.message : 'passwordError')
     } finally {
       setSaving(false)
     }
@@ -78,7 +69,7 @@ export function ChangePassword() {
       <form className="settings-password-form" onSubmit={changePassword} aria-labelledby="password-title">
         {passwordFields.map(({ key, label, autoComplete }) => (
           <label key={key}>
-            {label}
+            {{ currentPassword: 'รหัสผ่านปัจจุบัน', newPassword: 'รหัสผ่านใหม่', confirmPassword: 'ยืนยันรหัสผ่านใหม่' }[label]}
             <Input.Password
               name={key}
               autoComplete={autoComplete}
@@ -89,8 +80,8 @@ export function ChangePassword() {
             />
           </label>
         ))}
-        {error && <Alert type="error" showIcon title={error} />}
-        {saved && <p className="settings-success" role="status">เปลี่ยนรหัสผ่านแล้ว</p>}
+        {error && <Alert type="error" showIcon title={{ passwordShort: 'รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร', passwordLong: 'รหัสผ่านยาวเกินไป', passwordMismatch: 'รหัสผ่านไม่ตรงกัน', passwordError: 'เปลี่ยนรหัสผ่านไม่สำเร็จ' }[error]} />}
+        {saved && <p className="settings-success" role="status">บันทึกรหัสผ่านแล้ว</p>}
         <Button type="primary" htmlType="submit" loading={saving}>เปลี่ยนรหัสผ่าน</Button>
       </form>
     </section>

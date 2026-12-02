@@ -4,20 +4,16 @@ import { Link } from '@/routes/router'
 import UserIcon from '@/components/ui/UserIcon'
 
 const searchLabels = {
-  cases: 'ค้นหารหัสเคสหรือรหัสเสาไฟ',
-  videos: 'ค้นหาชื่อไฟล์วิดีโอ',
-  notifications: 'ค้นหาการแจ้งเตือน รหัสเคส หรือไฟล์วิดีโอ',
-  superadmin: 'ค้นหารหัสเคส รหัสเสาไฟ หรือรายละเอียด',
-  'superadmin-users': 'ค้นหาชื่อ อีเมล หรือแผนก',
+  cases: 'findCases',
+  videos: 'findVideos',
+  notifications: 'findAlerts',
+  superadmin: 'findSystem',
+  'superadmin-users': 'findUsers',
 }
 
 function AccountMenu() {
-<<<<<<< HEAD
-  const { user, isAdminOrAbove, isSuperadmin, logout, logoutAll } = useAuth()
-  const menuRef = useRef(null)
-=======
   const { user, isAdminOrAbove, isSuperadmin, logout } = useAuth()
->>>>>>> 439ada254313cc36bd62d36f81468e884043a029
+  const menuRef = useRef(null)
   const displayName = [user.firstName?.trim(), user.lastName?.trim()].filter(Boolean).join(' ') || user.username
   const department = user.department?.trim() || 'ยังไม่ระบุแผนก'
 
@@ -52,10 +48,16 @@ function AccountMenu() {
   )
 }
 
-const dashboardBackLink = { to: '/dashboard', label: 'กลับหน้าภาพรวม' }
+const pageTitleKeys = {
+  overview: 'dashboard', map: 'map', cases: 'cases', videos: 'videos',
+  notifications: 'notifications', profile: 'profile', admin: 'users',
+  superadmin: 'systemOverview', 'superadmin-users': 'users', 'superadmin-departments': 'departments',
+}
+
+const dashboardBackLink = { to: '/dashboard', label: 'backDashboard' }
 
 export default function AppHeader({ activePage, title, backLink = dashboardBackLink, query, onQueryChange, searchAction }) {
-  const searchLabel = searchLabels[activePage] ?? 'ค้นหารหัสจุดเสี่ยง'
+  const searchLabel = ({ cases: 'ค้นหาจุดเสี่ยง', videos: 'ค้นหาวิดีโอ', notifications: 'ค้นหาการแจ้งเตือน', superadmin: 'ค้นหาระบบ', 'superadmin-users': 'ค้นหาผู้ใช้' }[activePage] ?? 'ค้นหาจุดเสี่ยง')
   const isMap = activePage === 'map'
   const hasSearch = Boolean(onQueryChange)
   const [searchExpanded, setSearchExpanded] = useState(false)
@@ -70,7 +72,7 @@ export default function AppHeader({ activePage, title, backLink = dashboardBackL
   return (
     <header className="dash-top" data-search={hasSearch}>
       {activePage !== 'overview' && (
-        <Link className="dash-map-back" to={backLink.to} aria-label={backLink.label}>
+        <Link className="dash-map-back" to={backLink.to} aria-label="กลับหน้าแดชบอร์ด">
           <UserIcon name="back" size={22} />
         </Link>
       )}
@@ -101,7 +103,7 @@ export default function AppHeader({ activePage, title, backLink = dashboardBackL
             ref={searchToggle}
             className="dash-map-search-toggle"
             type="button"
-            aria-label={searchExpanded ? 'ซ่อนช่องค้นหา' : searchLabel}
+            aria-label={searchExpanded ? 'ซ่อนการค้นหา' : searchLabel}
             aria-expanded={searchExpanded}
             aria-controls={searchId}
             onClick={() => setSearchExpanded((expanded) => !expanded)}
