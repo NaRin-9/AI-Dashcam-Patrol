@@ -24,6 +24,8 @@ type RiskCaseMarker struct {
 	ID                string     `json:"id"`
 	ConfirmedLocation [2]float64 `json:"confirmedLocation"`
 	RiskLevel         string     `json:"riskLevel"`
+	PoleID            *string    `json:"poleId,omitempty"`
+	Status            string     `json:"status"`
 	CapturedAt        string     `json:"capturedAt"`
 }
 

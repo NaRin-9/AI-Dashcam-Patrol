@@ -25,6 +25,7 @@ const defaultDemoUsersPassword = "Dashcam1234!"
 
 func main() {
 	seedDemoUsers := flag.Bool("seed-demo-users", false, "seed local test accounts and exit")
+	seedDemoReviews := flag.Bool("seed-demo-reviews", false, "seed local review queue and exit")
 	flag.Parse()
 
 	if err := loadEnv(); err != nil {
@@ -38,10 +39,12 @@ func main() {
 	}
 
 	demoPassword := os.Getenv("DEMO_USERS_PASSWORD")
-	if *seedDemoUsers {
+	if *seedDemoUsers || *seedDemoReviews {
 		if host := cfg.DBHost; host != "localhost" && host != "127.0.0.1" && host != "::1" {
-			log.Fatal("seed-demo-users requires a local database")
+			log.Fatal("demo seed requires a local database")
 		}
+	}
+	if *seedDemoUsers {
 		if demoPassword == "" {
 			demoPassword = defaultDemoUsersPassword
 		}
@@ -69,6 +72,13 @@ func main() {
 		log.Println("demo_user, demo_admin and demo_superadmin are ready")
 		return
 	}
+	if *seedDemoReviews {
+		if err := database.SeedDemoReviews(db); err != nil {
+			log.Fatalf("failed to seed demo reviews: %v", err)
+		}
+		log.Println("demo review queue is ready")
+		return
+	}
 
 	if password := os.Getenv("SUPERADMIN_PASSWORD"); password != "" {
 		if err := database.SeedSuperadmin(db, os.Getenv("SUPERADMIN_USERNAME"), os.Getenv("SUPERADMIN_EMAIL"), password); err != nil {
@@ -88,6 +98,8 @@ func main() {
 	riskReportsController := controllers.NewRiskReportsController()
 	notificationHub := services.NewNotificationHub()
 	videoUploadsController := controllers.NewVideoUploadsController(db, videoUploadDir(), cfg.JWTSecret, notificationHub)
+	reviewsController := controllers.NewReviewsController(db, videoUploadDir())
+	liveMapController := controllers.NewLiveMapController(db)
 	notificationsController := controllers.NewNotificationsController(notificationHub)
 
 	// กำหนด Routes และ Engine
@@ -98,6 +110,8 @@ func main() {
 		RiskReportsController:   riskReportsController,
 		VideoUploadsController:  videoUploadsController,
 		NotificationsController: notificationsController,
+		ReviewsController:       reviewsController,
+		LiveMapController:       liveMapController,
 		JWTSecret:               cfg.JWTSecret,
 		AllowedOrigin:           cfg.AllowedOrigin,
 	})

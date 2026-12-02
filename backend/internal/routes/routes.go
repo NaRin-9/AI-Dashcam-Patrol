@@ -18,6 +18,8 @@ type Dependencies struct {
 	RiskReportsController   *controllers.RiskReportsController
 	VideoUploadsController  *controllers.VideoUploadsController
 	NotificationsController *controllers.NotificationsController
+	ReviewsController       *controllers.ReviewsController
+	LiveMapController       *controllers.LiveMapController
 	JWTSecret               string
 	AllowedOrigin           string
 }
@@ -62,7 +64,10 @@ func Setup(deps Dependencies) *gin.Engine {
 
 			// Data endpoints
 			authenticated.GET("/risk-reports", deps.RiskReportsController.ListRiskReports)
-			authenticated.GET("/live-map", controllers.GetLiveMap)
+			if deps.LiveMapController != nil {
+				authenticated.GET("/live-map", deps.LiveMapController.GetLiveMap)
+				authenticated.GET("/risk-cases", deps.LiveMapController.GetRiskCases)
+			}
 			if deps.NotificationsController != nil {
 				authenticated.GET("/notifications/stream", deps.NotificationsController.Stream)
 			}
@@ -82,6 +87,11 @@ func Setup(deps Dependencies) *gin.Engine {
 			admin := authenticated.Group("")
 			admin.Use(middleware.RequireRole("admin", "superadmin"))
 			{
+				if deps.ReviewsController != nil {
+					admin.GET("/reviews", deps.ReviewsController.ListPending)
+					admin.GET("/reviews/:id/frame", deps.ReviewsController.Frame)
+					admin.POST("/reviews/:id/decision", deps.ReviewsController.Decide)
+				}
 				admin.GET("/users", deps.UserController.ListUsers)
 				admin.POST("/users", deps.UserController.AdminCreateUser)
 				admin.GET("/users/:id", deps.UserController.GetUser)

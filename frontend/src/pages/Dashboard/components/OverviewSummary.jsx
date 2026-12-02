@@ -1,5 +1,4 @@
-import UserIcon from '@/components/ui/UserIcon'
-import { Link } from '@/routes/router'
+import StatCards from '@/components/ui/StatCards'
 import { riskLabels } from '@/utils/risk-case-format'
 
 const bkkDateKey = new Intl.DateTimeFormat('en-CA', {
@@ -71,29 +70,5 @@ export default function OverviewSummary({ cases, videos = null }) {
     },
   ]
 
-  return (
-    <dl className="dash-stats" aria-label="ยอดสรุปภาพรวม">
-      {metrics.map(({ key, kind, level, icon, label, count, unit, note, to }) => (
-        <div
-          className={`dash-stat dash-stat-${kind}`}
-          data-risk-level={level}
-          key={key}
-        >
-          <dt>
-            <Link to={to} className="dash-stat-link">
-              {label}
-            </Link>
-            <span className="dash-stat-icon" aria-hidden="true">
-              <UserIcon name={icon} size={18} />
-            </span>
-          </dt>
-          <dd>
-            <strong>{count === undefined ? '—' : count.toLocaleString('th-TH')}</strong>
-            {count !== undefined && <small>{unit}</small>}
-          </dd>
-          <p className="dash-stat-note">{note}</p>
-        </div>
-      ))}
-    </dl>
-  )
+  return <StatCards items={metrics} label="ยอดสรุปภาพรวม" />
 }
