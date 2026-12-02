@@ -14,7 +14,7 @@ export default function NotificationSettings() {
     try {
       await updateVideoUploadPreference(enabled)
     } catch {
-      setError('บันทึกการตั้งค่าไม่สำเร็จ กรุณาลองอีกครั้ง')
+      setError('notifySaveError')
     } finally {
       setSaving(false)
     }
@@ -31,13 +31,13 @@ export default function NotificationSettings() {
           action={<Button onClick={retryPreferences}>ลองอีกครั้ง</Button>}
         />
       ) : !notificationPreferences ? (
-        <p className="dash-empty" role="status">กำลังโหลดการตั้งค่าการแจ้งเตือน…</p>
+        <p className="dash-empty" role="status">กำลังโหลดการตั้งค่าการแจ้งเตือน...</p>
       ) : (
         <>
           <div className="settings-row">
             <div>
-              <strong id="video-upload-notice-label">อัปโหลดวิดีโอใหม่</strong>
-              <p id="video-upload-notice-description">แสดงป๊อปอัปเมื่ออัปโหลดสำเร็จ ประวัติยังดูได้ในหน้าการแจ้งเตือน</p>
+              <strong id="video-upload-notice-label">อัปโหลดวิดีโอ</strong>
+              <p id="video-upload-notice-description">แจ้งเตือนเมื่ออัปโหลดวิดีโอเสร็จสิ้น</p>
             </div>
             <Switch
               aria-labelledby="video-upload-notice-label"

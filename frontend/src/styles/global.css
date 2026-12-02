@@ -26,6 +26,9 @@
   --text-left: clamp(16px, 11.2vw, 200px);
 }
 
+:root[data-font-size="small"] { font-size: 87.5%; }
+:root[data-font-size="large"] { font-size: 112.5%; }
+
 :root[data-appearance="dark"] {
   --ui-background: #17141a;
   --ui-surface: #211d25;

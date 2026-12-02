@@ -1,3 +1,15 @@
+.settings-appearance-panels { display: grid; gap: 18px; }
+.settings-language-field { display: grid; gap: 6px; max-width: 280px; }
+.settings-language-field select {
+  min-height: 42px;
+  padding: 6px 10px;
+  border: 1px solid var(--dash-line);
+  border-radius: 8px;
+  background: var(--ui-surface, #fff);
+  color: inherit;
+  font: inherit;
+}
+
 .settings-menu { display: grid; gap: 4px; }
 .settings-menu-link {
   display: grid;
@@ -61,6 +73,10 @@
 .appearance-option input { margin: 0; accent-color: var(--ui-accent, var(--purple)); }
 .appearance-option svg { flex: none; }
 .appearance-fieldset .appearance-system-status { margin: 12px 0 0; font-size: var(--text-sm); }
+.font-size-slider-wrap { max-width: 620px; padding: 8px 4px 0; }
+.font-size-slider-labels { display: flex; justify-content: space-between; color: var(--dash-muted); font-size: var(--text-sm); }
+.font-size-slider { display: block; width: 100%; margin: 10px 0 8px; accent-color: var(--ui-accent, var(--purple)); cursor: pointer; }
+.font-size-slider-value { color: var(--ui-accent, var(--purple)); font-size: var(--text-sm); font-weight: 650; }
 
 @media (max-width: 760px) {
   .settings-back { display: none; }

@@ -1,7 +1,6 @@
 import { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react'
 import { useNavigate } from '@/routes/router'
 import { authApi, setAccessToken, clearAccessToken } from '@/services/api'
-import { showConfirm } from '@/components/ui/ConfirmDialog'
 
 const AuthContext = createContext(null)
 
@@ -58,31 +57,6 @@ export function AuthProvider({ children }) {
     navigate('/login', { replace: true })
   }, [navigate])
 
-<<<<<<< HEAD
-  const logoutAll = useCallback(() => {
-    showConfirm({
-      title: 'ออกจากระบบทุกอุปกรณ์?',
-      content: 'คุณจะออกจากระบบในอุปกรณ์นี้ อุปกรณ์อื่นต้องเข้าสู่ระบบใหม่เมื่อเซสชันปัจจุบันหมดอายุ',
-      okText: 'ออกจากระบบทุกอุปกรณ์',
-      onConfirm: async () => {
-        try {
-          await authApi.logoutAll()
-        } catch {
-          throw new Error('ออกจากระบบทุกอุปกรณ์ไม่สำเร็จ กรุณาลองอีกครั้ง')
-        }
-        clearAccessToken()
-        setUser(null)
-        navigate('/login', { replace: true })
-      },
-    })
-  }, [navigate])
-
-  const updateAccountEmail = useCallback((id, email) => {
-    setUser((current) => current?.id === id ? { ...current, email } : current)
-  }, [])
-
-=======
->>>>>>> 439ada254313cc36bd62d36f81468e884043a029
   // ตรวจสอบ role
   const hasRole = useCallback((role) => {
     return user?.role === role
@@ -109,11 +83,6 @@ export function AuthProvider({ children }) {
     login,
     register,
     logout,
-<<<<<<< HEAD
-    logoutAll,
-    updateAccountEmail,
-=======
->>>>>>> 439ada254313cc36bd62d36f81468e884043a029
     hasRole,
     hasAnyRole,
   }

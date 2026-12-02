@@ -6,7 +6,6 @@ import LiveMapPage from '@/pages/LiveMap'
 import LoginPage from '@/pages/Login'
 import RegisterPage from '@/pages/Register'
 import ResetPasswordPage from '@/pages/ResetPassword'
-import WelcomePage from '@/pages/Welcome'
 import MyVideosPage from '@/pages/MyVideos'
 import NotificationsPage from '@/pages/Notifications'
 import ProfilePage from '@/pages/Profile'
@@ -19,7 +18,7 @@ import ProtectedRoute from '@/components/auth/ProtectedRoute'
 import { Navigate } from './router'
 
 export const routes = [
-  { path: '/', element: <Navigate to="/login" replace />, phoneElement: <WelcomePage /> },
+  { path: '/', element: <Navigate to="/login" replace /> },
   {
     path: '/live-map',
     element: (
@@ -105,7 +104,6 @@ export const routes = [
     ),
   },
 
-  { path: '/welcome', element: <WelcomePage /> },
   { path: '/login', element: <LoginPage /> },
   { path: '/register', element: <RegisterPage /> },
   { path: '/reset-password', element: <ResetPasswordPage /> },
