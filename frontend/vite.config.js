@@ -10,6 +10,7 @@ export default defineConfig({
   },
   server: {
     // เมื่อมี backend: คำขอ /api จะถูกส่งต่อไปที่ backend (แก้พอร์ตตาม backend จริง)
+    // host: '0.0.0.0',
     proxy: { '/api': 'http://localhost:8000' },
   },
 })

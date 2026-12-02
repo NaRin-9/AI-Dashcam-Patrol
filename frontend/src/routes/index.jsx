@@ -17,6 +17,10 @@ import SuperadminDepartmentsPage from '@/pages/SuperadminDepartments'
 import ProtectedRoute from '@/components/auth/ProtectedRoute'
 import { Navigate } from './router'
 
+export function homePathForRole(role) {
+  return role === 'superadmin' ? '/superadmin' : '/dashboard'
+}
+
 export const routes = [
   { path: '/', element: <Navigate to="/login" replace /> },
   {
