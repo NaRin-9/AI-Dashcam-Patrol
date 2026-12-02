@@ -17,8 +17,9 @@ type RegisterRequest struct {
 
 // LoginRequest คำขอเข้าสู่ระบบ
 type LoginRequest struct {
-	Username string `json:"username" binding:"required"`
-	Password string `json:"password" binding:"required"`
+	Username   string `json:"username" binding:"required"`
+	Password   string `json:"password" binding:"required"`
+	RememberMe bool   `json:"rememberMe"`
 }
 
 // AuthResponse ส่งกลับหลังจาก login/register สำเร็จ

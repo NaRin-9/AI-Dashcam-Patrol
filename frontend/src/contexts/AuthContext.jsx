@@ -58,6 +58,7 @@ export function AuthProvider({ children }) {
     navigate('/login', { replace: true })
   }, [navigate])
 
+<<<<<<< HEAD
   const logoutAll = useCallback(() => {
     showConfirm({
       title: 'ออกจากระบบทุกอุปกรณ์?',
@@ -80,6 +81,8 @@ export function AuthProvider({ children }) {
     setUser((current) => current?.id === id ? { ...current, email } : current)
   }, [])
 
+=======
+>>>>>>> 439ada254313cc36bd62d36f81468e884043a029
   // ตรวจสอบ role
   const hasRole = useCallback((role) => {
     return user?.role === role
@@ -106,8 +109,11 @@ export function AuthProvider({ children }) {
     login,
     register,
     logout,
+<<<<<<< HEAD
     logoutAll,
     updateAccountEmail,
+=======
+>>>>>>> 439ada254313cc36bd62d36f81468e884043a029
     hasRole,
     hasAnyRole,
   }

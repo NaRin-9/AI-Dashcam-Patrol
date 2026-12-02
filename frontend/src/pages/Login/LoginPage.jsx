@@ -6,11 +6,36 @@ import logo from '@/assets/pea-logo.png'
 import phone from '@/assets/phone.svg'
 import './login.css'
 
+const REMEMBERED_USERNAME_KEY = 'pea_remembered_username'
+
+function readRememberedUsername() {
+  try {
+    return window.localStorage.getItem(REMEMBERED_USERNAME_KEY) || ''
+  } catch {
+    return ''
+  }
+}
+
+function persistRememberedUsername(username, rememberMe) {
+  try {
+    if (rememberMe && username) {
+      window.localStorage.setItem(REMEMBERED_USERNAME_KEY, username)
+    } else {
+      window.localStorage.removeItem(REMEMBERED_USERNAME_KEY)
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
 export default function LoginPage() {
   const navigate = useNavigate()
   const { login, user, isAuthenticated } = useAuth()
-  const [values, setValues] = useState({ username: '', password: '' })
-  const [rememberMe, setRememberMe] = useState(false)
+  const [values, setValues] = useState(() => ({
+    username: readRememberedUsername(),
+    password: '',
+  }))
+  const [rememberMe, setRememberMe] = useState(() => Boolean(readRememberedUsername()))
   const [showPassword, setShowPassword] = useState(false)
   const [lang, setLang] = useState('TH')
   const [errors, setErrors] = useState({})
@@ -52,10 +77,15 @@ export default function LoginPage() {
       setLoginStatus('loading')
       setApiError('')
 
+      const trimmedUsername = values.username.trim()
       const [data] = await Promise.all([
         login({
-          username: values.username.trim(),
+          username: trimmedUsername,
           password: values.password,
+          rememberMe,
+        }).then((res) => {
+          persistRememberedUsername(trimmedUsername, rememberMe)
+          return res
         }),
         new Promise((resolve) => setTimeout(resolve, 600)),
       ])

@@ -50,7 +50,6 @@ func Setup(deps Dependencies) *gin.Engine {
 		authenticated.Use(middleware.AuthMiddleware(deps.JWTSecret))
 		{
 			authenticated.POST("/auth/logout", deps.AuthController.Logout)
-			authenticated.POST("/auth/logout-all", deps.AuthController.LogoutAll)
 			authenticated.GET("/auth/me", deps.AuthController.GetMe)
 
 			// User self-management (Resource ownership: จัดการได้เฉพาะข้อมูลตนเอง)

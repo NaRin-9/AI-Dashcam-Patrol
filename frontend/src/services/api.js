@@ -194,6 +194,5 @@ export const authApi = {
   register: (data) => apiPost('/auth/register', data),
   refresh: () => apiPost('/auth/refresh'),
   logout: () => apiPost('/auth/logout'),
-  logoutAll: () => apiPost('/auth/logout-all'),
   me: () => apiGet('/auth/me'),
 }

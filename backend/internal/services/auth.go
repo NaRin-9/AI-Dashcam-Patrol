@@ -53,9 +53,43 @@ func (s *AuthService) Register(ctx context.Context, req auth.RegisterRequest) (*
 	return &user, nil
 }
 
+// sessionOnlyRefreshExpiry อายุสูงสุดในฐานข้อมูลสำหรับ session ที่ไม่เลือก "จดจำการเข้าสู่ระบบ"
+const sessionOnlyRefreshExpiry = 24 * time.Hour
+
+func (s *AuthService) refreshExpiryFor(rememberMe bool) time.Duration {
+	if rememberMe {
+		return s.cfg.JWTRefreshExpiry
+	}
+	return min(s.cfg.JWTRefreshExpiry, sessionOnlyRefreshExpiry)
+}
+
+func (s *AuthService) issueSessionTokens(ctx context.Context, usr user.User, rememberMe bool) (*auth.AuthResponse, string, bool, error) {
+	accessToken, err := s.GenerateAccessToken(usr)
+	if err != nil {
+		return nil, "", false, err
+	}
+
+	refreshToken := s.GenerateRefreshToken()
+	tokenHash := s.HashToken(refreshToken)
+
+	_, err = s.db.ExecContext(ctx,
+		`INSERT INTO refresh_tokens (user_id, token_hash, remember_me, expires_at)
+		 VALUES ($1, $2, $3, $4)`,
+		usr.ID, tokenHash, rememberMe, time.Now().Add(s.refreshExpiryFor(rememberMe)),
+	)
+	if err != nil {
+		return nil, "", false, fmt.Errorf("cannot store refresh token: %w", err)
+	}
+
+	return &auth.AuthResponse{
+		User:        usr,
+		AccessToken: accessToken,
+	}, refreshToken, rememberMe, nil
+}
+
 // Login ตรวจสอบ credentials แล้วสร้าง tokens (รองรับทั้ง username และ email แบบ case-insensitive)
-func (s *AuthService) Login(ctx context.Context, req auth.LoginRequest) (*auth.AuthResponse, string, error) {
-	var user user.User
+func (s *AuthService) Login(ctx context.Context, req auth.LoginRequest) (*auth.AuthResponse, string, bool, error) {
+	var usr user.User
 	err := s.db.QueryRowContext(ctx,
 		`SELECT u.id, u.username, u.email, COALESCE(u.first_name, ''), COALESCE(u.last_name, ''),
 		        u.department_id, COALESCE(d.name, ''),
@@ -65,74 +99,54 @@ func (s *AuthService) Login(ctx context.Context, req auth.LoginRequest) (*auth.A
 		 LEFT JOIN departments d ON u.department_id = d.id
 		 WHERE LOWER(u.username) = LOWER($1) OR LOWER(u.email) = LOWER($1)`,
 		req.Username,
-	).Scan(&user.ID, &user.Username, &user.Email, &user.FirstName, &user.LastName,
-		&user.DepartmentID, &user.DepartmentName,
-		&user.PasswordHash, &user.RoleID, &user.RoleName, &user.IsActive, &user.CreatedAt, &user.UpdatedAt)
+	).Scan(&usr.ID, &usr.Username, &usr.Email, &usr.FirstName, &usr.LastName,
+		&usr.DepartmentID, &usr.DepartmentName,
+		&usr.PasswordHash, &usr.RoleID, &usr.RoleName, &usr.IsActive, &usr.CreatedAt, &usr.UpdatedAt)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return nil, "", fmt.Errorf("invalid credentials")
+			return nil, "", false, fmt.Errorf("invalid credentials")
 		}
-		return nil, "", fmt.Errorf("cannot query user: %w", err)
+		return nil, "", false, fmt.Errorf("cannot query user: %w", err)
 	}
 
-	if !user.IsActive {
-		return nil, "", fmt.Errorf("account is deactivated")
+	if !usr.IsActive {
+		return nil, "", false, fmt.Errorf("account is deactivated")
 	}
 
-	if err := bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(req.Password)); err != nil {
-		return nil, "", fmt.Errorf("invalid credentials")
+	if err := bcrypt.CompareHashAndPassword([]byte(usr.PasswordHash), []byte(req.Password)); err != nil {
+		return nil, "", false, fmt.Errorf("invalid credentials")
 	}
 
-	accessToken, err := s.GenerateAccessToken(user)
-	if err != nil {
-		return nil, "", err
-	}
-
-	refreshToken := s.GenerateRefreshToken()
-	tokenHash := s.HashToken(refreshToken)
-
-	_, err = s.db.ExecContext(ctx,
-		`INSERT INTO refresh_tokens (user_id, token_hash, expires_at)
-		 VALUES ($1, $2, $3)`,
-		user.ID, tokenHash, time.Now().Add(s.cfg.JWTRefreshExpiry),
-	)
-	if err != nil {
-		return nil, "", fmt.Errorf("cannot store refresh token: %w", err)
-	}
-
-	return &auth.AuthResponse{
-		User:        user,
-		AccessToken: accessToken,
-	}, refreshToken, nil
+	return s.issueSessionTokens(ctx, usr, req.RememberMe)
 }
 
-// RefreshToken ตรวจสอบ refresh token แล้วสร้าง pair ใหม่ (token rotation)
-func (s *AuthService) RefreshToken(ctx context.Context, rawToken string) (*auth.AuthResponse, string, error) {
+// RefreshToken ตรวจสอบ refresh token แล้วสร้าง pair ใหม่ (token rotation) โดยคงสถานะ rememberMe เดิม
+func (s *AuthService) RefreshToken(ctx context.Context, rawToken string) (*auth.AuthResponse, string, bool, error) {
 	tokenHash := s.HashToken(rawToken)
 
 	var rt refreshtoken.RefreshToken
 	err := s.db.QueryRowContext(ctx,
-		`SELECT id, user_id, expires_at FROM refresh_tokens WHERE token_hash = $1`,
+		`SELECT id, user_id, expires_at, remember_me FROM refresh_tokens WHERE token_hash = $1`,
 		tokenHash,
-	).Scan(&rt.ID, &rt.UserID, &rt.ExpiresAt)
+	).Scan(&rt.ID, &rt.UserID, &rt.ExpiresAt, &rt.RememberMe)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return nil, "", fmt.Errorf("invalid refresh token")
+			return nil, "", false, fmt.Errorf("invalid refresh token")
 		}
-		return nil, "", fmt.Errorf("cannot query refresh token: %w", err)
+		return nil, "", false, fmt.Errorf("cannot query refresh token: %w", err)
 	}
 
 	if time.Now().After(rt.ExpiresAt) {
 		// ลบ token ที่หมดอายุ
 		_, _ = s.db.ExecContext(ctx, `DELETE FROM refresh_tokens WHERE id = $1`, rt.ID)
-		return nil, "", fmt.Errorf("refresh token expired")
+		return nil, "", false, fmt.Errorf("refresh token expired")
 	}
 
 	// ลบ token เก่า (rotation)
 	_, _ = s.db.ExecContext(ctx, `DELETE FROM refresh_tokens WHERE id = $1`, rt.ID)
 
 	// ดึงข้อมูล user
-	var user user.User
+	var usr user.User
 	err = s.db.QueryRowContext(ctx,
 		`SELECT u.id, u.username, u.email, COALESCE(u.first_name, ''), COALESCE(u.last_name, ''),
 		        u.department_id, COALESCE(d.name, ''),
@@ -142,50 +156,24 @@ func (s *AuthService) RefreshToken(ctx context.Context, rawToken string) (*auth.
 		 LEFT JOIN departments d ON u.department_id = d.id
 		 WHERE u.id = $1`,
 		rt.UserID,
-	).Scan(&user.ID, &user.Username, &user.Email, &user.FirstName, &user.LastName,
-		&user.DepartmentID, &user.DepartmentName,
-		&user.PasswordHash, &user.RoleID, &user.RoleName, &user.IsActive, &user.CreatedAt, &user.UpdatedAt)
+	).Scan(&usr.ID, &usr.Username, &usr.Email, &usr.FirstName, &usr.LastName,
+		&usr.DepartmentID, &usr.DepartmentName,
+		&usr.PasswordHash, &usr.RoleID, &usr.RoleName, &usr.IsActive, &usr.CreatedAt, &usr.UpdatedAt)
 	if err != nil {
-		return nil, "", fmt.Errorf("cannot query user: %w", err)
+		return nil, "", false, fmt.Errorf("cannot query user: %w", err)
 	}
 
-	if !user.IsActive {
-		return nil, "", fmt.Errorf("account is deactivated")
+	if !usr.IsActive {
+		return nil, "", false, fmt.Errorf("account is deactivated")
 	}
 
-	accessToken, err := s.GenerateAccessToken(user)
-	if err != nil {
-		return nil, "", err
-	}
-
-	newRefreshToken := s.GenerateRefreshToken()
-	newHash := s.HashToken(newRefreshToken)
-
-	_, err = s.db.ExecContext(ctx,
-		`INSERT INTO refresh_tokens (user_id, token_hash, expires_at)
-		 VALUES ($1, $2, $3)`,
-		user.ID, newHash, time.Now().Add(s.cfg.JWTRefreshExpiry),
-	)
-	if err != nil {
-		return nil, "", fmt.Errorf("cannot store new refresh token: %w", err)
-	}
-
-	return &auth.AuthResponse{
-		User:        user,
-		AccessToken: accessToken,
-	}, newRefreshToken, nil
+	return s.issueSessionTokens(ctx, usr, rt.RememberMe)
 }
 
 // Logout ลบ refresh token เฉพาะตัว
 func (s *AuthService) Logout(ctx context.Context, rawToken string) error {
 	tokenHash := s.HashToken(rawToken)
 	_, err := s.db.ExecContext(ctx, `DELETE FROM refresh_tokens WHERE token_hash = $1`, tokenHash)
-	return err
-}
-
-// LogoutAll ลบ refresh token ทั้งหมดของ user
-func (s *AuthService) LogoutAll(ctx context.Context, userID string) error {
-	_, err := s.db.ExecContext(ctx, `DELETE FROM refresh_tokens WHERE user_id = $1`, userID)
 	return err
 }
 
