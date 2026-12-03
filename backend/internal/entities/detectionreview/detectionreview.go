@@ -11,3 +11,18 @@ type DetectionReview struct {
 	Note        *string    `json:"note"`
 	ReviewedAt  *time.Time `json:"reviewedAt"`
 }
+
+// PendingReviewItem แทนรายการ detection ที่รอแอดมินตรวจสอบ
+type PendingReviewItem struct {
+	ID            int64    `json:"id"`
+	VideoID       string   `json:"videoId"`
+	VideoName     string   `json:"videoName"`
+	FrameOffsetMs int64    `json:"frameOffsetMs"`
+	RiskLevel     string   `json:"riskLevel"`
+	CreatedAt     string   `json:"createdAt"`
+	HasFrame      bool     `json:"hasFrame"`
+	Confidence    *float64 `json:"confidence,omitempty"`
+	Latitude      *float64 `json:"latitude,omitempty"`
+	Longitude     *float64 `json:"longitude,omitempty"`
+	CapturedAt    *string  `json:"capturedAt,omitempty"`
+}
