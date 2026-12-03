@@ -1,3 +1,5 @@
+import { Dropdown } from 'antd'
+import { EllipsisVertical } from 'lucide-react'
 import UserIcon from '@/components/ui/UserIcon'
 
 /**
@@ -102,26 +104,42 @@ export default function SuperadminUsersDesktop({
                   </span>
                 </td>
                 <td className="sa-col-center">
-                  <div className="sa-row-actions">
+                  <Dropdown
+                    trigger={['click']}
+                    placement="bottomRight"
+                    menu={{
+                      items: [
+                        {
+                          key: 'edit',
+                          label: 'แก้ไข',
+                          icon: <UserIcon name="Pencil" size={14} />,
+                        },
+                        {
+                          key: 'delete',
+                          label: 'ลบ',
+                          icon: <UserIcon name="Trash" size={14} />,
+                          danger: true,
+                        },
+                      ],
+                      onClick: ({ key }) => {
+                        if (key === 'edit') {
+                          onEdit(u)
+                        } else if (key === 'delete') {
+                          onDelete(u)
+                        }
+                      },
+                    }}
+                  >
                     <button
                       type="button"
-                      className="sa-btn-edit"
-                      onClick={() => onEdit(u)}
-                      title="แก้ไขข้อมูล"
+                      className="sa-action-menu-btn"
+                      aria-label={`จัดการผู้ใช้ ${u.username}`}
+                      aria-haspopup="menu"
+                      title="จัดการ"
                     >
-                      <UserIcon name="Pencil" size={14} />
-                      <span>แก้ไข</span>
+                      <EllipsisVertical size={18} aria-hidden="true" />
                     </button>
-                    <button
-                      type="button"
-                      className="sa-btn-delete"
-                      onClick={() => onDelete(u)}
-                      title="ลบผู้ใช้"
-                    >
-                      <UserIcon name="Trash" size={14} />
-                      <span>ลบ</span>
-                    </button>
-                  </div>
+                  </Dropdown>
                 </td>
               </tr>
             )

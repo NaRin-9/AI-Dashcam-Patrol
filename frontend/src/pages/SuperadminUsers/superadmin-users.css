@@ -247,6 +247,33 @@
   gap: 8px;
 }
 
+.sa-action-menu-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--sa-text-muted);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.sa-action-menu-btn:hover,
+.sa-action-menu-btn.ant-dropdown-open {
+  background: var(--ui-accent-soft, #fbf3fa);
+  color: var(--ui-accent, var(--sa-purple));
+  border-color: var(--sa-border);
+}
+
+.sa-action-menu-btn:focus-visible {
+  outline: 2px solid var(--ui-accent, var(--sa-purple));
+  outline-offset: 2px;
+}
+
 .sa-btn-edit,
 .sa-btn-delete {
   display: inline-flex;
