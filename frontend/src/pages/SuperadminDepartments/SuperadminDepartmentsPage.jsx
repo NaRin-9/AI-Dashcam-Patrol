@@ -135,63 +135,46 @@ export default function SuperadminDepartmentsPage() {
         {loadingDepts ? (
           <p style={{ textAlign: 'center', padding: 48, color: '#6b7280' }}>กำลังโหลดข้อมูลแผนก...</p>
         ) : (
-          <div style={{ overflowX: 'auto' }}>
+          <div className="superadmin-table-wrap">
             <table className="superadmin-table">
               <thead>
                 <tr>
                   <th style={{ width: 80 }}>รหัส</th>
                   <th>ชื่อแผนก (Department Name)</th>
                   <th>รายละเอียด (Description)</th>
-                  <th style={{ textAlign: 'center', width: 140 }}>จำนวนสมาชิก</th>
-                  <th style={{ textAlign: 'center', width: 180 }}>จัดการ</th>
+                  <th className="sa-col-center" style={{ width: 140 }}>จำนวนสมาชิก</th>
+                  <th className="sa-col-center" style={{ width: 180 }}>จัดการ</th>
                 </tr>
               </thead>
               <tbody>
                 {departments.map((dept) => (
                   <tr key={dept.id}>
-                    <td><strong>#{dept.id}</strong></td>
-                    <td>
-                      <strong style={{ color: 'var(--sa-purple)', fontSize: '0.95rem' }}>{dept.name}</strong>
+                    <td data-label="รหัส"><strong>#{dept.id}</strong></td>
+                    <td data-label="ชื่อแผนก">
+                      <strong className="sa-dept-name">{dept.name}</strong>
                     </td>
-                    <td style={{ color: '#4b5563' }}>{dept.description || '-'}</td>
-                    <td style={{ textAlign: 'center' }}>
-                      <span style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 6,
-                        padding: '2px 10px',
-                        borderRadius: 12,
-                        background: '#e0e7ff',
-                        color: '#3730a3',
-                        fontSize: '0.8rem',
-                        fontWeight: 700,
-                      }}>
+                    <td data-label="รายละเอียด" className="sa-dept-desc">
+                      {dept.description || '-'}
+                    </td>
+                    <td data-label="จำนวนสมาชิก" className="sa-col-center">
+                      <span className="sa-dept-count">
                         <UserIcon name="users" size={14} />
                         <span>{dept.userCount || 0} คน</span>
                       </span>
                     </td>
-                    <td style={{ textAlign: 'center' }}>
-                      <div style={{ display: 'inline-flex', gap: 8 }}>
+                    <td className="sa-col-center sa-cell-actions">
+                      <div className="sa-row-actions">
                         <button
+                          type="button"
+                          className="sa-btn-edit"
                           onClick={() => openEditDeptModal(dept)}
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: 4,
-                            padding: '6px 12px',
-                            borderRadius: 6,
-                            border: '1px solid var(--sa-border)',
-                            background: '#ffffff',
-                            color: '#374151',
-                            fontSize: '0.82rem',
-                            fontWeight: 600,
-                            cursor: 'pointer',
-                          }}
                         >
                           <UserIcon name="Pencil" size={14} />
                           <span>แก้ไข</span>
                         </button>
                         <button
+                          type="button"
+                          className="sa-btn-delete"
                           onClick={() => {
                             showConfirm({
                               title: 'ยืนยันการลบแผนก',
@@ -200,19 +183,6 @@ export default function SuperadminDepartmentsPage() {
                               cancelText: 'ยกเลิก',
                               onConfirm: () => handleDeleteDept(dept),
                             })
-                          }}
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: 4,
-                            padding: '6px 12px',
-                            borderRadius: 6,
-                            border: 'none',
-                            background: '#fee2e2',
-                            color: '#b91c1c',
-                            fontSize: '0.82rem',
-                            fontWeight: 600,
-                            cursor: 'pointer',
                           }}
                         >
                           <UserIcon name="Trash" size={14} />
