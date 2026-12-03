@@ -33,12 +33,14 @@ func NewAuthService(db *sql.DB, cfg *config.Config) *AuthService {
 
 // Register ลงทะเบียนผู้ใช้ใหม่ ด้วย role เริ่มต้นเป็น user (role_id=1)
 func (s *AuthService) Register(ctx context.Context, req auth.RegisterRequest) (*user.User, error) {
+
 	hash, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
 	if err != nil {
 		return nil, fmt.Errorf("cannot hash password: %w", err)
 	}
 
 	var user user.User
+	
 	err = s.db.QueryRowContext(ctx,
 		`INSERT INTO users (username, email, first_name, last_name, department_id, password_hash, role_id)
 		 VALUES ($1, $2, $3, $4, $5, $6, 1)

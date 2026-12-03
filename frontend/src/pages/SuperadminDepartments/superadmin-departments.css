@@ -68,6 +68,11 @@
 }
 
 /* Table */
+.superadmin-table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
 .superadmin-table {
   width: 100%;
   border-collapse: separate;
@@ -82,12 +87,71 @@
   color: var(--sa-text-muted);
   text-align: left;
   border-bottom: 1px solid var(--sa-border);
+  white-space: nowrap;
 }
 
 .superadmin-table td {
   padding: 14px 16px;
   border-bottom: 1px solid var(--sa-border);
   vertical-align: middle;
+}
+
+.superadmin-table th.sa-col-center,
+.superadmin-table td.sa-col-center {
+  text-align: center;
+}
+
+.sa-dept-name {
+  color: var(--sa-purple);
+  font-size: 0.95rem;
+}
+
+.sa-dept-desc {
+  color: var(--sa-text-muted, #4b5563);
+  overflow-wrap: anywhere;
+}
+
+.sa-dept-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border-radius: 12px;
+  background: #e0e7ff;
+  color: #3730a3;
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.sa-row-actions {
+  display: inline-flex;
+  gap: 8px;
+}
+
+.sa-btn-edit,
+.sa-btn-delete {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.sa-btn-edit {
+  border: 1px solid var(--sa-border);
+  background: var(--ui-surface, #ffffff);
+  color: var(--sa-text, #374151);
+}
+
+.sa-btn-delete {
+  border: none;
+  background: #fee2e2;
+  color: #b91c1c;
 }
 
 .superadmin-table tbody tr:hover {
@@ -217,4 +281,119 @@
   color: #ffffff;
   font-weight: 600;
   cursor: pointer;
+}
+
+/* ================= Responsive ================= */
+@media (max-width: 1024px) {
+  .superadmin-departments-view {
+    padding: 20px;
+  }
+
+  .superadmin-table th,
+  .superadmin-table td {
+    padding: 12px;
+  }
+}
+
+@media (max-width: 760px) {
+  .superadmin-departments-view {
+    padding: 16px;
+    border-radius: 14px;
+  }
+
+  .superadmin-departments-header {
+    flex-direction: column;
+    align-items: stretch;
+    margin-bottom: 16px;
+    gap: 12px;
+  }
+
+  .superadmin-departments-header h2 {
+    font-size: var(--text-md);
+  }
+
+  .superadmin-departments-view .superadmin-btn-primary {
+    width: 100%;
+    justify-content: center;
+    min-height: 44px;
+  }
+
+  .superadmin-table-wrap {
+    overflow-x: visible;
+  }
+
+  .superadmin-table,
+  .superadmin-table tbody {
+    display: block;
+    width: 100%;
+  }
+
+  .superadmin-table thead {
+    display: none;
+  }
+
+  .superadmin-table tbody {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .superadmin-table tbody tr {
+    display: block;
+    background: var(--ui-surface, #ffffff);
+    border: 1px solid var(--sa-border);
+    border-radius: 14px;
+    padding: 12px 14px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+  }
+
+  .superadmin-table tbody tr:hover {
+    background: var(--ui-surface, #ffffff);
+  }
+
+  .superadmin-table td,
+  .superadmin-table td.sa-col-center {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 0;
+    border-bottom: 1px dashed var(--sa-border);
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+
+  .superadmin-table td::before {
+    content: attr(data-label);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    color: var(--sa-text-muted);
+    text-align: left;
+    flex-shrink: 0;
+    padding-top: 2px;
+  }
+
+  .superadmin-table td.sa-cell-actions {
+    border-bottom: none;
+    padding: 10px 0 0;
+    justify-content: stretch;
+    text-align: center;
+  }
+
+  .superadmin-table td.sa-cell-actions::before {
+    display: none;
+  }
+
+  .sa-row-actions {
+    display: flex;
+    width: 100%;
+    gap: 8px;
+  }
+
+  .sa-btn-edit,
+  .sa-btn-delete {
+    flex: 1;
+    justify-content: center;
+    min-height: 40px;
+  }
 }

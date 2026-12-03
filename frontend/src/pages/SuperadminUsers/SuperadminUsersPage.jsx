@@ -3,12 +3,16 @@ import AppShell from '@/components/layout/app-shell/AppShell'
 import UserFormModal from '@/components/admin/UserFormModal'
 import { showConfirm } from '@/components/ui/ConfirmDialog'
 import { useAuth } from '@/contexts/AuthContext'
+import useMediaQuery from '@/hooks/useMediaQuery'
 import { apiGet, apiPost, apiPut, apiDelete } from '@/services/api'
 import UserIcon from '@/components/ui/UserIcon'
+import SuperadminUsersDesktop from './SuperadminUsersDesktop'
+import SuperadminUsersMobile from './SuperadminUsersMobile'
 import './superadmin-users.css'
 
 export default function SuperadminUsersPage() {
   const { user: currentUser } = useAuth()
+  const isMobile = useMediaQuery('(max-width: 767px)')
 
   // Users management state
   const [users, setUsers] = useState([])
@@ -160,16 +164,6 @@ export default function SuperadminUsersPage() {
     }
   }
 
-  // Direct Toggle Active
-  async function handleDirectToggleActive(userId, currentActive) {
-    try {
-      await apiPut(`/admin/users/${userId}`, { isActive: !currentActive })
-      await fetchUsers()
-    } catch (err) {
-      alert('เปลี่ยนสถานะไม่สำเร็จ: ' + err.message)
-    }
-  }
-
   // Direct Department Change
   async function handleDirectDepartmentChange(userId, newDeptId) {
     try {
@@ -198,6 +192,16 @@ export default function SuperadminUsersPage() {
     setModalError(null)
     setModalMode('edit')
     setModalOpen(true)
+  }
+
+  function confirmDeleteUser(u) {
+    showConfirm({
+      title: 'ยืนยันการลบผู้ใช้งาน',
+      content: `คุณแน่ใจหรือไม่ว่าต้องการลบผู้ใช้ "${u.username}" (${u.role})? บัญชีผู้ใช้นี้จะถูกลบออกจากระบบและไม่สามารถเข้าสู่ระบบได้อีกต่อไป`,
+      okText: 'ยืนยันลบผู้ใช้',
+      cancelText: 'ยกเลิก',
+      onConfirm: () => handleDeleteUser(u),
+    })
   }
 
   // Filter users
@@ -289,181 +293,34 @@ export default function SuperadminUsersPage() {
         </div>
 
         {userError && (
-          <div style={{ padding: '12px 16px', background: '#fee2e2', color: '#b91c1c', borderRadius: 8, marginBottom: 16 }}>
+          <div className="sa-users-error" role="alert">
             {userError}
           </div>
         )}
 
-        {/* Table */}
+        {/* Users List / Table */}
         {loadingUsers ? (
-          <p style={{ textAlign: 'center', padding: 48, color: '#6b7280' }}>กำลังโหลดข้อมูลผู้ใช้...</p>
+          <p className="sa-users-loading" role="status">กำลังโหลดข้อมูลผู้ใช้...</p>
+        ) : isMobile ? (
+          <SuperadminUsersMobile
+            users={filteredUsers}
+            departments={departments}
+            currentUserId={currentUser?.id}
+            onDepartmentChange={handleDirectDepartmentChange}
+            onRoleChange={handleDirectRoleChange}
+            onEdit={openEditModal}
+            onDelete={confirmDeleteUser}
+          />
         ) : (
-          <div style={{ overflowX: 'auto' }}>
-            <table className="superadmin-table">
-              <thead>
-                <tr>
-                  <th>ผู้ใช้งาน (User)</th>
-                  <th>ชื่อ - นามสกุล</th>
-                  <th>แผนก (Department)</th>
-                  <th>อีเมล</th>
-                  <th>บทบาท (Role)</th>
-                  <th>สถานะ</th>
-                  <th style={{ textAlign: 'center' }}>จัดการ</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredUsers.map((u) => {
-                  const isSelf = u.id === currentUser?.id
-                  return (
-                    <tr key={u.id}>
-                      <td>
-                        <div className="user-cell">
-                          <div className="user-avatar-sm">
-                            {u.username.charAt(0).toUpperCase()}
-                          </div>
-                          <div className="user-meta">
-                            <strong>{u.username} {isSelf && <small style={{ color: 'var(--sa-purple)' }}>(คุณ)</small>}</strong>
-                            <span>ID: {u.id.slice(0, 8)}...</span>
-                          </div>
-                        </div>
-                      </td>
-                      <td>
-                        <strong>
-                          {u.firstName || u.lastName ? `${u.firstName || ''} ${u.lastName || ''}`.trim() : '-'}
-                        </strong>
-                      </td>
-                      <td>
-                        <div style={{ position: 'relative', display: 'inline-flex', alignItems: 'center' }}>
-                          <span style={{
-                            position: 'absolute',
-                            left: 9,
-                            display: 'flex',
-                            alignItems: 'center',
-                            pointerEvents: 'none',
-                            color: u.departmentId ? 'var(--sa-purple)' : '#9ca3af',
-                          }}>
-                            <UserIcon name="buildingComplex" size={14} />
-                          </span>
-                          <select
-                            value={u.departmentId || ''}
-                            onChange={(e) => handleDirectDepartmentChange(u.id, e.target.value)}
-                            style={{
-                              padding: '5px 10px 5px 28px',
-                              borderRadius: 8,
-                              border: '1px solid var(--sa-border)',
-                              fontSize: '0.85rem',
-                              fontWeight: 600,
-                              color: u.departmentId ? 'var(--sa-purple)' : '#6b7280',
-                              background: u.departmentId ? '#fbf3fa' : '#f9fafb',
-                              cursor: 'pointer',
-                              maxWidth: 220,
-                            }}
-                          >
-                            <option value="">-- ไม่ระบุแผนก --</option>
-                            {departments.map((d) => (
-                              <option key={d.id} value={d.id}>
-                                {d.name}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-                      </td>
-                      <td>{u.email}</td>
-                      <td>
-                        <select
-                          value={u.role === 'superadmin' ? 3 : u.role === 'admin' ? 2 : 1}
-                          onChange={(e) => handleDirectRoleChange(u.id, e.target.value)}
-                          style={{
-                            padding: '5px 10px',
-                            borderRadius: 8,
-                            border: '1px solid var(--sa-border)',
-                            fontSize: '0.85rem',
-                            fontWeight: 600,
-                            color: u.role === 'superadmin' ? '#741270' : u.role === 'admin' ? '#c60da0' : '#4b5563',
-                            background: u.role === 'superadmin' ? '#fbf3fa' : u.role === 'admin' ? '#fdf2f8' : '#f3f4f6',
-                            cursor: 'pointer',
-                          }}
-                        >
-                          <option value={1}>User (ผู้ใช้ทั่วไป)</option>
-                          <option value={2}>Admin (ผู้ดูแล)</option>
-                          <option value={3}>Super Admin (ผู้ดูแลสูงสุด)</option>
-                        </select>
-                      </td>
-                      <td>
-                        <button
-                          onClick={() => handleDirectToggleActive(u.id, u.isActive)}
-                          style={{
-                            padding: '4px 12px',
-                            borderRadius: 20,
-                            border: 'none',
-                            fontSize: '0.8rem',
-                            fontWeight: 700,
-                            cursor: 'pointer',
-                            background: u.isActive ? '#d1fae5' : '#fee2e2',
-                            color: u.isActive ? '#065f46' : '#991b1b',
-                          }}
-                        >
-                          {u.isActive ? '● Active' : '○ Inactive'}
-                        </button>
-                      </td>
-                      <td style={{ textAlign: 'center' }}>
-                        <div style={{ display: 'inline-flex', gap: 8 }}>
-                          <button
-                            onClick={() => openEditModal(u)}
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 4,
-                              padding: '6px 12px',
-                              borderRadius: 6,
-                              border: '1px solid var(--sa-border)',
-                              background: '#ffffff',
-                              color: '#374151',
-                              fontSize: '0.82rem',
-                              fontWeight: 600,
-                              cursor: 'pointer',
-                            }}
-                            title="แก้ไขข้อมูล"
-                          >
-                            <UserIcon name="Pencil" size={14} />
-                            <span>แก้ไข</span>
-                          </button>
-                          <button
-                            onClick={() => {
-                              showConfirm({
-                                title: 'ยืนยันการลบผู้ใช้งาน',
-                                content: `คุณแน่ใจหรือไม่ว่าต้องการลบผู้ใช้ "${u.username}" (${u.role})? บัญชีผู้ใช้นี้จะถูกลบออกจากระบบและไม่สามารถเข้าสู่ระบบได้อีกต่อไป`,
-                                okText: 'ยืนยันลบผู้ใช้',
-                                cancelText: 'ยกเลิก',
-                                onConfirm: () => handleDeleteUser(u),
-                              })
-                            }}
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 4,
-                              padding: '6px 12px',
-                              borderRadius: 6,
-                              border: 'none',
-                              background: '#fee2e2',
-                              color: '#b91c1c',
-                              fontSize: '0.82rem',
-                              fontWeight: 600,
-                              cursor: 'pointer',
-                            }}
-                            title="ลบผู้ใช้"
-                          >
-                            <UserIcon name="Trash" size={14} />
-                            <span>ลบ</span>
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
+          <SuperadminUsersDesktop
+            users={filteredUsers}
+            departments={departments}
+            currentUserId={currentUser?.id}
+            onDepartmentChange={handleDirectDepartmentChange}
+            onRoleChange={handleDirectRoleChange}
+            onEdit={openEditModal}
+            onDelete={confirmDeleteUser}
+          />
         )}
       </section>
 
