@@ -3,18 +3,17 @@ import AppShell from '@/components/layout/app-shell/AppShell'
 import Icon from '@/components/ui/UserIcon'
 import FilterPopover from '@/components/ui/FilterPopover'
 import { useAuth } from '@/contexts/AuthContext'
-import useSurvey from '@/hooks/useSurvey'
 import useMediaQuery from '@/hooks/useMediaQuery'
 import { Link } from '@/routes/router'
 import { apiGet } from '@/services/api'
-import { captureTime, riskLabels } from '@/utils/risk-case-format'
+import { captureTime } from '@/utils/risk-case-format'
+import { getVideoNotificationEvents } from '@/utils/video-notifications'
 import './notifications.css'
 
 const videoStatusText = {
-  queued: { label: 'รอประมวลผล', detail: 'วิดีโออยู่ในคิวรอตรวจจับจุดเสี่ยงด้วย AI' },
-  processing: { label: 'กำลังประมวลผล', detail: 'ระบบกำลังวิเคราะห์วิดีโอเพื่อค้นหาจุดเสี่ยง' },
-  processed: { label: 'ประมวลผลแล้ว', detail: 'วิเคราะห์วิดีโอเสร็จสิ้น พร้อมตรวจสอบผลลัพธ์' },
-  failed: { label: 'ประมวลผลไม่สำเร็จ', detail: 'ไม่สามารถวิเคราะห์ไฟล์วิดีโอนี้ได้ กรุณาตรวจสอบไฟล์' },
+  queued: { label: 'วิดีโอใหม่', detail: 'อัปโหลดวิดีโอใหม่แล้ว', priority: 'อัปโหลดแล้ว' },
+  processed: { label: 'ประมวลผลเสร็จ', detail: 'วิเคราะห์วิดีโอเสร็จสิ้นแล้ว', priority: 'เสร็จแล้ว' },
+  failed: { label: 'ประมวลผลไม่สำเร็จ', detail: 'ระบบประมวลผลวิดีโอไม่สำเร็จ กรุณาตรวจสอบไฟล์', priority: 'ต้องตรวจสอบ' },
 }
 
 const notificationDayKey = new Intl.DateTimeFormat('en-CA', {
@@ -30,25 +29,14 @@ const notificationDayLabel = new Intl.DateTimeFormat('th-TH', {
 })
 
 const filterOptions = {
-  category: [{ value: 'risk', label: 'จุดเสี่ยง' }, { value: 'video', label: 'วิดีโอ' }],
   read: [{ value: 'unread', label: 'ยังไม่อ่าน' }, { value: 'read', label: 'อ่านแล้ว' }],
-  severity: [
-    { value: 'touching', label: 'สัมผัสแนวสายไฟ', category: 'risk' },
-    { value: 'near', label: 'ใกล้แนวสายไฟ', category: 'risk' },
-    ...Object.entries(videoStatusText).map(([value, item]) => ({ value, label: item.label, category: 'video' })),
-  ],
+  severity: Object.entries(videoStatusText).map(([value, item]) => ({ value, label: item.label })),
 }
-const emptyFilters = () => ({ category: [], read: [], severity: [], date: 'all', from: '', to: '' })
+const emptyFilters = () => ({ read: [], severity: [], date: 'all', from: '', to: '' })
 const filterGroups = [
-  { key: 'category', label: 'ประเภทแจ้งเตือน', options: filterOptions.category },
   { key: 'read', label: 'สถานะการอ่าน', options: filterOptions.read },
-  { key: 'severity', label: 'สถานะหรือระดับ', options: (draft) => filterOptions.severity.filter((option) => !draft.category.length || draft.category.includes(option.category)) },
+  { key: 'severity', label: 'เหตุการณ์', options: filterOptions.severity },
 ]
-
-function updateFilterDependencies(next, group) {
-  if (group !== 'category') return next
-  return { ...next, severity: next.severity.filter((item) => !next.category.length || filterOptions.severity.some((option) => option.value === item && next.category.includes(option.category))) }
-}
 
 function getNotificationDayKey(timestamp) {
   return timestamp ? notificationDayKey.format(new Date(timestamp)) : 'unknown'
@@ -85,7 +73,6 @@ function loadReadIds(storageKey) {
 export default function NotificationsPage() {
   const { user } = useAuth()
   const storageKey = readStorageKey(user?.id)
-  const { data: surveyData, error: surveyError } = useSurvey()
   const isMobile = useMediaQuery('(max-width: 760px)')
 
   const [query, setQuery] = useState('')
@@ -99,18 +86,18 @@ export default function NotificationsPage() {
 
   useEffect(() => {
     const request = new AbortController()
-    apiGet('/videos', { signal: request.signal })
-      .then(({ videos }) => {
-        if (!request.signal.aborted) {
-          setVideoState({ videos: videos ?? [], loaded: true, error: false })
-        }
-      })
-      .catch(() => {
-        if (!request.signal.aborted) {
-          setVideoState({ videos: [], loaded: true, error: true })
-        }
-      })
-    return () => request.abort()
+    function loadVideos() {
+      apiGet('/videos', { signal: request.signal })
+        .then(({ videos }) => {
+          if (!request.signal.aborted) setVideoState({ videos: videos ?? [], loaded: true, error: false })
+        })
+        .catch(() => {
+          if (!request.signal.aborted) setVideoState((current) => ({ ...current, loaded: true, error: true }))
+        })
+    }
+    loadVideos()
+    const pollTimer = window.setInterval(loadVideos, 30000)
+    return () => { request.abort(); window.clearInterval(pollTimer) }
   }, [])
 
   const persistReadIds = useCallback((nextSet) => {
@@ -124,70 +111,31 @@ export default function NotificationsPage() {
   }, [storageKey])
 
   const notifications = useMemo(() => {
-    const riskItems = (surveyData?.cases ?? []).map((item) => {
-      const level = item.riskLevel === 'touching' ? 'touching' : 'near'
-      const [longitude, latitude] = item.confirmedLocation ?? []
-      const hasCoords = Number.isFinite(latitude) && Number.isFinite(longitude)
+    return getVideoNotificationEvents(videoState.videos).map((event) => {
+      const statusMeta = videoStatusText[event.kind]
       return {
-        id: `risk:${item.id}`,
-        category: 'risk',
-        severity: level,
-        icon: 'alert',
-        categoryLabel: 'จุดเสี่ยง',
-        title: `ตรวจพบจุดเสี่ยง ${item.id}`,
-        subtitle: item.poleId ? `เสาไฟ ${item.poleId}` : riskLabels[level] || 'จุดเสี่ยงแนวสายไฟ',
-        description: hasCoords
-          ? `ระดับ${riskLabels[level] || 'จุดเสี่ยง'} · พิกัด ${latitude.toFixed(5)}, ${longitude.toFixed(5)}`
-          : `ระดับ${riskLabels[level] || 'จุดเสี่ยง'}`,
-        badge: riskLabels[level] || 'จุดเสี่ยง',
-        priorityLabel: level === 'touching' ? 'เร่งด่วน' : 'ควรตรวจสอบ',
-        timestamp: item.capturedAt,
-        timeMs: Date.parse(item.capturedAt) || 0,
-        actionTo: `/risk-cases?case=${encodeURIComponent(item.id)}`,
-        actionLabel: 'ดูจุดเสี่ยง',
-      }
-    })
-
-    const videoItems = videoState.videos.map((video) => {
-      const statusMeta = videoStatusText[video.status] ?? {
-        label: 'อัปเดตวิดีโอ',
-        detail: 'มีการอัปเดตสถานะวิดีโอ',
-      }
-      const sizeMb = (video.sizeBytes / (1024 * 1024)).toLocaleString('th-TH', { maximumFractionDigits: 1 })
-      return {
-        id: `video:${video.id}:${video.status}`,
+        id: event.id,
         category: 'video',
-        severity: video.status,
+        severity: event.kind,
         icon: 'video',
         categoryLabel: 'วิดีโอ',
-        title: video.name,
-        subtitle: `${sizeMb} MB`,
-        description: statusMeta.detail,
-        badge: statusMeta.label,
-        priorityLabel: video.status === 'failed' ? 'ต้องดำเนินการ' : video.status === 'processed' ? 'เสร็จแล้ว' : 'กำลังดำเนินการ',
-        timestamp: video.createdAt,
-        timeMs: Date.parse(video.createdAt) || 0,
-        actionTo: `/my-videos?video=${encodeURIComponent(video.id)}`,
-        actionLabel: 'ดูวิดีโอ',
+        title: event.title,
+        subtitle: event.message,
+        timestamp: event.timestamp,
+        timeMs: event.timeMs,
       }
-    })
+    }).sort((a, b) => b.timeMs - a.timeMs)
+  }, [videoState.videos])
 
-    return [...riskItems, ...videoItems].sort((a, b) => b.timeMs - a.timeMs)
-  }, [surveyData, videoState.videos])
-
-  const loading = (!surveyData && !surveyError) || !videoState.loaded
-  const allFailed = Boolean(surveyError && videoState.error)
+  const loading = !videoState.loaded
+  const allFailed = videoState.error && notifications.length === 0
 
   const counts = useMemo(() => {
-    let risk = 0
-    let video = 0
     let unread = 0
     for (const item of notifications) {
-      if (item.category === 'risk') risk += 1
-      if (item.category === 'video') video += 1
       if (!readIds.has(item.id)) unread += 1
     }
-    return { all: notifications.length, risk, video, unread }
+    return { unread }
   }, [notifications, readIds])
 
   const term = query.trim().toLowerCase()
@@ -195,7 +143,6 @@ export default function NotificationsPage() {
     const today = getNotificationDayKey(new Date().toISOString())
     const weekStart = getNotificationDayKey(new Date(Date.now() - 6 * 86400000).toISOString())
     return notifications.filter((item) => {
-      if (filters.category.length && !filters.category.includes(item.category)) return false
       if (filters.read.length && !filters.read.includes(readIds.has(item.id) ? 'read' : 'unread')) return false
       if (filters.severity.length && !filters.severity.includes(item.severity)) return false
       const day = getNotificationDayKey(item.timestamp)
@@ -205,15 +152,13 @@ export default function NotificationsPage() {
       if (!term) return true
       return (
         item.title.toLowerCase().includes(term) ||
-        item.subtitle.toLowerCase().includes(term) ||
-        item.description.toLowerCase().includes(term) ||
-        item.badge.toLowerCase().includes(term)
+        item.subtitle.toLowerCase().includes(term)
       )
     })
   }, [notifications, filters, readIds, term])
 
-  const hasFilters = Boolean(filters.category.length || filters.read.length || filters.severity.length || filters.date !== 'all')
-  const filterButton = <FilterPopover value={filters} onApply={setFilters} emptyValue={emptyFilters} groups={filterGroups} active={hasFilters} title="ตัวกรองการแจ้งเตือน" ariaLabel="ตัวกรองการแจ้งเตือน" mobile={isMobile} onGroupChange={updateFilterDependencies} dateFilter />
+  const hasFilters = Boolean(filters.read.length || filters.severity.length || filters.date !== 'all')
+  const filterButton = <FilterPopover value={filters} onApply={setFilters} emptyValue={emptyFilters} groups={filterGroups} active={hasFilters} title="ตัวกรองการแจ้งเตือน" ariaLabel="ตัวกรองการแจ้งเตือน" mobile={isMobile} dateFilter />
 
   const visibleGroups = useMemo(() => {
     const groups = new Map()
@@ -325,14 +270,7 @@ export default function NotificationsPage() {
                         {isUnread && <span className="notifications-unread-dot" aria-label="ยังไม่อ่าน" />}
                         {item.title}
                       </strong>
-                      <span className="notifications-badge" data-severity={item.severity}>
-                        {item.badge}
-                      </span>
                     </div>
-                    <span className="notifications-item-category">
-                      {item.categoryLabel} · {item.priorityLabel}
-                    </span>
-                    <p className="notifications-item-desc">{item.description}</p>
                     <div className="notifications-item-meta">
                       <span>{item.subtitle}</span>
                       {item.timestamp && (
@@ -345,25 +283,8 @@ export default function NotificationsPage() {
                       )}
                     </div>
                   </div>
-                  <div className="notifications-item-actions">
-                    <Link
-                      to={item.actionTo}
-                      className="notifications-item-link"
-                      aria-label={`${item.actionLabel} · ${item.title}`}
-                      onClick={() => markAsRead(item.id)}
-                    >
-                      {item.actionLabel}
-                    </Link>
-                    {isUnread && (
-                      <button
-                        type="button"
-                        className="notifications-read-btn"
-                        onClick={() => markAsRead(item.id)}
-                      >
-                        อ่านแล้ว
-                      </button>
-                    )}
-                  </div>
+                  <Link className="notifications-item-open" to="/my-videos" aria-label={`เปิดรายการวิดีโอ · ${item.subtitle}`} onClick={() => markAsRead(item.id)} />
+                  {isUnread && <button type="button" className="notifications-read-btn" onClick={() => markAsRead(item.id)}>ทำเครื่องหมายว่าอ่าน</button>}
                 </li>
               )
                   })}

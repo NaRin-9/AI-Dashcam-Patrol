@@ -11,7 +11,6 @@ import MyVideosPage from '@/pages/MyVideos'
 import NotificationsPage from '@/pages/Notifications'
 import ProfilePage from '@/pages/Profile'
 import SettingPage from '@/pages/Setting'
-import AdminDashboardPage from '@/pages/AdminDashboard'
 import SuperadminDashboardPage from '@/pages/SuperadminDashboard'
 import SuperadminUsersPage from '@/pages/SuperadminUsers'
 import SuperadminDepartmentsPage from '@/pages/SuperadminDepartments'
@@ -44,11 +43,11 @@ export const routes = [
   },
   {
     path: '/risk-cases',
-    element: <ProtectedRoute><RiskCasesPage /></ProtectedRoute>,
+    element: <ProtectedRoute roles={['user', 'superadmin']}><RiskCasesPage /></ProtectedRoute>,
   },
   {
     path: '/reviews',
-    element: <ProtectedRoute roles={['admin', 'superadmin']}><ReviewsPage /></ProtectedRoute>,
+    element: <ProtectedRoute roles={['admin']}><ReviewsPage /></ProtectedRoute>,
   },
   {
     path: '/my-videos',

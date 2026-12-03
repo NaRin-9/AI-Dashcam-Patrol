@@ -33,7 +33,7 @@ func NewVideoUploadsController(db *sql.DB, dir, jwtSecret string, hub *services.
 func (ctrl *VideoUploadsController) ListMine(c *gin.Context) {
 	user := middleware.GetCurrentUser(c)
 	rows, err := ctrl.db.QueryContext(c.Request.Context(),
-		`SELECT id, original_name, size_bytes, status, created_at
+		`SELECT id, original_name, size_bytes, status, created_at, processed_at
 		 FROM video_uploads WHERE uploaded_by = $1 AND deleted_at IS NULL
 		 ORDER BY created_at DESC, id DESC`, user.ID)
 	if err != nil {
@@ -45,7 +45,7 @@ func (ctrl *VideoUploadsController) ListMine(c *gin.Context) {
 	videos := make([]videoupload.Summary, 0)
 	for rows.Next() {
 		var video videoupload.Summary
-		if err := rows.Scan(&video.ID, &video.Name, &video.SizeBytes, &video.Status, &video.CreatedAt); err != nil {
+		if err := rows.Scan(&video.ID, &video.Name, &video.SizeBytes, &video.Status, &video.CreatedAt, &video.ProcessedAt); err != nil {
 			replyVideoListError(c, err)
 			return
 		}
@@ -200,8 +200,8 @@ func (ctrl *VideoUploadsController) Upload(c *gin.Context) {
 			Type: "notification",
 			Data: gin.H{
 				"id":       fmt.Sprintf("video:%s:%s", id, status),
-				"title":    name,
-				"message":  "อัปโหลดวิดีโอใหม่แล้ว และกำลังรอประมวลผล",
+				"title":    "มีวิดีโอใหม่เข้ามา",
+				"message":  name,
 				"category": "video",
 				"severity": status,
 			},

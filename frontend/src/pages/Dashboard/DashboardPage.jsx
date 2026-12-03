@@ -4,6 +4,7 @@ import GreetingBanner from '@/components/layout/app-shell/GreetingBanner'
 import AppShell from '@/components/layout/app-shell/AppShell'
 import useSurvey from '@/hooks/useSurvey'
 import { apiGet } from '@/services/api'
+import { useAuth } from '@/contexts/AuthContext'
 import OverviewCaseList from './components/OverviewCaseList'
 import OverviewSummary from './components/OverviewSummary'
 import './dashboard-overview.css'
@@ -11,6 +12,7 @@ import './dashboard-overview.css'
 const recentCaseLimit = 5
 
 export default function DashboardPage() {
+  const { isAdmin } = useAuth()
   const { data, error } = useSurvey()
   const [videos, setVideos] = useState(null)
   const [query, setQuery] = useState('')
@@ -49,6 +51,7 @@ export default function DashboardPage() {
       total={data ? cases.length : null}
       error={error}
       isSearching={isSearching}
+      showAllLink={!isAdmin}
       onSelect={(id) => setSelection({ id })}
     />
   )
@@ -62,7 +65,7 @@ export default function DashboardPage() {
         </div>
       )}
       <GreetingBanner searching={isSearching} />
-      <OverviewSummary cases={data ? cases : null} videos={videos} />
+      <OverviewSummary cases={data ? cases : null} videos={videos} riskCasesLink={isAdmin ? null : '/risk-cases'} />
       <div className="dash-grid overview-grid" data-searching={isSearching}>
         {isSearching ? [caseList, map] : [map, caseList]}
       </div>

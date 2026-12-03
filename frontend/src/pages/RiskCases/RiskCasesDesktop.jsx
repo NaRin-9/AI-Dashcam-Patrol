@@ -26,17 +26,8 @@ export default function RiskCasesDesktop({ cases, data, filter, onSelect }) {
               const hasCoordinates = Number.isFinite(latitude) && Number.isFinite(longitude)
               const riskLabel = riskLabels[item.riskLevel] || 'จุดเสี่ยง'
               return (
-                <tr key={item.id}>
-                  <th scope="row">
-                    <button
-                      type="button"
-                      className="risk-table-case-link"
-                      aria-haspopup="dialog"
-                      onClick={() => onSelect(item)}
-                    >
-                      {item.id}
-                    </button>
-                  </th>
+                <tr key={item.id} className="risk-cases-row" role="button" tabIndex={0} aria-label={`ดูรายละเอียดเคส ${item.id}`} aria-haspopup="dialog" onClick={() => onSelect(item)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onSelect(item) } }}>
+                  <th scope="row">{item.id}</th>
                   <td>{item.poleId || 'ยังไม่มีข้อมูล'}</td>
                   <td>
                     <span className="risk-table-level" data-risk-level={item.riskLevel}>

@@ -18,7 +18,7 @@ function getEmptyCaseMessage(error, total, isSearching) {
   return 'ยังไม่มีจุดเสี่ยงที่ยืนยันแล้ว'
 }
 
-export default function OverviewCaseList({ cases, total, error, isSearching, onSelect }) {
+export default function OverviewCaseList({ cases, total, error, isSearching, showAllLink = true, onSelect }) {
   return (
     <section className="dash-panel dash-cases" aria-labelledby="overview-cases-title">
       <header>
@@ -49,7 +49,7 @@ export default function OverviewCaseList({ cases, total, error, isSearching, onS
       ) : (
         <p className="dash-empty overview-empty" role="status">{getEmptyCaseMessage(error, total, isSearching)}</p>
       )}
-      <Link className="dash-text-link dash-all" to="/risk-cases">ดูรายการทั้งหมด <Icon name="arrow" /></Link>
+      {showAllLink && <Link className="dash-text-link dash-all" to="/risk-cases">ดูรายการทั้งหมด <Icon name="arrow" /></Link>}
     </section>
   )
 }

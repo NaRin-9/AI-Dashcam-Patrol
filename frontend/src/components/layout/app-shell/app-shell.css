@@ -212,6 +212,9 @@
     border: 0;
     background: transparent;
   }
+  .dash-top--has-back-action[data-search="false"] { grid-template-columns: 44px minmax(0, 1fr) auto; }
+  .dash-top--has-back-action .dash-top-actions { grid-column: 3; }
+  .dash-map-back--visible { display: grid; }
   .dash-page-title {
     position: absolute;
     width: 1px;

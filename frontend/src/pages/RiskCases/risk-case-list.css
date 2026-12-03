@@ -56,21 +56,11 @@
 .risk-cases-table thead th:first-child { border-radius: 8px 0 0 8px; }
 .risk-cases-table thead th:last-child { border-radius: 0 8px 8px 0; }
 .risk-cases-table tbody tr:hover { background: var(--ui-hover, #faf7fa); }
+.risk-cases-row { cursor: pointer; }
+.risk-cases-row:focus-visible { outline: 2px solid var(--ui-accent, var(--purple)); outline-offset: -2px; }
 .risk-cases-table tbody tr:last-child th,
 .risk-cases-table tbody tr:last-child td { border-bottom: 0; }
 .risk-cases-table tbody th { font-weight: 700; }
-.risk-table-case-link {
-  padding: 4px 0;
-  border: 0;
-  color: var(--ui-accent, var(--purple));
-  background: transparent;
-  font: inherit;
-  font-weight: 700;
-  text-align: start;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.risk-table-case-link:hover { color: var(--ui-accent, var(--purple-dark)); }
 .risk-table-level,
 .risk-list-status { color: var(--ui-accent, var(--purple)); }
 .risk-table-level {

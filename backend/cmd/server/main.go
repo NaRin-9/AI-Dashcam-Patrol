@@ -26,6 +26,7 @@ const defaultDemoUsersPassword = "Dashcam1234!"
 func main() {
 	seedDemoUsers := flag.Bool("seed-demo-users", false, "seed local test accounts and exit")
 	seedDemoReviews := flag.Bool("seed-demo-reviews", false, "seed local review queue and exit")
+	seedDemoNotifications := flag.Bool("seed-demo-notifications", false, "seed role-specific demo video notifications and exit")
 	flag.Parse()
 
 	if err := loadEnv(); err != nil {
@@ -39,7 +40,7 @@ func main() {
 	}
 
 	demoPassword := os.Getenv("DEMO_USERS_PASSWORD")
-	if *seedDemoUsers || *seedDemoReviews {
+	if *seedDemoUsers || *seedDemoReviews || *seedDemoNotifications {
 		if host := cfg.DBHost; host != "localhost" && host != "127.0.0.1" && host != "::1" {
 			log.Fatal("demo seed requires a local database")
 		}
@@ -70,13 +71,20 @@ func main() {
 			log.Fatalf("failed to seed demo users: %v", err)
 		}
 		log.Println("demo_user, demo_admin and demo_superadmin are ready")
-		return
+	}
+	if *seedDemoNotifications {
+		if err := database.SeedDemoNotifications(db); err != nil {
+			log.Fatalf("failed to seed demo notifications: %v", err)
+		}
+		log.Println("role-specific demo notifications are ready")
 	}
 	if *seedDemoReviews {
 		if err := database.SeedDemoReviews(db); err != nil {
 			log.Fatalf("failed to seed demo reviews: %v", err)
 		}
 		log.Println("demo review queue is ready")
+	}
+	if *seedDemoUsers || *seedDemoNotifications || *seedDemoReviews {
 		return
 	}
 

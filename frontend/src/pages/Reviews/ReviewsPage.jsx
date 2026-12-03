@@ -45,6 +45,7 @@ export default function ReviewsPage() {
     try {
       await apiPost(`/reviews/${selected.id}/decision`, { decision, note })
       setItems((current) => current.filter((item) => item.id !== selected.id))
+      window.dispatchEvent(new Event('reviews-updated'))
       setSelected(null)
       setNote('')
     } catch (requestError) {
@@ -54,18 +55,37 @@ export default function ReviewsPage() {
     }
   }
 
+  function openFrame(item, event) {
+    setFrameUrl(null)
+    setSelected(item)
+    setNote('')
+    setError('')
+    if (window.matchMedia('(max-width: 760px)').matches) {
+      event.currentTarget.closest('.patrol-dashboard')?.querySelector('.dash-scroll')?.scrollTo(0, 0)
+    }
+  }
+
+  function closeDetail(event) {
+    setSelected(null)
+    setNote('')
+    setError('')
+    if (window.matchMedia('(max-width: 760px)').matches) {
+      event.currentTarget.closest('.patrol-dashboard')?.querySelector('.dash-scroll')?.scrollTo(0, 0)
+    }
+  }
+
   return (
-    <AppShell activePage="reviews" title="รายการรอตรวจสอบ">
-      <section className="dash-panel reviews-panel">
+    <AppShell activePage="reviews" title="รายการรอตรวจสอบ" onBack={selected ? closeDetail : undefined} backLabel="กลับไปรายการเฟรม">
+      <section className={`dash-panel reviews-panel${selected ? ' reviews-panel--detail' : ''}`}>
         <header><h2>เฟรมที่รอตรวจสอบ</h2><span>{items?.length ?? '—'} รายการ</span></header>
         {error && <p role="alert" className="reviews-error">{error}</p>}
         {!items && !error && <p role="status">กำลังโหลดรายการ…</p>}
         {items?.length === 0 && <p>ไม่มีเฟรมที่รอตรวจสอบ</p>}
-        <div className="reviews-layout">
+        <div className={`reviews-layout${selected ? ' reviews-layout--selected' : ''}`}>
           <ul className="reviews-list">
             {items?.map((item) => (
               <li key={item.id}>
-                <button type="button" className={selected?.id === item.id ? 'selected' : ''} onClick={() => { setFrameUrl(null); setSelected(item); setNote(''); setError('') }}>
+                <button type="button" className={selected?.id === item.id ? 'selected' : ''} onClick={(event) => openFrame(item, event)}>
                   <strong>เฟรม #{item.id}</strong>
                   <span>{item.videoName} · {Math.floor(item.frameOffsetMs / 1000)} วินาที</span>
                   <small>ความเสี่ยง {item.riskLevel} · {item.confidence == null ? 'ไม่ระบุความมั่นใจ' : `${Math.round(item.confidence * 100)}%`}</small>
@@ -74,7 +94,10 @@ export default function ReviewsPage() {
             ))}
           </ul>
           {selected && <div className="reviews-detail">
-            <h3>ตรวจสอบเฟรม #{selected.id}</h3>
+            <div className="reviews-detail-header">
+              <h3>ตรวจสอบเฟรม #{selected.id}</h3>
+              <button type="button" className="reviews-detail-close" aria-label="ปิดรายละเอียดเฟรม" onClick={closeDetail}>×</button>
+            </div>
             {frameUrl ? <img src={frameUrl} alt={`เฟรมจาก ${selected.videoName}`} /> : <div className="reviews-frame-placeholder" role="img" aria-label="ยังไม่มีภาพเฟรม">{selected.hasFrame ? 'กำลังโหลดภาพ…' : 'ยังไม่มีภาพเฟรม'}</div>}
             <p>วิดีโอ {selected.videoName} · เวลา {Math.floor(selected.frameOffsetMs / 1000)} วินาที</p>
             <p>{selected.latitude == null ? 'ยังไม่มีพิกัด' : `พิกัด ${selected.latitude}, ${selected.longitude}`}</p>

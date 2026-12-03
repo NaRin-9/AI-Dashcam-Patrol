@@ -83,15 +83,19 @@ func Setup(deps Dependencies) *gin.Engine {
 				authenticated.DELETE("/videos/:id", deps.VideoUploadsController.DeleteMine)
 			}
 
+			// เฉพาะ Admin ที่ตรวจและอนุมัติเฟรม
+			if deps.ReviewsController != nil {
+				reviews := authenticated.Group("")
+				reviews.Use(middleware.RequireRole("admin"))
+				reviews.GET("/reviews", deps.ReviewsController.ListPending)
+				reviews.GET("/reviews/:id/frame", deps.ReviewsController.Frame)
+				reviews.POST("/reviews/:id/decision", deps.ReviewsController.Decide)
+			}
+
 			// Admin & Superadmin endpoints (จัดการผู้ใช้: เพิ่ม ลบ แก้ไข ทั้ง user, admin, superadmin)
 			admin := authenticated.Group("")
 			admin.Use(middleware.RequireRole("admin", "superadmin"))
 			{
-				if deps.ReviewsController != nil {
-					admin.GET("/reviews", deps.ReviewsController.ListPending)
-					admin.GET("/reviews/:id/frame", deps.ReviewsController.Frame)
-					admin.POST("/reviews/:id/decision", deps.ReviewsController.Decide)
-				}
 				admin.GET("/users", deps.UserController.ListUsers)
 				admin.POST("/users", deps.UserController.AdminCreateUser)
 				admin.GET("/users/:id", deps.UserController.GetUser)

@@ -7,8 +7,7 @@ import (
 	"time"
 )
 
-// SeedDemoReviews adds a new demo video and fresh detections on each run
-// so previously reviewed detections are preserved.
+// SeedDemoReviews replaces pending demo detections while preserving reviewed ones.
 func SeedDemoReviews(db *sql.DB) error {
 	return seedDemoReviewsRun(context.Background(), db)
 }
@@ -19,6 +18,22 @@ func seedDemoReviewsRun(ctx context.Context, db *sql.DB) error {
 		return err
 	}
 	defer tx.Rollback()
+
+	if _, err := tx.ExecContext(ctx, `
+		DELETE FROM detections d
+		USING video_uploads v
+		WHERE d.video_id = v.id AND v.storage_key LIKE 'demo-review-%'
+		AND NOT EXISTS (SELECT 1 FROM detection_reviews r WHERE r.detection_id = d.id)
+	`); err != nil {
+		return fmt.Errorf("remove old pending demo frames: %w", err)
+	}
+	if _, err := tx.ExecContext(ctx, `
+		DELETE FROM video_uploads v
+		WHERE v.storage_key LIKE 'demo-review-%'
+		AND NOT EXISTS (SELECT 1 FROM detections d WHERE d.video_id = v.id)
+	`); err != nil {
+		return fmt.Errorf("remove empty demo videos: %w", err)
+	}
 
 	now := time.Now().UTC()
 	stamp := now.Format("20060102-150405.000")

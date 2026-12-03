@@ -191,6 +191,7 @@
   font-weight: 800;
   line-height: 1;
 }
+.sidebar-review-badge { display: none; }
 
 /* Collapsible Group */
 .sidebar-group {
@@ -429,6 +430,7 @@
 
 /* Mobile bottom navigation */
 @media (max-width: 760px) {
+  .sidebar-review-badge { display: grid; }
   .app-sidebar {
     position: relative;
     z-index: 4;

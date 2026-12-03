@@ -6,6 +6,7 @@ import useMediaQuery from '@/hooks/useMediaQuery'
 import { Link } from '@/routes/router'
 import UserIcon from '@/components/ui/UserIcon'
 import { useNotificationAlerts } from '@/contexts/NotificationContext'
+import { apiGet } from '@/services/api'
 import './sidebar.css'
 
 const roleLabels = {
@@ -33,7 +34,7 @@ const superadminGroupItems = [
 let desktopRailExpanded = true
 let navGroupExpanded = true
 
-function getNavigationConfig(isSuperadmin, isAdminOrAbove) {
+function getNavigationConfig(isSuperadmin, isAdmin) {
   if (isSuperadmin) {
     return {
       homePath: '/superadmin',
@@ -46,7 +47,7 @@ function getNavigationConfig(isSuperadmin, isAdminOrAbove) {
         label: 'การจัดการระบบ',
         items: superadminGroupItems,
       },
-      trailing: [reviewsItem, notificationsItem],
+      trailing: [notificationsItem],
     }
   }
 
@@ -59,7 +60,7 @@ function getNavigationConfig(isSuperadmin, isAdminOrAbove) {
       id: 'patrol-survey',
       icon: 'patrol',
       label: 'สำรวจจุดเสี่ยง',
-      items: isAdminOrAbove ? [patrolGroupItems[0], reviewsItem] : patrolGroupItems,
+      items: isAdmin ? [patrolGroupItems[0], reviewsItem] : patrolGroupItems,
     },
     trailing: [
       myVideosItem,
@@ -70,13 +71,14 @@ function getNavigationConfig(isSuperadmin, isAdminOrAbove) {
 }
 
 export default function Sidebar({ activePage, className = '' }) {
-  const { user, isSuperadmin, isAdminOrAbove, logout } = useAuth()
+  const { user, isSuperadmin, isAdmin, logout } = useAuth()
   const { unreadCount } = useNotificationAlerts()
   const hasSideRail = useMediaQuery('(width > 760px)')
   const [expanded, setExpanded] = useState(() => desktopRailExpanded)
   const [groupOpen, setGroupOpen] = useState(() => navGroupExpanded)
   const [accountOpen, setAccountOpen] = useState(false)
   const [moreOpen, setMoreOpen] = useState(false)
+  const [pendingReviews, setPendingReviews] = useState(0)
   const rootRef = useRef(null)
   const accountRef = useRef(null)
   const railMotion = useRef(null)
@@ -105,6 +107,24 @@ export default function Sidebar({ activePage, className = '' }) {
     if (expanded) railMotion.current?.reverse()
     else railMotion.current?.play()
   }, [expanded])
+
+  useEffect(() => {
+    if (!isAdmin || hasSideRail) return undefined
+    let active = true
+    function refreshReviews() {
+      apiGet('/reviews')
+        .then(({ items }) => { if (active) setPendingReviews(items?.length ?? 0) })
+        .catch(() => {})
+    }
+    refreshReviews()
+    const timer = window.setInterval(refreshReviews, 30000)
+    window.addEventListener('reviews-updated', refreshReviews)
+    return () => {
+      active = false
+      window.clearInterval(timer)
+      window.removeEventListener('reviews-updated', refreshReviews)
+    }
+  }, [isAdmin, hasSideRail])
 
   useEffect(() => {
     if (!accountOpen) return undefined
@@ -136,7 +156,7 @@ export default function Sidebar({ activePage, className = '' }) {
 
   const isCollapsed = hasSideRail && !expanded
   const railLabel = expanded ? 'ย่อเมนูด้านซ้าย' : 'ขยายเมนูด้านซ้าย'
-  const navConfig = getNavigationConfig(isSuperadmin, isAdminOrAbove)
+  const navConfig = getNavigationConfig(isSuperadmin, isAdmin)
   const flatMobileItems = [
     ...navConfig.primary,
     ...navConfig.group.items,
@@ -144,7 +164,9 @@ export default function Sidebar({ activePage, className = '' }) {
   ]
   const mobilePrimaryItems = isSuperadmin
     ? [navConfig.primary[0], ...superadminGroupItems, notificationsItem]
-    : [navConfig.primary[0], isAdminOrAbove ? reviewsItem : patrolGroupItems[1], patrolGroupItems[0], notificationsItem]
+    : isAdmin
+      ? [navConfig.primary[0], patrolGroupItems[0], reviewsItem, notificationsItem]
+      : [navConfig.primary[0], patrolGroupItems[1], patrolGroupItems[0], notificationsItem]
   const mobileMoreItems = flatMobileItems.filter((item) => !mobilePrimaryItems.some((primary) => primary.page === item.page))
 
   const displayName = [user?.firstName?.trim(), user?.lastName?.trim()].filter(Boolean).join(' ') || user?.username || 'ผู้ใช้งาน'
@@ -168,6 +190,11 @@ export default function Sidebar({ activePage, className = '' }) {
           {page === 'notifications' && unreadCount > 0 && (
             <span className="sidebar-notification-badge" aria-label={`${unreadCount} การแจ้งเตือนใหม่`}>
               {unreadCount > 99 ? '99+' : unreadCount}
+            </span>
+          )}
+          {page === 'reviews' && pendingReviews > 0 && (
+            <span className="sidebar-notification-badge sidebar-review-badge" aria-label={`${pendingReviews} เฟรมรอตรวจสอบ`}>
+              {pendingReviews > 99 ? '99+' : pendingReviews}
             </span>
           )}
         </span>
@@ -218,7 +245,7 @@ export default function Sidebar({ activePage, className = '' }) {
             <>
               {mobilePrimaryItems.map(renderNavLink)}
               <button type="button" className="sidebar-more-trigger" aria-expanded={moreOpen} onClick={() => setMoreOpen((open) => !open)}>
-                <span className="sidebar-link-icon"><UserIcon name="settings" size={21} /></span>
+                <span className="sidebar-link-icon"><UserIcon name="more" size={21} /></span>
                 <span className="sidebar-link-label">เพิ่มเติม</span>
               </button>
             </>
@@ -276,9 +303,11 @@ export default function Sidebar({ activePage, className = '' }) {
             <Link to="/profile" className="sidebar-mobile-more-link" onClick={() => setMoreOpen(false)}>
               <UserIcon name="users" size={19} /><span>โปรไฟล์</span>
             </Link>
-            <Link to="/settings" className="sidebar-mobile-more-link" onClick={() => setMoreOpen(false)}>
-              <UserIcon name="settings" size={19} /><span>ตั้งค่า</span>
-            </Link>
+            {!flatMobileItems.some((item) => item.path === '/settings') && (
+              <Link to="/settings" className="sidebar-mobile-more-link" onClick={() => setMoreOpen(false)}>
+                <UserIcon name="settings" size={19} /><span>ตั้งค่า</span>
+              </Link>
+            )}
             <button type="button" className="sidebar-mobile-more-link" onClick={logout}>
               <UserIcon name="logout" size={19} /><span>ออกจากระบบ</span>
             </button>

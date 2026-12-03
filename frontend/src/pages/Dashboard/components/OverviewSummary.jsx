@@ -5,7 +5,7 @@ const bkkDateKey = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Asia/Bangkok',
 })
 
-export default function OverviewSummary({ cases, videos = null }) {
+export default function OverviewSummary({ cases, videos = null, riskCasesLink = '/risk-cases' }) {
   const todayKey = bkkDateKey.format(new Date())
   const todayCount = cases
     ? cases.filter((item) => item.capturedAt && bkkDateKey.format(new Date(item.capturedAt)) === todayKey).length
@@ -34,7 +34,7 @@ export default function OverviewSummary({ cases, videos = null }) {
       count: cases?.length,
       unit: 'จุด',
       note: todayCount > 0 ? `วันนี้เพิ่ม ${todayCount.toLocaleString('th-TH')} จุด` : 'รายการจากการสำรวจทั้งหมด',
-      to: '/risk-cases',
+      to: riskCasesLink,
     },
     {
       key: 'touching',
@@ -45,7 +45,7 @@ export default function OverviewSummary({ cases, videos = null }) {
       count: touchingCount,
       unit: 'จุด',
       note: 'เร่งด่วน · ต้องตรวจสอบทันที',
-      to: '/risk-cases',
+      to: riskCasesLink,
     },
     {
       key: 'near',
@@ -56,7 +56,7 @@ export default function OverviewSummary({ cases, videos = null }) {
       count: nearCount,
       unit: 'จุด',
       note: 'เฝ้าระวัง · วางแผนตัดแต่ง',
-      to: '/risk-cases',
+      to: riskCasesLink,
     },
     {
       key: 'videos',
