@@ -1,7 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { useAuth } from './AuthContext'
 import { apiGet, apiPut, apiStream } from '@/services/api'
-import { getVideoNotificationEvents } from '@/utils/video-notifications'
 import Toast from '@/components/ui/Toast'
 
 const NotificationContext = createContext(null)
@@ -106,12 +105,12 @@ export function NotificationProvider({ children }) {
     if (!isAuthenticated) return
     let videosResult
     try {
-      videosResult = await apiGet('/videos')
+      videosResult = await apiGet('/notifications')
     } catch {
       return
     }
 
-    const items = getVideoNotificationEvents(videosResult.videos)
+    const items = videosResult.items ?? []
     const ids = new Set(items.map((item) => item.id))
     const readIds = readIdsFor(userId)
     setUnreadCount([...ids].filter((id) => !readIds.has(id)).length)
@@ -119,7 +118,7 @@ export function NotificationProvider({ children }) {
     if (knownIds.current) {
       const newItem = items
         .filter((item) => !knownIds.current.has(item.id) && showNotification(item.id))
-        .sort((a, b) => b.timeMs - a.timeMs)[0]
+        .sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp))[0]
       if (newItem) setToast({ title: 'มีแจ้งเตือนใหม่', message: `${newItem.title} · ${newItem.message}` })
     }
     knownIds.current = ids
@@ -134,16 +133,10 @@ export function NotificationProvider({ children }) {
       return
     }
     const id = event.id || notification.id
-    if (typeof id !== 'string' || !id.startsWith('video:') || knownIds.current?.has(id)) return
-    knownIds.current ??= new Set()
-    knownIds.current.add(id)
-    if (!readIdsFor(userId).has(id)) setUnreadCount((current) => current + 1)
-    if (!showNotification(id)) return
-    setToast({
-      title: 'มีแจ้งเตือนใหม่',
-      message: [notification.title, notification.message].filter(Boolean).join(' · '),
-    })
-  }, [showNotification, userId])
+    if (typeof id !== 'string' || knownIds.current?.has(id)) return
+    refresh()
+    window.dispatchEvent(new Event('notification-updated'))
+  }, [refresh])
 
   useEffect(() => {
     knownIds.current = null

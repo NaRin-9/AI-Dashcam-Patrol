@@ -1,7 +1,9 @@
 package controllers
 
 import (
+	"database/sql"
 	"errors"
+	"fmt"
 	"net/http"
 	"os"
 	"path"
@@ -17,11 +19,13 @@ import (
 
 type ReviewsController struct {
 	reviewService *services.ReviewService
+	db            *sql.DB
 	frameDir      string
+	hub           *services.NotificationHub
 }
 
-func NewReviewsController(reviewService *services.ReviewService, frameDir string) *ReviewsController {
-	return &ReviewsController{reviewService: reviewService, frameDir: frameDir}
+func NewReviewsController(reviewService *services.ReviewService, db *sql.DB, frameDir string, hub *services.NotificationHub) *ReviewsController {
+	return &ReviewsController{reviewService: reviewService, db: db, frameDir: frameDir, hub: hub}
 }
 
 func (ctrl *ReviewsController) ListPending(c *gin.Context) {
@@ -101,6 +105,19 @@ func (ctrl *ReviewsController) Decide(c *gin.Context) {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "บันทึกผลตรวจไม่สำเร็จ"})
 		}
 		return
+	}
+	if request.Decision == "confirmed" && ctrl.hub != nil {
+		rows, queryErr := ctrl.db.QueryContext(c.Request.Context(), `SELECT u.id FROM users u JOIN roles r ON r.id = u.role_id WHERE r.name = 'user' AND u.is_active`)
+		if queryErr == nil {
+			event := services.NotificationEvent{ID: fmt.Sprintf("risk:%d:confirmed", id), Type: "notification", Data: gin.H{"id": fmt.Sprintf("risk:%d:confirmed", id)}}
+			for rows.Next() {
+				var userID string
+				if rows.Scan(&userID) == nil {
+					ctrl.hub.Publish(userID, event)
+				}
+			}
+			rows.Close()
+		}
 	}
 	c.JSON(http.StatusOK, gin.H{"id": id, "decision": request.Decision})
 }

@@ -4,7 +4,7 @@ export const riskLabels = {
 }
 
 export const riskStatusLabels = {
-  open: 'รอตรวจสอบ',
+  open: 'รอดำเนินการ',
   in_progress: 'กำลังดำเนินการ',
   resolved: 'ดำเนินการแล้ว',
 }

@@ -60,7 +60,7 @@ export const routes = [
   {
     path: '/notifications',
     element: (
-      <ProtectedRoute>
+      <ProtectedRoute roles={['user', 'admin']}>
         <NotificationsPage />
       </ProtectedRoute>
     ),
@@ -77,7 +77,7 @@ export const routes = [
     ['password', '/settings/security/password'],
   ].map(([section, path]) => ({
     path,
-    element: <ProtectedRoute><SettingPage key={section} section={section} /></ProtectedRoute>,
+    element: <ProtectedRoute roles={section === 'notifications' ? ['user', 'admin'] : undefined}><SettingPage key={section} section={section} /></ProtectedRoute>,
   })),
   {
     path: '/superadmin',

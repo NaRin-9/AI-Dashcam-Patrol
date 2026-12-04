@@ -1,6 +1,7 @@
 import { Bell, ChevronLeft, Monitor, Moon, Shield, Sun } from 'lucide-react'
 import AppShell from '@/components/layout/app-shell/AppShell'
 import { useAppearance } from '@/contexts/AppearanceContext'
+import { useAuth } from '@/contexts/AuthContext'
 import { Link } from '@/routes/router'
 import AccountSecurity, { ChangePassword } from './AccountSecurity'
 import NotificationSettings from './NotificationSettings'
@@ -78,9 +79,10 @@ const categories = [
 ]
 
 function SettingsMenu() {
+  const { isSuperadmin } = useAuth()
   return (
     <nav className="dash-panel settings-menu" aria-label="หมวดการตั้งค่า">
-      {categories.map((category) => <SettingsLink key={category.to} {...category} title={category.title} description={category.description} />)}
+      {categories.filter((category) => !isSuperadmin || category.to !== '/settings/notifications').map((category) => <SettingsLink key={category.to} {...category} title={category.title} description={category.description} />)}
     </nav>
   )
 }

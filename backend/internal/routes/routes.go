@@ -69,6 +69,7 @@ func Setup(deps Dependencies) *gin.Engine {
 				authenticated.GET("/risk-cases", deps.LiveMapController.GetRiskCases)
 			}
 			if deps.NotificationsController != nil {
+				authenticated.GET("/notifications", deps.NotificationsController.List)
 				authenticated.GET("/notifications/stream", deps.NotificationsController.Stream)
 			}
 			if deps.DepartmentController != nil {
@@ -76,7 +77,7 @@ func Setup(deps Dependencies) *gin.Engine {
 				authenticated.GET("/departments/:id", deps.DepartmentController.Get)
 			}
 			if deps.VideoUploadsController != nil {
-				authenticated.GET("/videos", deps.VideoUploadsController.ListMine)
+				authenticated.GET("/videos", deps.VideoUploadsController.ListVisible)
 				authenticated.POST("/videos", deps.VideoUploadsController.Upload)
 				authenticated.PUT("/videos/:id", deps.VideoUploadsController.RenameMine)
 				authenticated.GET("/videos/:id/playback", deps.VideoUploadsController.CreatePlayback)
