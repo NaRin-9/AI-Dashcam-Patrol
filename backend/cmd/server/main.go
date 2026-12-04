@@ -98,6 +98,7 @@ func main() {
 	authService := services.NewAuthService(db, cfg)
 	userService := services.NewUserService(db)
 	deptService := services.NewDepartmentService(db)
+	reviewService := services.NewReviewService(db)
 
 	// สร้าง Controller instances
 	authController := controllers.NewAuthController(authService, userService)
@@ -106,7 +107,7 @@ func main() {
 	riskReportsController := controllers.NewRiskReportsController()
 	notificationHub := services.NewNotificationHub()
 	videoUploadsController := controllers.NewVideoUploadsController(db, videoUploadDir(), cfg.JWTSecret, notificationHub)
-	reviewsController := controllers.NewReviewsController(db, videoUploadDir(), notificationHub)
+	reviewsController := controllers.NewReviewsController(reviewService, db, videoUploadDir(), notificationHub)
 	liveMapController := controllers.NewLiveMapController(db)
 	notificationsController := controllers.NewNotificationsController(db, notificationHub)
 
