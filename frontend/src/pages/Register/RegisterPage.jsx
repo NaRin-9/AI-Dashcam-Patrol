@@ -1,3 +1,4 @@
+import UiButton from '@/components/ui/Button'
 import { useState } from 'react'
 import AuthShell from '@/components/ui/AuthShell'
 import TextField, { PasswordField } from '@/components/ui/TextField'
@@ -104,9 +105,9 @@ export default function RegisterPage() {
           onChange={onChange}
           error={errors.confirmPassword}
         />
-        <button type="submit" className="btn btn-gold auth-btn" disabled={loading}>
+        <UiButton unstyled type="submit" className="btn btn-gold auth-btn" disabled={loading}>
           {loading ? 'กำลังลงทะเบียน...' : 'Register'}
-        </button>
+        </UiButton>
         <div style={{ marginTop: '12px' }}>
           <Link className="auth-link" to="/login">
             Already have an account? Log In

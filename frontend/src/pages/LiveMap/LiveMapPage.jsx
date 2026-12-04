@@ -1,3 +1,4 @@
+import UiButton from '@/components/ui/Button'
 import { useMemo, useState } from 'react'
 import AppShell from '@/components/layout/app-shell/AppShell'
 import { useAuth } from '@/contexts/AuthContext'
@@ -25,7 +26,7 @@ export default function LiveMapPage() {
         {term && visibleData && <p role="status" className="live-map-status">
           {visibleData.cases.length ? `พบ ${visibleData.cases.length} จุด` : 'ไม่พบจุดเสี่ยงที่ตรงกับรหัสนี้'}
         </p>}
-        {error && <p className="live-map-status" role="alert">โหลดข้อมูลแผนที่ไม่สำเร็จ <button onClick={() => window.location.reload()}>ลองอีกครั้ง</button></p>}
+        {error && <p className="live-map-status" role="alert">โหลดข้อมูลแผนที่ไม่สำเร็จ <UiButton unstyled onClick={() => window.location.reload()}>ลองอีกครั้ง</UiButton></p>}
       </section>
     </AppShell>
   )

@@ -1,3 +1,4 @@
+import UiButton from '@/components/ui/Button'
 import { useRef, useState } from 'react'
 import { Trash } from 'lucide-react'
 import { uploadVideo } from '@/services/api'
@@ -113,9 +114,9 @@ export default function VideoUpload({ onUploaded }) {
 
   return (
     <>
-      <button type="button" className="video-upload-trigger" onClick={() => dialog.current.showModal()}>
+      <UiButton unstyled type="button" className="video-upload-trigger" onClick={() => dialog.current.showModal()}>
         <span aria-hidden="true">+</span> อัปโหลดวิดีโอ
-      </button>
+      </UiButton>
       <dialog
         ref={dialog}
         className="video-upload"
@@ -134,7 +135,7 @@ export default function VideoUpload({ onUploaded }) {
         <form onSubmit={submit}>
           <div className="video-upload-heading">
             <h2 id="video-upload-title">อัปโหลดวิดีโอ</h2>
-            <button type="button" className="video-upload-close" aria-label="ปิด" disabled={uploading} onClick={closeDialog}>×</button>
+            <UiButton unstyled type="button" className="video-upload-close" aria-label="ปิด" disabled={uploading} onClick={closeDialog}>×</UiButton>
           </div>
           <label
             className={dragging ? 'video-upload-drop is-dragging' : 'video-upload-drop'}
@@ -177,7 +178,7 @@ export default function VideoUpload({ onUploaded }) {
                 {status === 'saved' ? (
                   <small className="video-upload-success" role="status">อัปโหลดแล้ว · รอประมวลผล</small>
                 ) : (
-                  <button
+                  <UiButton unstyled
                     type="button"
                     className={status === 'uploading'
                       ? 'video-upload-retry video-upload-file-action'
@@ -194,7 +195,7 @@ export default function VideoUpload({ onUploaded }) {
                     }}
                   >
                     {status === 'uploading' ? 'ยกเลิกอัปโหลด' : <Trash size={18} aria-hidden="true" />}
-                  </button>
+                  </UiButton>
                 )}
                 {status !== 'ready' && (
                   <div className="video-upload-progress">
@@ -211,16 +212,16 @@ export default function VideoUpload({ onUploaded }) {
           </ul>}
           <div className="video-upload-footer">
             {ready.length > 0 && (
-              <button type="submit" className="video-upload-submit" disabled={uploading}>
+              <UiButton unstyled type="submit" className="video-upload-submit" disabled={uploading}>
                 เริ่มอัปโหลด ({ready.length})
-              </button>
+              </UiButton>
             )}
             {!uploading && failed.length > 0 && (
-              <button type="button" className="video-upload-retry" onClick={retryFailed}>ลองอัปโหลดอีกครั้ง</button>
+              <UiButton unstyled type="button" className="video-upload-retry" onClick={retryFailed}>ลองอัปโหลดอีกครั้ง</UiButton>
             )}
-            <button type="button" className="video-upload-retry" disabled={uploading} onClick={closeDialog}>
+            <UiButton unstyled type="button" className="video-upload-retry" disabled={uploading} onClick={closeDialog}>
               เสร็จสิ้น
-            </button>
+            </UiButton>
           </div>
         </form>
         <dialog
@@ -232,8 +233,8 @@ export default function VideoUpload({ onUploaded }) {
           <h3 id="video-upload-confirm-title">เอาวิดีโอออกจากรายการ?</h3>
           <p>ต้องการเอา “{fileToRemove?.name}” ออกจากรายการอัปโหลดใช่ไหม?</p>
           <div className="video-upload-footer">
-            <button type="button" className="video-upload-retry" onClick={() => removeDialog.current.close()}>ยกเลิก</button>
-            <button type="button" className="video-upload-confirm-remove" onClick={confirmRemove}>ตกลง</button>
+            <UiButton unstyled type="button" className="video-upload-retry" onClick={() => removeDialog.current.close()}>ยกเลิก</UiButton>
+            <UiButton unstyled type="button" className="video-upload-confirm-remove" onClick={confirmRemove}>ตกลง</UiButton>
           </div>
         </dialog>
       </dialog>

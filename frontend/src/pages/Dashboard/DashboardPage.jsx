@@ -1,3 +1,4 @@
+import UiButton from '@/components/ui/Button'
 import { useEffect, useRef, useState } from 'react'
 import RiskMapPanel from './components/RiskMapPanel'
 import GreetingBanner from '@/components/layout/app-shell/GreetingBanner'
@@ -61,7 +62,7 @@ export default function DashboardPage() {
       {error && (
         <div className="overview-error" role="alert">
           <span>โหลดข้อมูลจุดเสี่ยงไม่สำเร็จ</span>
-          <button type="button" onClick={() => window.location.reload()}>ลองอีกครั้ง</button>
+          <UiButton unstyled type="button" onClick={() => window.location.reload()}>ลองอีกครั้ง</UiButton>
         </div>
       )}
       <GreetingBanner searching={isSearching} />

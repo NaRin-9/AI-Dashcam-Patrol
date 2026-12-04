@@ -57,7 +57,7 @@
   font-size: var(--text-base, 0.9375rem);
 }
 
-.ui-btn--icon-only.ui-btn--sm {
+/* .ui-btn--icon-only.ui-btn--sm {
   width: 32px;
   padding: 0;
 }
@@ -70,7 +70,11 @@
 .ui-btn--icon-only.ui-btn--lg {
   width: 44px;
   padding: 0;
-}
+} */
+
+.ui-btn--icon-only.ui-btn--sm { width: 32px; height: 32px; padding: 0; }
+.ui-btn--icon-only.ui-btn--md { width: 40px; height: 40px; padding: 0; }
+.ui-btn--icon-only.ui-btn--lg { width: 44px; height: 44px; padding: 0; }
 
 .ui-btn--full {
   width: 100%;

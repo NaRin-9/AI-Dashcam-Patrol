@@ -1,3 +1,4 @@
+import UiButton from '@/components/ui/Button'
 import { useEffect } from 'react'
 import { X } from 'lucide-react'
 import './toast.css'
@@ -14,9 +15,9 @@ export default function Toast({ title = 'แจ้งเตือนใหม่
         <strong>{title}</strong>
         <span>{message}</span>
       </div>
-      <button type="button" className="shared-toast-close" aria-label="ปิดการแจ้งเตือน" onClick={onClose}>
+      <UiButton unstyled type="button" className="shared-toast-close" aria-label="ปิดการแจ้งเตือน" onClick={onClose}>
         <X size={17} aria-hidden="true" />
-      </button>
+      </UiButton>
     </div>
   )
 }

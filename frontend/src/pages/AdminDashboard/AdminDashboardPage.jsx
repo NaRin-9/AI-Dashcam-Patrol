@@ -1,3 +1,4 @@
+import UiButton from '@/components/ui/Button'
 import { useState, useEffect, useCallback } from 'react'
 import AppShell from '@/components/layout/app-shell/AppShell'
 import UserFormModal from '@/components/admin/UserFormModal'
@@ -231,7 +232,7 @@ export default function AdminDashboardPage() {
                 จัดการผู้ใช้งานในระบบ (เพิ่ม ลบ แก้ไข ทั้ง User, Admin, Super Admin พร้อมระบุชื่อ-นามสกุล และแผนก)
               </p>
             </div>
-            <button
+            <UiButton unstyled
               onClick={() => {
                 setSelectedUser(null)
                 setFormData({
@@ -251,7 +252,7 @@ export default function AdminDashboardPage() {
               style={addBtn}
             >
               + เพิ่มผู้ใช้งานใหม่
-            </button>
+            </UiButton>
           </div>
 
           <div style={card}>
@@ -259,9 +260,9 @@ export default function AdminDashboardPage() {
               <h2 style={{ fontSize: '1.25rem', fontWeight: 600, margin: 0 }}>
                 ผู้ใช้ทั้งหมด ({users.length})
               </h2>
-              <button onClick={fetchUsers} style={refreshBtn} disabled={loading}>
+              <UiButton unstyled onClick={fetchUsers} style={refreshBtn} disabled={loading}>
                 {loading ? '⏳' : '🔄'} Refresh
-              </button>
+              </UiButton>
             </div>
 
             {error && (
@@ -327,7 +328,7 @@ export default function AdminDashboardPage() {
                                 <option value={2}>admin</option>
                                 <option value={3}>superadmin</option>
                               </select>
-                              <button
+                              <UiButton unstyled
                                 onClick={() => handleToggleActive(u.id, u.isActive)}
                                 disabled={updating === u.id}
                                 style={{
@@ -336,19 +337,19 @@ export default function AdminDashboardPage() {
                                 }}
                               >
                                 {u.isActive ? 'Deactivate' : 'Activate'}
-                              </button>
-                              <button
+                              </UiButton>
+                              <UiButton unstyled
                                 onClick={() => openEditModal(u)}
                                 style={{ ...smallBtn, background: '#4b5563' }}
                               >
                                 ✏️ แก้ไข
-                              </button>
-                              <button
+                              </UiButton>
+                              <UiButton unstyled
                                 onClick={() => openDeleteModal(u)}
                                 style={{ ...smallBtn, background: '#dc2626' }}
                               >
                                 🗑️ ลบ
-                              </button>
+                              </UiButton>
                             </div>
                           </td>
                         </tr>

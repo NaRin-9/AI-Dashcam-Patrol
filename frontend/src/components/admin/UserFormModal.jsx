@@ -1,3 +1,4 @@
+import UiButton from '@/components/ui/Button'
 import { Modal } from 'antd'
 import UserIcon from '@/components/ui/UserIcon'
 import './AdminFormModal.css'
@@ -151,17 +152,17 @@ export default function UserFormModal({
         </div>
 
         <div className="admin-form-footer">
-          <button
+          <UiButton unstyled
             type="button"
             className="admin-btn-secondary"
             disabled={loading}
             onClick={onCancel}
           >
             ยกเลิก
-          </button>
-          <button type="submit" className="admin-btn-primary" disabled={loading}>
+          </UiButton>
+          <UiButton unstyled type="submit" className="admin-btn-primary" disabled={loading}>
             {loading ? 'กำลังบันทึก...' : submitLabel}
-          </button>
+          </UiButton>
         </div>
       </form>
     </Modal>

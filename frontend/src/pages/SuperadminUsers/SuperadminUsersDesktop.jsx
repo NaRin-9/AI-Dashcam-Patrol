@@ -1,3 +1,4 @@
+import UiButton from '@/components/ui/Button'
 import { Dropdown } from 'antd'
 import { EllipsisVertical } from 'lucide-react'
 import UserIcon from '@/components/ui/UserIcon'
@@ -130,7 +131,7 @@ export default function SuperadminUsersDesktop({
                       },
                     }}
                   >
-                    <button
+                    <UiButton unstyled
                       type="button"
                       className="sa-action-menu-btn"
                       aria-label={`จัดการผู้ใช้ ${u.username}`}
@@ -138,7 +139,7 @@ export default function SuperadminUsersDesktop({
                       title="จัดการ"
                     >
                       <EllipsisVertical size={18} aria-hidden="true" />
-                    </button>
+                    </UiButton>
                   </Dropdown>
                 </td>
               </tr>

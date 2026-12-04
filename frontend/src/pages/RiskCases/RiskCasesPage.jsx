@@ -1,3 +1,4 @@
+import UiButton from '@/components/ui/Button'
 import { useEffect, useMemo, useState } from 'react'
 import RiskDetails from '@/components/risk-cases/RiskDetails'
 import AppShell from '@/components/layout/app-shell/AppShell'
@@ -118,7 +119,7 @@ export default function RiskCasesPage() {
           ) : (
             <RiskCasesDesktop cases={cases} data={data} filter={filterButton} onSelect={setSelectedCase} />
           )}
-          {error && <p className="dash-empty" role="alert">โหลดรายการจุดเสี่ยงไม่สำเร็จ <button onClick={() => window.location.reload()}>ลองอีกครั้ง</button></p>}
+          {error && <p className="dash-empty" role="alert">โหลดรายการจุดเสี่ยงไม่สำเร็จ <UiButton unstyled onClick={() => window.location.reload()}>ลองอีกครั้ง</UiButton></p>}
           {!error && !data && <p className="dash-empty" role="status">กำลังโหลดจุดเสี่ยง…</p>}
           {linkedCaseMissing && <p className="dash-empty" role="status">ไม่พบจุดเสี่ยงจากการแจ้งเตือนนี้</p>}
           {data && !cases.length && <p className="dash-empty" role="status">{term || hasFilters ? 'ไม่พบจุดเสี่ยงที่ตรงกับการค้นหา' : 'ยังไม่มีจุดเสี่ยงที่ยืนยันแล้ว'}</p>}
