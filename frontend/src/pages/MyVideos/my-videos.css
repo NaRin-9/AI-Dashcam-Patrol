@@ -8,6 +8,12 @@
   padding: 13px 0;
   border-top: 1px solid var(--dash-line);
 }
+.my-videos-list > li.my-videos-linked {
+  margin-inline: -8px;
+  padding-inline: 8px;
+  border-radius: 8px;
+  background: var(--ui-accent-soft, #f5edf4);
+}
 .my-videos-icon {
   display: grid;
   place-items: center;
@@ -70,10 +76,10 @@
 @media (max-width: 760px) {
   [data-page="videos"] .dash-search svg {
     order: 1;
-    width: 34px;
-    height: 34px;
-    margin-inline-end: 3px;
-    padding: 7px;
+    width: 28px;
+    height: 28px;
+    margin-inline-end: 0;
+    padding: 5px;
     border-radius: 50%;
     background: var(--ui-accent-soft, #f3e3ef);
     color: var(--ui-accent, var(--purple-dark));

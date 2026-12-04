@@ -240,17 +240,19 @@
   }
   .dash-account-menu { color: var(--ui-text, #302933); }
   .dash-search {
-    gap: 8px;
-    padding: 5px 7px 5px 14px;
+    box-sizing: border-box;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 8px 0 12px;
     border-radius: 999px;
     background: var(--ui-surface, #fff);
   }
-  .dash-search input { flex: 1; min-height: 42px; font-size: 1rem; }
+  .dash-search input { flex: 1; min-height: 40px; font-size: 1rem; }
   .dash-search svg {
     order: 1;
-    width: 32px;
-    height: 32px;
-    padding: 7px;
+    width: 28px;
+    height: 28px;
+    padding: 5px;
     border-radius: 50%;
     background: var(--ui-accent-soft, #f3e3ef);
     color: var(--ui-accent, var(--purple));
@@ -300,6 +302,6 @@
     overflow: hidden;
   }
   :is([data-page="cases"], [data-page="videos"], [data-page="notifications"]) .dash-search {
-    min-block-size: 56px;
+    min-block-size: 44px;
   }
 }

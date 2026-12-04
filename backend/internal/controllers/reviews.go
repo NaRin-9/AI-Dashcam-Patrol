@@ -14,15 +14,17 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"ai-dashcam-patrol/backend/internal/middleware"
+	"ai-dashcam-patrol/backend/internal/services"
 )
 
 type ReviewsController struct {
 	db       *sql.DB
 	frameDir string
+	hub      *services.NotificationHub
 }
 
-func NewReviewsController(db *sql.DB, frameDir string) *ReviewsController {
-	return &ReviewsController{db: db, frameDir: frameDir}
+func NewReviewsController(db *sql.DB, frameDir string, hub *services.NotificationHub) *ReviewsController {
+	return &ReviewsController{db: db, frameDir: frameDir, hub: hub}
 }
 
 func (ctrl *ReviewsController) ListPending(c *gin.Context) {
@@ -167,6 +169,19 @@ func (ctrl *ReviewsController) Decide(c *gin.Context) {
 	if err != nil || tx.Commit() != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "บันทึกผลตรวจไม่สำเร็จ"})
 		return
+	}
+	if request.Decision == "confirmed" && ctrl.hub != nil {
+		rows, queryErr := ctrl.db.QueryContext(c.Request.Context(), `SELECT u.id FROM users u JOIN roles r ON r.id = u.role_id WHERE r.name = 'user' AND u.is_active`)
+		if queryErr == nil {
+			event := services.NotificationEvent{ID: fmt.Sprintf("risk:%d:confirmed", id), Type: "notification", Data: gin.H{"id": fmt.Sprintf("risk:%d:confirmed", id)}}
+			for rows.Next() {
+				var userID string
+				if rows.Scan(&userID) == nil {
+					ctrl.hub.Publish(userID, event)
+				}
+			}
+			rows.Close()
+		}
 	}
 	c.JSON(http.StatusOK, gin.H{"id": id, "decision": request.Decision})
 }

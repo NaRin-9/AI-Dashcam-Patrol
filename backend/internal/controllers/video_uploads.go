@@ -30,12 +30,18 @@ func NewVideoUploadsController(db *sql.DB, dir, jwtSecret string, hub *services.
 	return &VideoUploadsController{db: db, dir: dir, playbackKey: []byte("video-playback:" + jwtSecret), hub: hub}
 }
 
-func (ctrl *VideoUploadsController) ListMine(c *gin.Context) {
+func (ctrl *VideoUploadsController) ListVisible(c *gin.Context) {
 	user := middleware.GetCurrentUser(c)
-	rows, err := ctrl.db.QueryContext(c.Request.Context(),
-		`SELECT id, original_name, size_bytes, status, created_at, processed_at
-		 FROM video_uploads WHERE uploaded_by = $1 AND deleted_at IS NULL
-		 ORDER BY created_at DESC, id DESC`, user.ID)
+	query := `SELECT v.id, v.original_name, v.size_bytes, v.status, v.created_at, v.processed_at,
+		COALESCE(v.uploaded_by::text, ''), COALESCE(u.username, '')
+		FROM video_uploads v LEFT JOIN users u ON u.id = v.uploaded_by WHERE v.deleted_at IS NULL`
+	args := []any{}
+	if user.RoleName != "admin" {
+		query += ` AND v.uploaded_by = $1`
+		args = append(args, user.ID)
+	}
+	query += ` ORDER BY v.created_at DESC, v.id DESC`
+	rows, err := ctrl.db.QueryContext(c.Request.Context(), query, args...)
 	if err != nil {
 		replyVideoListError(c, err)
 		return
@@ -45,7 +51,7 @@ func (ctrl *VideoUploadsController) ListMine(c *gin.Context) {
 	videos := make([]videoupload.Summary, 0)
 	for rows.Next() {
 		var video videoupload.Summary
-		if err := rows.Scan(&video.ID, &video.Name, &video.SizeBytes, &video.Status, &video.CreatedAt, &video.ProcessedAt); err != nil {
+		if err := rows.Scan(&video.ID, &video.Name, &video.SizeBytes, &video.Status, &video.CreatedAt, &video.ProcessedAt, &video.UploadedBy, &video.UploaderName); err != nil {
 			replyVideoListError(c, err)
 			return
 		}
@@ -195,7 +201,7 @@ func (ctrl *VideoUploadsController) Upload(c *gin.Context) {
 	}
 	saved = true
 	if ctrl.hub != nil {
-		ctrl.hub.Publish(user.ID, services.NotificationEvent{
+		event := services.NotificationEvent{
 			ID:   fmt.Sprintf("video:%s:%s", id, status),
 			Type: "notification",
 			Data: gin.H{
@@ -205,7 +211,20 @@ func (ctrl *VideoUploadsController) Upload(c *gin.Context) {
 				"category": "video",
 				"severity": status,
 			},
-		})
+		}
+		if user.RoleName == "user" {
+			ctrl.hub.Publish(user.ID, event)
+		}
+		rows, queryErr := ctrl.db.QueryContext(c.Request.Context(), `SELECT u.id FROM users u JOIN roles r ON r.id = u.role_id WHERE r.name = 'admin' AND u.is_active`)
+		if queryErr == nil {
+			for rows.Next() {
+				var adminID string
+				if rows.Scan(&adminID) == nil {
+					ctrl.hub.Publish(adminID, event)
+				}
+			}
+			rows.Close()
+		}
 	}
 	c.JSON(http.StatusCreated, gin.H{"id": id, "name": name, "sizeBytes": size, "status": status})
 }

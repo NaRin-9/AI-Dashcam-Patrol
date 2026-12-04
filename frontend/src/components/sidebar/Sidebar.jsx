@@ -21,6 +21,7 @@ const patrolGroupItems = [
 ]
 
 const myVideosItem = { page: 'videos', path: '/my-videos', icon: 'video', label: 'วิดีโอของฉัน' }
+const adminVideosItem = { ...myVideosItem, label: 'สถานะวิดีโอ' }
 const notificationsItem = { page: 'notifications', path: '/notifications', icon: 'notifications', label: 'การแจ้งเตือน' }
 const reviewsItem = { page: 'reviews', path: '/reviews', icon: 'list', label: 'รายการรอตรวจสอบ' }
 const settingItem = { page: 'settings', path: '/settings', icon: 'settings', label: 'การตั้งค่า' }
@@ -47,7 +48,7 @@ function getNavigationConfig(isSuperadmin, isAdmin) {
         label: 'การจัดการระบบ',
         items: superadminGroupItems,
       },
-      trailing: [notificationsItem],
+      trailing: [],
     }
   }
 
@@ -63,7 +64,7 @@ function getNavigationConfig(isSuperadmin, isAdmin) {
       items: isAdmin ? [patrolGroupItems[0], reviewsItem] : patrolGroupItems,
     },
     trailing: [
-      myVideosItem,
+      isAdmin ? adminVideosItem : myVideosItem,
       notificationsItem,
       settingItem
     ],
@@ -163,7 +164,7 @@ export default function Sidebar({ activePage, className = '' }) {
     ...navConfig.trailing,
   ]
   const mobilePrimaryItems = isSuperadmin
-    ? [navConfig.primary[0], ...superadminGroupItems, notificationsItem]
+    ? [navConfig.primary[0], ...superadminGroupItems]
     : isAdmin
       ? [navConfig.primary[0], patrolGroupItems[0], reviewsItem, notificationsItem]
       : [navConfig.primary[0], patrolGroupItems[1], patrolGroupItems[0], notificationsItem]
@@ -240,7 +241,7 @@ export default function Sidebar({ activePage, className = '' }) {
           </header>
         )}
 
-        <nav className="sidebar-nav" aria-label="เมนูผู้ใช้งาน">
+        <nav className="sidebar-nav" aria-label="เมนูผู้ใช้งาน" style={!hasSideRail ? { '--mobile-nav-count': mobilePrimaryItems.length + 1 } : undefined}>
           {!hasSideRail ? (
             <>
               {mobilePrimaryItems.map(renderNavLink)}

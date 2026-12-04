@@ -7,13 +7,14 @@ import useMediaQuery from '@/hooks/useMediaQuery'
 import { Link } from '@/routes/router'
 import { apiGet } from '@/services/api'
 import { captureTime } from '@/utils/risk-case-format'
-import { getVideoNotificationEvents } from '@/utils/video-notifications'
 import './notifications.css'
 
 const videoStatusText = {
   queued: { label: 'วิดีโอใหม่', detail: 'อัปโหลดวิดีโอใหม่แล้ว', priority: 'อัปโหลดแล้ว' },
   processed: { label: 'ประมวลผลเสร็จ', detail: 'วิเคราะห์วิดีโอเสร็จสิ้นแล้ว', priority: 'เสร็จแล้ว' },
   failed: { label: 'ประมวลผลไม่สำเร็จ', detail: 'ระบบประมวลผลวิดีโอไม่สำเร็จ กรุณาตรวจสอบไฟล์', priority: 'ต้องตรวจสอบ' },
+  processing: { label: 'กำลังประมวลผล' },
+  confirmed: { label: 'ยืนยันจุดเสี่ยง' },
 }
 
 const notificationDayKey = new Intl.DateTimeFormat('en-CA', {
@@ -77,7 +78,7 @@ export default function NotificationsPage() {
 
   const [query, setQuery] = useState('')
   const [filters, setFilters] = useState(emptyFilters)
-  const [videoState, setVideoState] = useState({ videos: [], loaded: false, error: false })
+  const [videoState, setVideoState] = useState({ items: [], loaded: false, error: false })
   const [readIds, setReadIds] = useState(() => loadReadIds(storageKey))
 
   useEffect(() => {
@@ -87,9 +88,9 @@ export default function NotificationsPage() {
   useEffect(() => {
     const request = new AbortController()
     function loadVideos() {
-      apiGet('/videos', { signal: request.signal })
-        .then(({ videos }) => {
-          if (!request.signal.aborted) setVideoState({ videos: videos ?? [], loaded: true, error: false })
+      apiGet('/notifications', { signal: request.signal })
+        .then(({ items }) => {
+          if (!request.signal.aborted) setVideoState({ items: items ?? [], loaded: true, error: false })
         })
         .catch(() => {
           if (!request.signal.aborted) setVideoState((current) => ({ ...current, loaded: true, error: true }))
@@ -97,7 +98,8 @@ export default function NotificationsPage() {
     }
     loadVideos()
     const pollTimer = window.setInterval(loadVideos, 30000)
-    return () => { request.abort(); window.clearInterval(pollTimer) }
+    window.addEventListener('notification-updated', loadVideos)
+    return () => { request.abort(); window.clearInterval(pollTimer); window.removeEventListener('notification-updated', loadVideos) }
   }, [])
 
   const persistReadIds = useCallback((nextSet) => {
@@ -111,21 +113,20 @@ export default function NotificationsPage() {
   }, [storageKey])
 
   const notifications = useMemo(() => {
-    return getVideoNotificationEvents(videoState.videos).map((event) => {
-      const statusMeta = videoStatusText[event.kind]
+    return videoState.items.map((event) => {
       return {
         id: event.id,
-        category: 'video',
+        category: event.kind === 'confirmed' ? 'risk' : 'video',
         severity: event.kind,
-        icon: 'video',
-        categoryLabel: 'วิดีโอ',
+        icon: event.kind === 'confirmed' ? 'list' : 'video',
         title: event.title,
         subtitle: event.message,
         timestamp: event.timestamp,
-        timeMs: event.timeMs,
+        timeMs: Date.parse(event.timestamp) || 0,
+        path: event.path,
       }
     }).sort((a, b) => b.timeMs - a.timeMs)
-  }, [videoState.videos])
+  }, [videoState.items])
 
   const loading = !videoState.loaded
   const allFailed = videoState.error && notifications.length === 0
@@ -283,7 +284,7 @@ export default function NotificationsPage() {
                       )}
                     </div>
                   </div>
-                  <Link className="notifications-item-open" to="/my-videos" aria-label={`เปิดรายการวิดีโอ · ${item.subtitle}`} onClick={() => markAsRead(item.id)} />
+                  <Link className="notifications-item-open" to={item.path} aria-label={`เปิด${item.category === 'risk' ? 'รายการจุดเสี่ยง' : item.path === '/reviews' ? 'รายการรอตรวจสอบ' : 'รายการวิดีโอ'} · ${item.subtitle}`} onClick={() => markAsRead(item.id)} />
                   {isUnread && <button type="button" className="notifications-read-btn" onClick={() => markAsRead(item.id)}>ทำเครื่องหมายว่าอ่าน</button>}
                 </li>
               )

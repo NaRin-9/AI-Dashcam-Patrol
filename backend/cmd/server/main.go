@@ -106,9 +106,9 @@ func main() {
 	riskReportsController := controllers.NewRiskReportsController()
 	notificationHub := services.NewNotificationHub()
 	videoUploadsController := controllers.NewVideoUploadsController(db, videoUploadDir(), cfg.JWTSecret, notificationHub)
-	reviewsController := controllers.NewReviewsController(db, videoUploadDir())
+	reviewsController := controllers.NewReviewsController(db, videoUploadDir(), notificationHub)
 	liveMapController := controllers.NewLiveMapController(db)
-	notificationsController := controllers.NewNotificationsController(notificationHub)
+	notificationsController := controllers.NewNotificationsController(db, notificationHub)
 
 	// กำหนด Routes และ Engine
 	router := routes.Setup(routes.Dependencies{

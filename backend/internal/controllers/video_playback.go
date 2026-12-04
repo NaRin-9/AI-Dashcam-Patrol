@@ -95,7 +95,7 @@ func (ctrl *VideoUploadsController) ServeVideo(c *gin.Context) {
 	http.ServeContent(c.Writer, c.Request, key, info.ModTime(), file)
 }
 
-func (ctrl *VideoUploadsController) findVideo(c *gin.Context, id, owner string) (string, bool) {
+func (ctrl *VideoUploadsController) findVideo(c *gin.Context, id, viewer string) (string, bool) {
 	if _, err := uuid.Parse(id); err != nil {
 		replyVideoNotFound(c)
 		return "", false
@@ -103,8 +103,9 @@ func (ctrl *VideoUploadsController) findVideo(c *gin.Context, id, owner string) 
 	var key string
 	err := ctrl.db.QueryRowContext(c.Request.Context(),
 		`SELECT v.storage_key FROM video_uploads v
-		 JOIN users u ON u.id = v.uploaded_by
-		 WHERE v.id = $1 AND v.uploaded_by = $2 AND v.deleted_at IS NULL AND u.is_active`, id, owner,
+		 JOIN users viewer ON viewer.id = $2 JOIN roles role ON role.id = viewer.role_id
+		 WHERE v.id = $1 AND v.deleted_at IS NULL AND viewer.is_active
+		 AND (v.uploaded_by = viewer.id OR role.name = 'admin')`, id, viewer,
 	).Scan(&key)
 	if errors.Is(err, sql.ErrNoRows) {
 		replyVideoNotFound(c)
