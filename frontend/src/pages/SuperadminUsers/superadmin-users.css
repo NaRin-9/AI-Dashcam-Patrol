@@ -17,7 +17,7 @@
   background: var(--ui-surface, #ffffff);
   border-radius: 16px;
   border: 1px solid var(--sa-border);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  
   padding: 24px 28px;
 }
 
@@ -84,6 +84,7 @@
   display: flex;
   gap: 6px;
   flex-wrap: wrap;
+  margin-bottom: 20px;
 }
 
 .superadmin-role-pill {
