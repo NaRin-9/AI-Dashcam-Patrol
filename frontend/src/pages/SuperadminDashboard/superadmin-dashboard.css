@@ -1,4 +1,25 @@
 /* Superadmin Dashboard CSS - Matching User Mockup */
+@media (max-width: 760px) {
+  [data-page="superadmin"] .dash-top {
+    border-radius: 0 0 26px 26px;
+    background: linear-gradient(165deg, #690657 18%, #9d087c 72%, #c50d9b);
+    color: #fff;
+  }
+  [data-page="superadmin"] .dash-account summary { text-align: end; }
+  [data-page="superadmin"] .dash-account summary::after { border-color: currentColor; }
+  [data-page="superadmin"] .dash-account summary b {
+    order: 1;
+    width: 40px;
+    height: 40px;
+    border: 2px solid #fff;
+  }
+  [data-page="superadmin"] .dash-account summary::after { order: 2; }
+  [data-page="superadmin"] .dash-account-identity { max-width: min(44vw, 15rem); }
+  [data-page="superadmin"] .dash-account-department { color: #f8e8f5; }
+  [data-page="superadmin"] .dash-account-menu { color: var(--ui-text, #302933); }
+  [data-page="superadmin"] .dash-account summary:focus-visible { outline-color: #fff; }
+}
+
 :root {
   --sa-purple: #741270;
   --sa-purple-light: #911b8c;

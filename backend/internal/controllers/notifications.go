@@ -125,6 +125,62 @@ func (ctrl *NotificationsController) List(c *gin.Context) {
 			return
 		}
 	}
+	if user.RoleName == "admin" || user.RoleName == "user" {
+		query := `SELECT case_code, review_status, COALESCE(review_note, ''),
+		                 status_updated_at, reviewed_at
+		          FROM risk_cases WHERE review_status IS NOT NULL`
+		args := []any{}
+		if user.RoleName == "admin" {
+			query += ` AND review_status = 'pending'`
+		} else {
+			query += ` AND status_updated_by = $1 AND review_status IN ('pending', 'approved', 'rework')`
+			args = append(args, user.ID)
+		}
+		rows, err = ctrl.db.QueryContext(c.Request.Context(), query, args...)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "โหลดการแจ้งเตือนไม่สำเร็จ"})
+			return
+		}
+		for rows.Next() {
+			var code, status, note string
+			var submittedAt, reviewedAt sql.NullTime
+			if err = rows.Scan(&code, &status, &note, &submittedAt, &reviewedAt); err != nil {
+				break
+			}
+			at := time.Now()
+			if submittedAt.Valid {
+				at = submittedAt.Time
+			}
+			title := "มีงานรอตรวจรับ"
+			message := "เคส " + code + " ส่งภาพหลังดำเนินงานแล้ว"
+			path := "/case-reviews?case=" + code
+			if user.RoleName == "user" {
+				path = "/risk-cases?case=" + code
+				if reviewedAt.Valid {
+					at = reviewedAt.Time
+				}
+				if status == "pending" {
+					title = "ส่งงานแล้ว รอตรวจรับ"
+					message = "เคส " + code + " ส่งภาพหลังดำเนินงานแล้ว"
+				} else if status == "approved" {
+					title = "งานผ่านการตรวจรับแล้ว"
+					message = "เคส " + code + " เสร็จสิ้น"
+				} else {
+					title = "งานถูกส่งกลับแก้ไข"
+					message = "เคส " + code + " · " + note
+				}
+			}
+			items = append(items, notificationItem{"case:" + code + ":" + status + ":" + at.Format(time.RFC3339Nano), status, title, message, at, path})
+		}
+		if err == nil {
+			err = rows.Err()
+		}
+		rows.Close()
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "โหลดการแจ้งเตือนไม่สำเร็จ"})
+			return
+		}
+	}
 	c.Header("Cache-Control", "no-store")
 	c.JSON(http.StatusOK, gin.H{"items": items})
 }

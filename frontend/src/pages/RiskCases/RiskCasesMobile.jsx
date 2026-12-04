@@ -1,5 +1,5 @@
 import UiButton from '@/components/ui/Button'
-import { captureTime, getRiskStatusLabel, riskLabels } from '@/utils/risk-case-format'
+import { captureTime, getCaseStatusLabel, riskLabels } from '@/utils/risk-case-format'
 
 export default function RiskCasesMobile({ cases, data, onSelect }) {
   return (
@@ -14,7 +14,7 @@ export default function RiskCasesMobile({ cases, data, onSelect }) {
                 <span className="risk-mobile-card-header">
                   <strong>{item.id}</strong>
                   <span className={item.status || item.statusLabel ? 'risk-list-status' : 'risk-list-status is-missing'}>
-                    {getRiskStatusLabel(item.status ?? item.statusLabel)}
+                    {getCaseStatusLabel(item)}
                   </span>
                 </span>
                 <span className="risk-mobile-card-detail">

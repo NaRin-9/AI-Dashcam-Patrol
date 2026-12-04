@@ -25,6 +25,7 @@ const myVideosItem = { page: 'videos', path: '/my-videos', icon: 'video', label:
 const adminVideosItem = { ...myVideosItem, label: 'สถานะวิดีโอ' }
 const notificationsItem = { page: 'notifications', path: '/notifications', icon: 'notifications', label: 'การแจ้งเตือน' }
 const reviewsItem = { page: 'reviews', path: '/reviews', icon: 'list', label: 'รายการรอตรวจสอบ' }
+const caseReviewsItem = { page: 'case-reviews', path: '/case-reviews', icon: 'list', label: 'งานรอตรวจรับ' }
 const settingItem = { page: 'settings', path: '/settings', icon: 'settings', label: 'การตั้งค่า' }
 
 const superadminGroupItems = [
@@ -62,7 +63,7 @@ function getNavigationConfig(isSuperadmin, isAdmin) {
       id: 'patrol-survey',
       icon: 'patrol',
       label: 'สำรวจจุดเสี่ยง',
-      items: isAdmin ? [patrolGroupItems[0], reviewsItem] : patrolGroupItems,
+      items: isAdmin ? [patrolGroupItems[0], reviewsItem, caseReviewsItem] : patrolGroupItems,
     },
     trailing: [
       isAdmin ? adminVideosItem : myVideosItem,

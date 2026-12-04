@@ -16,6 +16,9 @@ const videoStatusText = {
   failed: { label: 'ประมวลผลไม่สำเร็จ', detail: 'ระบบประมวลผลวิดีโอไม่สำเร็จ กรุณาตรวจสอบไฟล์', priority: 'ต้องตรวจสอบ' },
   processing: { label: 'กำลังประมวลผล' },
   confirmed: { label: 'ยืนยันจุดเสี่ยง' },
+  pending: { label: 'งานรอตรวจรับ' },
+  approved: { label: 'ตรวจรับงานแล้ว' },
+  rework: { label: 'ส่งกลับแก้ไข' },
 }
 
 const notificationDayKey = new Intl.DateTimeFormat('en-CA', {

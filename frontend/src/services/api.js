@@ -120,6 +120,10 @@ export async function apiPut(path, body) {
   })
 }
 
+export async function apiPutForm(path, form) {
+  return apiFetch(path, { method: 'PUT', body: form })
+}
+
 export async function apiDelete(path) {
   return apiFetch(path, { method: 'DELETE' })
 }

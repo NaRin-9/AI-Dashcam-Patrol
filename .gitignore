@@ -17,6 +17,9 @@ data/
 *.mp4
 *.mov
 *.gpx
+*.jpg
+*.jpeg
+*.png
 
 # ไฟล์ของ editor และระบบปฏิบัติการ
 .vscode/*

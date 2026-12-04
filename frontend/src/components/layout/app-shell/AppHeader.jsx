@@ -14,7 +14,7 @@ const searchLabels = {
 }
 
 function AccountMenu() {
-  const { user, isAdminOrAbove, isSuperadmin, logout } = useAuth()
+  const { user, avatar, isAdminOrAbove, isSuperadmin, logout } = useAuth()
   const menuRef = useRef(null)
   const displayName = [user.firstName?.trim(), user.lastName?.trim()].filter(Boolean).join(' ') || user.username
   const department = user.department?.trim() || 'ยังไม่ระบุแผนก'
@@ -26,7 +26,7 @@ function AccountMenu() {
   return (
     <details className="dash-account" ref={menuRef}>
       <summary>
-        <b aria-hidden="true">{displayName.slice(0, 1).toUpperCase()}</b>
+        <b aria-hidden="true">{avatar ? <img src={`data:image/jpeg;base64,${avatar}`} alt="" /> : displayName.slice(0, 1).toUpperCase()}</b>
         <span className="dash-account-identity">
           <span className="dash-account-name" title={displayName}>{displayName}</span>
           <small className="dash-account-department" title={department}>{department}</small>
@@ -77,7 +77,7 @@ export default function AppHeader({ activePage, title, backLink = dashboardBackL
       <h1 className="dash-page-title">{title}</h1>
       {hasSearch && <div className="dash-search" id={searchId} data-expanded={searchExpanded}>
         <label>
-          <UserIcon name="search" />
+          {activePage !== 'case-reviews' && <UserIcon name="search" />}
           <input
             ref={inputRef}
             type="search"

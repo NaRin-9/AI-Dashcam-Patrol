@@ -3,6 +3,7 @@ import { useRef, useState } from 'react'
 import { Button as AntButton } from 'antd'
 import UserIcon from '@/components/ui/UserIcon'
 import { apiPut } from '@/services/api'
+import { useAuth } from '@/contexts/AuthContext'
 
 const avatarSize = 256
 const maxFileSize = 12 * 1024 * 1024
@@ -27,6 +28,7 @@ async function prepareAvatar(file) {
 }
 
 export default function ProfileAvatar({ displayName, initialAvatar }) {
+  const { setAvatar: setHeaderAvatar } = useAuth()
   const picker = useRef(null)
   const [avatar, setAvatar] = useState(initialAvatar)
   const [saving, setSaving] = useState(false)
@@ -50,6 +52,7 @@ export default function ProfileAvatar({ displayName, initialAvatar }) {
       const nextAvatar = await prepareAvatar(file)
       await apiPut('/users/me/avatar', { avatar: nextAvatar })
       setAvatar(nextAvatar)
+      setHeaderAvatar(nextAvatar)
       setSaved(true)
     } catch (error) {
       setError(error.status ? error.message : 'เปลี่ยนรูปโปรไฟล์ไม่สำเร็จ กรุณาลองอีกครั้ง')

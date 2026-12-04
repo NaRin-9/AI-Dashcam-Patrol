@@ -67,6 +67,13 @@ func Setup(deps Dependencies) *gin.Engine {
 			if deps.LiveMapController != nil {
 				authenticated.GET("/live-map", deps.LiveMapController.GetLiveMap)
 				authenticated.GET("/risk-cases", deps.LiveMapController.GetRiskCases)
+				authenticated.GET("/risk-cases/:id/resolution-photo", deps.LiveMapController.GetResolutionPhoto)
+				cases := authenticated.Group("/risk-cases")
+				cases.Use(middleware.RequireRole("user"))
+				cases.PUT("/:id/status", deps.LiveMapController.UpdateRiskCaseStatus)
+				caseReviews := authenticated.Group("/risk-cases")
+				caseReviews.Use(middleware.RequireRole("admin"))
+				caseReviews.PUT("/:id/review", deps.LiveMapController.ReviewRiskCase)
 			}
 			if deps.NotificationsController != nil {
 				authenticated.GET("/notifications", deps.NotificationsController.List)

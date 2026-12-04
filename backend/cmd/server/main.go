@@ -108,7 +108,7 @@ func main() {
 	notificationHub := services.NewNotificationHub()
 	videoUploadsController := controllers.NewVideoUploadsController(db, videoUploadDir(), cfg.JWTSecret, notificationHub)
 	reviewsController := controllers.NewReviewsController(reviewService, db, videoUploadDir(), notificationHub)
-	liveMapController := controllers.NewLiveMapController(db)
+	liveMapController := controllers.NewLiveMapController(db, filepath.Join(videoUploadDir(), "risk-case-photos"), notificationHub)
 	notificationsController := controllers.NewNotificationsController(db, notificationHub)
 
 	// กำหนด Routes และ Engine
