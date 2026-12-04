@@ -13,6 +13,13 @@ export function getRiskStatusLabel(status) {
   return riskStatusLabels[status] ?? status ?? 'ยังไม่มีข้อมูล'
 }
 
+export function getCaseStatusLabel(riskCase) {
+  if (riskCase.reviewStatus === 'approved') return 'เสร็จสิ้น (ตรวจรับแล้ว)'
+  if (riskCase.reviewStatus === 'rework') return 'ส่งกลับแก้ไข'
+  if (riskCase.reviewStatus === 'pending') return 'รอตรวจรับงาน'
+  return getRiskStatusLabel(riskCase.status ?? riskCase.statusLabel)
+}
+
 export const captureTime = new Intl.DateTimeFormat('th-TH', {
   dateStyle: 'medium',
   timeStyle: 'short',

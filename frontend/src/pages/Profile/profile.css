@@ -42,10 +42,6 @@
 .profile-form-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .profile-save-status { margin: 12px 0 0; color: var(--ui-success, #176447); }
 
-@media (max-width: 760px) {
-  .profile-avatar-controls { display: none; }
-}
-
 @media (max-width: 480px) {
   .profile-details > div { grid-template-columns: 1fr; }
 }

@@ -1,12 +1,13 @@
 import { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react'
 import { useNavigate } from '@/routes/router'
-import { authApi, setAccessToken, clearAccessToken } from '@/services/api'
+import { apiGet, authApi, setAccessToken, clearAccessToken } from '@/services/api'
 
 const AuthContext = createContext(null)
 
 export function AuthProvider({ children }) {
   const navigate = useNavigate()
   const [user, setUser] = useState(null)
+  const [avatar, setAvatar] = useState(null)
   const [loading, setLoading] = useState(true) // true ขณะตรวจสอบ auth ตอน mount
   const refreshRequest = useRef(null)
 
@@ -31,6 +32,16 @@ export function AuthProvider({ children }) {
       active = false
     }
   }, [])
+
+  useEffect(() => {
+    if (!user?.id) { setAvatar(null); return }
+    const request = new AbortController()
+    setAvatar(null)
+    apiGet('/users/me', { signal: request.signal })
+      .then((result) => { if (!request.signal.aborted) setAvatar(result.avatar ?? null) })
+      .catch(() => {})
+    return () => request.abort()
+  }, [user?.id])
 
   const login = useCallback(async (credentials) => {
     const data = await authApi.login(credentials)
@@ -74,6 +85,8 @@ export function AuthProvider({ children }) {
 
   const value = {
     user,
+    avatar,
+    setAvatar,
     loading,
     isAuthenticated,
     isUser,

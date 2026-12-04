@@ -21,12 +21,21 @@ type Track struct {
 
 // RiskCaseMarker คือจุดเสี่ยงที่ยืนยันแล้วสำหรับแผนที่ (พิกัด [lng, lat])
 type RiskCaseMarker struct {
-	ID                string     `json:"id"`
-	ConfirmedLocation [2]float64 `json:"confirmedLocation"`
-	RiskLevel         string     `json:"riskLevel"`
-	PoleID            *string    `json:"poleId,omitempty"`
-	Status            string     `json:"status"`
-	CapturedAt        string     `json:"capturedAt"`
+	ID                 string     `json:"id"`
+	ConfirmedLocation  [2]float64 `json:"confirmedLocation"`
+	RiskLevel          string     `json:"riskLevel"`
+	PoleID             *string    `json:"poleId,omitempty"`
+	Status             string     `json:"status"`
+	ResolutionNote     *string    `json:"resolutionNote,omitempty"`
+	StatusUpdatedBy    *string    `json:"statusUpdatedBy,omitempty"`
+	StatusUpdatedAt    *string    `json:"statusUpdatedAt,omitempty"`
+	ResolvedAt         *string    `json:"resolvedAt,omitempty"`
+	HasResolutionPhoto bool       `json:"hasResolutionPhoto"`
+	ReviewStatus       *string    `json:"reviewStatus,omitempty"`
+	ReviewNote         *string    `json:"reviewNote,omitempty"`
+	ReviewedBy         *string    `json:"reviewedBy,omitempty"`
+	ReviewedAt         *string    `json:"reviewedAt,omitempty"`
+	CapturedAt         string     `json:"capturedAt"`
 }
 
 // LiveMap คือข้อมูลทั้งหมดที่หน้าแผนที่ใช้
