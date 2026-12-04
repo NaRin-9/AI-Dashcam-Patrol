@@ -1,3 +1,4 @@
+import UiButton from '@/components/ui/Button'
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { gsap } from 'gsap'
 import logo from '@/assets/pea-logo.png'
@@ -227,7 +228,7 @@ export default function Sidebar({ activePage, className = '' }) {
                 <small>AI Dashcam Patrol</small>
               </span>
             </Link>
-            <button
+            <UiButton unstyled
               type="button"
               className="sidebar-toggle"
               aria-controls={railId}
@@ -237,7 +238,7 @@ export default function Sidebar({ activePage, className = '' }) {
               onClick={toggleExpanded}
             >
               <UserIcon name={expanded ? 'sidebarCollapse' : 'sidebarExpand'} size={18} />
-            </button>
+            </UiButton>
           </header>
         )}
 
@@ -245,10 +246,10 @@ export default function Sidebar({ activePage, className = '' }) {
           {!hasSideRail ? (
             <>
               {mobilePrimaryItems.map(renderNavLink)}
-              <button type="button" className="sidebar-more-trigger" aria-expanded={moreOpen} onClick={() => setMoreOpen((open) => !open)}>
+              <UiButton unstyled type="button" className="sidebar-more-trigger" aria-expanded={moreOpen} onClick={() => setMoreOpen((open) => !open)}>
                 <span className="sidebar-link-icon"><UserIcon name="more" size={21} /></span>
                 <span className="sidebar-link-label">เพิ่มเติม</span>
-              </button>
+              </UiButton>
             </>
           ) : isCollapsed ? (
             flatMobileItems.map(renderNavLink)
@@ -257,7 +258,7 @@ export default function Sidebar({ activePage, className = '' }) {
               {navConfig.primary.map(renderNavLink)}
 
               <div className="sidebar-group" data-open={groupOpen} data-active={groupHasActive}>
-                <button
+                <UiButton unstyled
                   type="button"
                   className="sidebar-group-trigger"
                   aria-expanded={groupOpen}
@@ -267,7 +268,7 @@ export default function Sidebar({ activePage, className = '' }) {
                   <UserIcon name={navConfig.group.icon} size={18} />
                   <span className="sidebar-link-label">{navConfig.group.label}</span>
                   <UserIcon name="chevronDown" size={16} className="sidebar-group-chevron" />
-                </button>
+                </UiButton>
                 {groupOpen && (
                   <div className="sidebar-group-items" id={groupPanelId}>
                     {navConfig.group.items.map((item) => (
@@ -293,7 +294,7 @@ export default function Sidebar({ activePage, className = '' }) {
           <div className="sidebar-mobile-more" role="dialog" aria-label="เมนูเพิ่มเติม">
             <div className="sidebar-mobile-more-header">
               <strong>เมนูเพิ่มเติม</strong>
-              <button type="button" aria-label="ปิดเมนู" onClick={() => setMoreOpen(false)}>×</button>
+              <UiButton unstyled type="button" aria-label="ปิดเมนู" onClick={() => setMoreOpen(false)}>×</UiButton>
             </div>
             {mobileMoreItems.map(({ page, path, icon, label }) => (
               <Link key={page} to={path} className="sidebar-mobile-more-link" onClick={() => setMoreOpen(false)} aria-current={activePage === page ? 'page' : undefined}>
@@ -309,9 +310,9 @@ export default function Sidebar({ activePage, className = '' }) {
                 <UserIcon name="settings" size={19} /><span>ตั้งค่า</span>
               </Link>
             )}
-            <button type="button" className="sidebar-mobile-more-link" onClick={logout}>
+            <UiButton unstyled type="button" className="sidebar-mobile-more-link" onClick={logout}>
               <UserIcon name="logout" size={19} /><span>ออกจากระบบ</span>
-            </button>
+            </UiButton>
           </div>
         )}
 
@@ -327,15 +328,15 @@ export default function Sidebar({ activePage, className = '' }) {
                 <div className="sidebar-account-actions">
                   <Link to="/profile" onClick={() => setAccountOpen(false)}>โปรไฟล์</Link>
                   <Link to="/settings" onClick={() => setAccountOpen(false)}>ตั้งค่า</Link>
-                  <button type="button" onClick={() => { setAccountOpen(false); logout() }}>
+                  <UiButton unstyled type="button" onClick={() => { setAccountOpen(false); logout() }}>
                     <UserIcon name="logout" size={16} />
                     <span>ออกจากระบบ</span>
-                  </button>
+                  </UiButton>
                 </div>
               </div>
             )}
 
-            <button
+            <UiButton unstyled
               type="button"
               className="sidebar-user-trigger"
               aria-expanded={accountOpen}
@@ -352,7 +353,7 @@ export default function Sidebar({ activePage, className = '' }) {
                 <small className="sidebar-user-sub">{subtitle}</small>
               </span>
               <UserIcon name="arrow" size={16} className="sidebar-user-chevron" />
-            </button>
+            </UiButton>
           </footer>
         )}
       </aside>

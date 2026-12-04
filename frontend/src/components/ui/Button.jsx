@@ -8,9 +8,11 @@ export default function Button({
   children,
   variant = 'primary',
   size = 'md',
-  type = 'button',
+  type,
   loading = false,
   disabled = false,
+  unstyled = false,
+  as: Component = 'button',
   icon = null,
   iconRight = null,
   fullWidth = false,
@@ -20,6 +22,21 @@ export default function Button({
   ...rest
 }) {
   const isDisabled = disabled || loading
+
+  if (unstyled || Component !== 'button') {
+    return (
+      <Component
+        ref={ref}
+        {...(type === undefined ? {} : { type })}
+        {...(Component === 'button' ? {} : { loading, icon })}
+        className={className || undefined}
+        disabled={isDisabled}
+        {...rest}
+      >
+        {children}
+      </Component>
+    )
+  }
 
   const classes = [
     'ui-btn',
@@ -35,7 +52,7 @@ export default function Button({
   return (
     <button
       ref={ref}
-      type={type}
+      type={type ?? 'button'}
       className={classes}
       disabled={isDisabled}
       aria-busy={loading || undefined}

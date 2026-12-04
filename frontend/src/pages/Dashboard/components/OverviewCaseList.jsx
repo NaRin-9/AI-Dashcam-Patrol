@@ -1,3 +1,4 @@
+import UiButton from '@/components/ui/Button'
 import Icon from '@/components/ui/UserIcon'
 import { Link } from '@/routes/router'
 import { captureTime, riskLabels } from '@/utils/risk-case-format'
@@ -29,7 +30,7 @@ export default function OverviewCaseList({ cases, total, error, isSearching, sho
         <ul className="overview-case-list">
           {cases.map((item) => (
             <li key={item.id}>
-              <button
+              <UiButton unstyled
                 type="button"
                 className="dash-case"
                 data-risk-level={item.riskLevel}
@@ -42,7 +43,7 @@ export default function OverviewCaseList({ cases, total, error, isSearching, sho
                 </span>
                 <span className="overview-case-level">{riskLabels[item.riskLevel] ?? 'จุดเสี่ยง'}</span>
                 <Icon name="arrow" />
-              </button>
+              </UiButton>
             </li>
           ))}
         </ul>

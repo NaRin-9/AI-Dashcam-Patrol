@@ -1,3 +1,4 @@
+import UiButton from '@/components/ui/Button'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
 import { Link } from '@/routes/router'
@@ -41,9 +42,7 @@ function AccountMenu() {
         <small>{user.isActive ? 'เปิดใช้งาน' : 'ปิดใช้งาน'}</small>
         {user.createdAt && <small>สมัครเมื่อ {new Date(user.createdAt).toLocaleDateString('th-TH')}</small>}
         <Link to="/settings" onClick={closeMenu}>ตั้งค่า</Link>
-        {isAdminOrAbove && <Link to="/admin">หน้าผู้ดูแลระบบ</Link>}
-        {isSuperadmin && <Link to="/superadmin">หน้าผู้ดูแลระบบสูงสุด</Link>}
-        <button onClick={logout}>ออกจากระบบ</button>
+        <UiButton unstyled onClick={logout}>ออกจากระบบ</UiButton>
       </div>
     </details>
   )
@@ -98,7 +97,7 @@ export default function AppHeader({ activePage, title, backLink = dashboardBackL
       </div>}
       <div className="dash-top-actions">
         {isMap && (
-          <button
+          <UiButton unstyled
             ref={searchToggle}
             className="dash-map-search-toggle"
             type="button"
@@ -108,7 +107,7 @@ export default function AppHeader({ activePage, title, backLink = dashboardBackL
             onClick={() => setSearchExpanded((expanded) => !expanded)}
           >
             <UserIcon name="search" />
-          </button>
+          </UiButton>
         )}
         <AccountMenu />
       </div>

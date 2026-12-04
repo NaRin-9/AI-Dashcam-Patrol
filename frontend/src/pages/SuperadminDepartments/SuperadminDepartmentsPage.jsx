@@ -1,3 +1,4 @@
+import UiButton from '@/components/ui/Button'
 import { useState, useEffect, useCallback } from 'react'
 import AppShell from '@/components/layout/app-shell/AppShell'
 import DepartmentFormModal from '@/components/admin/DepartmentFormModal'
@@ -108,7 +109,7 @@ export default function SuperadminDepartmentsPage() {
             </h2>
             <p>เพิ่ม ลบ แก้ไขแผนกต่างๆ ในสังกัดการไฟฟ้าส่วนภูมิภาค เพื่อผูกกับข้อมูลเจ้าหน้าที่</p>
           </div>
-          <button
+          <UiButton unstyled
             className="superadmin-btn-primary"
             onClick={() => {
               setSelectedDept(null)
@@ -123,7 +124,7 @@ export default function SuperadminDepartmentsPage() {
               <line x1="5" y1="12" x2="19" y2="12" />
             </svg>
             เพิ่มแผนกใหม่
-          </button>
+          </UiButton>
         </div>
 
         {deptError && (
@@ -164,15 +165,15 @@ export default function SuperadminDepartmentsPage() {
                     </td>
                     <td className="sa-col-center sa-cell-actions">
                       <div className="sa-row-actions">
-                        <button
+                        <UiButton unstyled
                           type="button"
                           className="sa-btn-edit"
                           onClick={() => openEditDeptModal(dept)}
                         >
                           <UserIcon name="Pencil" size={14} />
                           <span>แก้ไข</span>
-                        </button>
-                        <button
+                        </UiButton>
+                        <UiButton unstyled
                           type="button"
                           className="sa-btn-delete"
                           onClick={() => {
@@ -187,7 +188,7 @@ export default function SuperadminDepartmentsPage() {
                         >
                           <UserIcon name="Trash" size={14} />
                           <span>ลบ</span>
-                        </button>
+                        </UiButton>
                       </div>
                     </td>
                   </tr>

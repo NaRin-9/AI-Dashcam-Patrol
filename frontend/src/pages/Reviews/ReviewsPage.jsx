@@ -1,3 +1,4 @@
+import UiButton from '@/components/ui/Button'
 import { useEffect, useState } from 'react'
 import AppShell from '@/components/layout/app-shell/AppShell'
 import { apiGet, apiPost, apiStream } from '@/services/api'
@@ -85,26 +86,26 @@ export default function ReviewsPage() {
           <ul className="reviews-list">
             {items?.map((item) => (
               <li key={item.id}>
-                <button type="button" className={selected?.id === item.id ? 'selected' : ''} onClick={(event) => openFrame(item, event)}>
+                <UiButton unstyled type="button" className={selected?.id === item.id ? 'selected' : ''} onClick={(event) => openFrame(item, event)}>
                   <strong>เฟรม #{item.id}</strong>
                   <span>{item.videoName} · {Math.floor(item.frameOffsetMs / 1000)} วินาที</span>
                   <small>ความเสี่ยง {item.riskLevel} · {item.confidence == null ? 'ไม่ระบุความมั่นใจ' : `${Math.round(item.confidence * 100)}%`}</small>
-                </button>
+                </UiButton>
               </li>
             ))}
           </ul>
           {selected && <div className="reviews-detail">
             <div className="reviews-detail-header">
               <h3>ตรวจสอบเฟรม #{selected.id}</h3>
-              <button type="button" className="reviews-detail-close" aria-label="ปิดรายละเอียดเฟรม" onClick={closeDetail}>×</button>
+              <UiButton unstyled type="button" className="reviews-detail-close" aria-label="ปิดรายละเอียดเฟรม" onClick={closeDetail}>×</UiButton>
             </div>
             {frameUrl ? <img src={frameUrl} alt={`เฟรมจาก ${selected.videoName}`} /> : <div className="reviews-frame-placeholder" role="img" aria-label="ยังไม่มีภาพเฟรม">{selected.hasFrame ? 'กำลังโหลดภาพ…' : 'ยังไม่มีภาพเฟรม'}</div>}
             <p>วิดีโอ {selected.videoName} · เวลา {Math.floor(selected.frameOffsetMs / 1000)} วินาที</p>
             <p>{selected.latitude == null ? 'ยังไม่มีพิกัด' : `พิกัด ${selected.latitude}, ${selected.longitude}`}</p>
             <label>หมายเหตุ <textarea value={note} onChange={(event) => setNote(event.target.value)} /></label>
             <div className="reviews-actions">
-              <button type="button" disabled={busy || selected.latitude == null} onClick={() => decide('confirmed')}>ยืนยันจุดเสี่ยง</button>
-              <button type="button" disabled={busy} onClick={() => decide('rejected')}>ไม่ใช่จุดเสี่ยง</button>
+              <UiButton unstyled type="button" disabled={busy || selected.latitude == null} onClick={() => decide('confirmed')}>ยืนยันจุดเสี่ยง</UiButton>
+              <UiButton unstyled type="button" disabled={busy} onClick={() => decide('rejected')}>ไม่ใช่จุดเสี่ยง</UiButton>
             </div>
             {selected.latitude == null && <p>ต้องมีพิกัดก่อนยืนยันจุดเสี่ยง</p>}
           </div>}

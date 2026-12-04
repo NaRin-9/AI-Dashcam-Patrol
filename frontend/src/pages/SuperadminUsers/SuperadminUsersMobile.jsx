@@ -1,3 +1,4 @@
+import UiButton from '@/components/ui/Button'
 import { useState } from 'react'
 import { Collapse } from 'antd'
 import UserIcon from '@/components/ui/UserIcon'
@@ -124,7 +125,7 @@ export default function SuperadminUsersMobile({
           </dl>
 
           <div className="sa-mobile-actions">
-            <button
+            <UiButton unstyled
               type="button"
               className="sa-btn-edit"
               onClick={() => onEdit(u)}
@@ -132,8 +133,8 @@ export default function SuperadminUsersMobile({
             >
               <UserIcon name="Pencil" size={14} />
               <span>แก้ไข</span>
-            </button>
-            <button
+            </UiButton>
+            <UiButton unstyled
               type="button"
               className="sa-btn-delete"
               onClick={() => onDelete(u)}
@@ -141,7 +142,7 @@ export default function SuperadminUsersMobile({
             >
               <UserIcon name="Trash" size={14} />
               <span>ลบ</span>
-            </button>
+            </UiButton>
           </div>
         </div>
       ),

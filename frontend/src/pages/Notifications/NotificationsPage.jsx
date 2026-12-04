@@ -1,3 +1,4 @@
+import UiButton from '@/components/ui/Button'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import AppShell from '@/components/layout/app-shell/AppShell'
 import Icon from '@/components/ui/UserIcon'
@@ -200,7 +201,7 @@ export default function NotificationsPage() {
       <div className="dash-grid risk-list-grid notifications-grid">
         <section className="dash-panel notifications-panel" aria-label="ศูนย์รวมการแจ้งเตือน" aria-busy={loading}>
         <header className="notifications-header">
-          <button
+          <UiButton unstyled
             type="button"
             className="notifications-mark-all"
             onClick={markAllAsRead}
@@ -208,7 +209,7 @@ export default function NotificationsPage() {
           >
             <Icon name="checkAll" size={16} />
             <span>ทำเครื่องหมายอ่านทั้งหมด</span>
-          </button>
+          </UiButton>
 
           <div>
             {!isMobile && filterButton}
@@ -285,7 +286,7 @@ export default function NotificationsPage() {
                     </div>
                   </div>
                   <Link className="notifications-item-open" to={item.path} aria-label={`เปิด${item.category === 'risk' ? 'รายการจุดเสี่ยง' : item.path === '/reviews' ? 'รายการรอตรวจสอบ' : 'รายการวิดีโอ'} · ${item.subtitle}`} onClick={() => markAsRead(item.id)} />
-                  {isUnread && <button type="button" className="notifications-read-btn" onClick={() => markAsRead(item.id)}>ทำเครื่องหมายว่าอ่าน</button>}
+                  {isUnread && <UiButton unstyled type="button" className="notifications-read-btn" onClick={() => markAsRead(item.id)}>ทำเครื่องหมายว่าอ่าน</UiButton>}
                 </li>
               )
                   })}
