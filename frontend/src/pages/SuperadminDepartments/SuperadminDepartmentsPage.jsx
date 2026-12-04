@@ -2,11 +2,15 @@ import { useState, useEffect, useCallback } from 'react'
 import AppShell from '@/components/layout/app-shell/AppShell'
 import DepartmentFormModal from '@/components/admin/DepartmentFormModal'
 import { showConfirm } from '@/components/ui/ConfirmDialog'
+import useMediaQuery from '@/hooks/useMediaQuery'
 import { apiGet, apiPost, apiPut, apiDelete } from '@/services/api'
 import UserIcon from '@/components/ui/UserIcon'
+import SuperadminDepartmentsMobile from './SuperadminDepartmentsMobile'
 import './superadmin-departments.css'
 
 export default function SuperadminDepartmentsPage() {
+  const isMobile = useMediaQuery('(max-width: 767px)')
+
   // Departments state
   const [departments, setDepartments] = useState([])
   const [loadingDepts, setLoadingDepts] = useState(false)
@@ -94,6 +98,16 @@ export default function SuperadminDepartmentsPage() {
     setModalOpen(true)
   }
 
+  function confirmDeleteDept(dept) {
+    showConfirm({
+      title: 'ยืนยันการลบแผนก',
+      content: `คุณแน่ใจหรือไม่ว่าต้องการลบแผนก "${dept.name}"? ผู้ใช้งานที่สังกัดแผนกนี้ (${dept.userCount || 0} คน) จะถูกปลดสังกัดแผนกโดยอัตโนมัติ (ไม่ถูกลบบัญชี)`,
+      okText: 'ยืนยันลบแผนก',
+      cancelText: 'ยกเลิก',
+      onConfirm: () => handleDeleteDept(dept),
+    })
+  }
+
   return (
     <AppShell
       activePage="superadmin-departments"
@@ -134,6 +148,12 @@ export default function SuperadminDepartmentsPage() {
 
         {loadingDepts ? (
           <p style={{ textAlign: 'center', padding: 48, color: '#6b7280' }}>กำลังโหลดข้อมูลแผนก...</p>
+        ) : isMobile ? (
+          <SuperadminDepartmentsMobile
+            departments={departments}
+            onEdit={openEditDeptModal}
+            onDelete={confirmDeleteDept}
+          />
         ) : (
           <div className="superadmin-table-wrap">
             <table className="superadmin-table">
@@ -175,15 +195,7 @@ export default function SuperadminDepartmentsPage() {
                         <button
                           type="button"
                           className="sa-btn-delete"
-                          onClick={() => {
-                            showConfirm({
-                              title: 'ยืนยันการลบแผนก',
-                              content: `คุณแน่ใจหรือไม่ว่าต้องการลบแผนก "${dept.name}"? ผู้ใช้งานที่สังกัดแผนกนี้ (${dept.userCount || 0} คน) จะถูกปลดสังกัดแผนกโดยอัตโนมัติ (ไม่ถูกลบบัญชี)`,
-                              okText: 'ยืนยันลบแผนก',
-                              cancelText: 'ยกเลิก',
-                              onConfirm: () => handleDeleteDept(dept),
-                            })
-                          }}
+                          onClick={() => confirmDeleteDept(dept)}
                         >
                           <UserIcon name="Trash" size={14} />
                           <span>ลบ</span>
