@@ -1,6 +1,8 @@
+import UiButton from '@/components/ui/Button'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
 import { Link } from '@/routes/router'
+import BackButton from '@/components/ui/BackButton'
 import UserIcon from '@/components/ui/UserIcon'
 
 const searchLabels = {
@@ -12,7 +14,7 @@ const searchLabels = {
 }
 
 function AccountMenu() {
-  const { user, isAdminOrAbove, isSuperadmin, logout } = useAuth()
+  const { user, avatar, isAdminOrAbove, isSuperadmin, logout } = useAuth()
   const menuRef = useRef(null)
   const displayName = [user.firstName?.trim(), user.lastName?.trim()].filter(Boolean).join(' ') || user.username
   const department = user.department?.trim() || 'ยังไม่ระบุแผนก'
@@ -24,7 +26,7 @@ function AccountMenu() {
   return (
     <details className="dash-account" ref={menuRef}>
       <summary>
-        <b aria-hidden="true">{displayName.slice(0, 1).toUpperCase()}</b>
+        <b aria-hidden="true">{avatar ? <img src={`data:image/jpeg;base64,${avatar}`} alt="" /> : displayName.slice(0, 1).toUpperCase()}</b>
         <span className="dash-account-identity">
           <span className="dash-account-name" title={displayName}>{displayName}</span>
           <small className="dash-account-department" title={department}>{department}</small>
@@ -40,9 +42,7 @@ function AccountMenu() {
         <small>{user.isActive ? 'เปิดใช้งาน' : 'ปิดใช้งาน'}</small>
         {user.createdAt && <small>สมัครเมื่อ {new Date(user.createdAt).toLocaleDateString('th-TH')}</small>}
         <Link to="/settings" onClick={closeMenu}>ตั้งค่า</Link>
-        {isAdminOrAbove && <Link to="/admin">หน้าผู้ดูแลระบบ</Link>}
-        {isSuperadmin && <Link to="/superadmin">หน้าผู้ดูแลระบบสูงสุด</Link>}
-        <button onClick={logout}>ออกจากระบบ</button>
+        <UiButton unstyled onClick={logout}>ออกจากระบบ</UiButton>
       </div>
     </details>
   )
@@ -56,7 +56,7 @@ const pageTitleKeys = {
 
 const dashboardBackLink = { to: '/dashboard', label: 'backDashboard' }
 
-export default function AppHeader({ activePage, title, backLink = dashboardBackLink, query, onQueryChange, searchAction }) {
+export default function AppHeader({ activePage, title, backLink = dashboardBackLink, onBack, backLabel, query, onQueryChange, searchAction }) {
   const searchLabel = ({ cases: 'ค้นหาจุดเสี่ยง', videos: 'ค้นหาวิดีโอ', notifications: 'ค้นหาการแจ้งเตือน', superadmin: 'ค้นหาระบบ', 'superadmin-users': 'ค้นหาผู้ใช้' }[activePage] ?? 'ค้นหาจุดเสี่ยง')
   const isMap = activePage === 'map'
   const hasSearch = Boolean(onQueryChange)
@@ -70,16 +70,14 @@ export default function AppHeader({ activePage, title, backLink = dashboardBackL
   }, [searchExpanded])
 
   return (
-    <header className="dash-top" data-search={hasSearch}>
+    <header className={`dash-top${onBack ? ' dash-top--has-back-action' : ''}`} data-search={hasSearch}>
       {activePage !== 'overview' && (
-        <Link className="dash-map-back" to={backLink.to} aria-label="กลับหน้าแดชบอร์ด">
-          <UserIcon name="back" size={22} />
-        </Link>
+        <BackButton className={`dash-map-back${onBack ? ' dash-map-back--visible' : ''}`} to={onBack ? undefined : backLink.to} onClick={onBack} label={backLabel || 'กลับหน้าแดชบอร์ด'} />
       )}
       <h1 className="dash-page-title">{title}</h1>
       {hasSearch && <div className="dash-search" id={searchId} data-expanded={searchExpanded}>
         <label>
-          <UserIcon name="search" />
+          {activePage !== 'case-reviews' && <UserIcon name="search" />}
           <input
             ref={inputRef}
             type="search"
@@ -99,7 +97,7 @@ export default function AppHeader({ activePage, title, backLink = dashboardBackL
       </div>}
       <div className="dash-top-actions">
         {isMap && (
-          <button
+          <UiButton unstyled
             ref={searchToggle}
             className="dash-map-search-toggle"
             type="button"
@@ -109,7 +107,7 @@ export default function AppHeader({ activePage, title, backLink = dashboardBackL
             onClick={() => setSearchExpanded((expanded) => !expanded)}
           >
             <UserIcon name="search" />
-          </button>
+          </UiButton>
         )}
         <AccountMenu />
       </div>

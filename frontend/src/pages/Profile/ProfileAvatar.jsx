@@ -1,7 +1,9 @@
+import UiButton from '@/components/ui/Button'
 import { useRef, useState } from 'react'
-import { Button } from 'antd'
+import { Button as AntButton } from 'antd'
 import UserIcon from '@/components/ui/UserIcon'
 import { apiPut } from '@/services/api'
+import { useAuth } from '@/contexts/AuthContext'
 
 const avatarSize = 256
 const maxFileSize = 12 * 1024 * 1024
@@ -26,6 +28,7 @@ async function prepareAvatar(file) {
 }
 
 export default function ProfileAvatar({ displayName, initialAvatar }) {
+  const { setAvatar: setHeaderAvatar } = useAuth()
   const picker = useRef(null)
   const [avatar, setAvatar] = useState(initialAvatar)
   const [saving, setSaving] = useState(false)
@@ -49,6 +52,7 @@ export default function ProfileAvatar({ displayName, initialAvatar }) {
       const nextAvatar = await prepareAvatar(file)
       await apiPut('/users/me/avatar', { avatar: nextAvatar })
       setAvatar(nextAvatar)
+      setHeaderAvatar(nextAvatar)
       setSaved(true)
     } catch (error) {
       setError(error.status ? error.message : 'เปลี่ยนรูปโปรไฟล์ไม่สำเร็จ กรุณาลองอีกครั้ง')
@@ -66,13 +70,13 @@ export default function ProfileAvatar({ displayName, initialAvatar }) {
       </div>
       <div className="profile-avatar-controls">
         <input ref={picker} type="file" accept="image/jpeg,image/png,image/webp" onChange={changeAvatar} hidden />
-        <Button
+        <UiButton as={AntButton}
           icon={<UserIcon name="pencil" size={16} />}
           loading={saving}
           onClick={() => picker.current?.click()}
         >
           เปลี่ยนรูปโปรไฟล์
-        </Button>
+        </UiButton>
       </div>
       {error && <p className="profile-avatar-error" role="alert">{error}</p>}
       {saved && <p className="profile-avatar-status" role="status">บันทึกรูปโปรไฟล์แล้ว</p>}

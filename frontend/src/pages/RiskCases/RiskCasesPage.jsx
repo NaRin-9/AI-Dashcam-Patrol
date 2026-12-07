@@ -1,17 +1,20 @@
-import { useMemo, useState } from 'react'
+import UiButton from '@/components/ui/Button'
+import { useEffect, useMemo, useState } from 'react'
 import RiskDetails from '@/components/risk-cases/RiskDetails'
 import AppShell from '@/components/layout/app-shell/AppShell'
 import FilterPopover from '@/components/ui/FilterPopover'
 import useMediaQuery from '@/hooks/useMediaQuery'
-import useSurvey from '@/hooks/useSurvey'
+import { apiGet, apiPut, apiPutForm } from '@/services/api'
+import { useAuth } from '@/contexts/AuthContext'
 import { useSearchParams } from '@/routes/router'
 import RiskCasesDesktop from './RiskCasesDesktop'
 import RiskCasesMobile from './RiskCasesMobile'
-import { getRiskStatusLabel, riskLabels } from '@/utils/risk-case-format'
+import { getCaseStatusLabel, riskLabels } from '@/utils/risk-case-format'
 import './risk-case-list.css'
 
 const missingStatusValue = '__missing__'
 const missingStatusLabel = 'ยังไม่มีข้อมูล'
+const statusValue = (item) => item.reviewStatus ? `review:${item.reviewStatus}` : item.status ?? item.statusLabel ?? missingStatusValue
 const caseDayKey = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok' })
 const emptyFilters = () => ({ risk: [], status: [], date: 'all', from: '', to: '' })
 
@@ -24,21 +27,31 @@ function normalizeDate(value) {
 }
 
 export default function RiskCasesPage() {
-  const { data, error } = useSurvey()
+  const { isUser, user } = useAuth()
+  const [result, setResult] = useState({ data: null, error: false })
+  const { data, error } = result
+  useEffect(() => {
+    const request = new AbortController()
+    apiGet('/risk-cases', { signal: request.signal })
+      .then((data) => { if (!request.signal.aborted) setResult({ data, error: false }) })
+      .catch(() => { if (!request.signal.aborted) setResult({ data: null, error: true }) })
+    return () => request.abort()
+  }, [])
   const [query, setQuery] = useState('')
   const term = query.trim().toLowerCase()
   const [filters, setFilters] = useState(emptyFilters)
   const [selectedCase, setSelectedCase] = useState(null)
   const [searchParams, setSearchParams] = useSearchParams()
   const linkedCaseId = searchParams.get('case')
-  const openedCase = selectedCase ?? data?.cases?.find((item) => item.id === linkedCaseId)
+  const openedCaseId = selectedCase?.id ?? linkedCaseId
+  const openedCase = data?.cases?.find((item) => item.id === openedCaseId)
   const linkedCaseMissing = linkedCaseId && data && !openedCase && !error
   const isMobile = useMediaQuery('(max-width: 760px)')
   const statusOptions = useMemo(() => {
-    const values = new Set((data?.cases ?? []).map((item) => item.status ?? item.statusLabel ?? missingStatusValue))
+    const values = new Set((data?.cases ?? []).map(statusValue))
     return [...values]
       .sort((a, b) => (a === missingStatusValue ? 1 : b === missingStatusValue ? -1 : a.localeCompare(b, 'th')))
-      .map((value) => ({ value, label: value === missingStatusValue ? missingStatusLabel : getRiskStatusLabel(value) }))
+      .map((value) => ({ value, label: value === missingStatusValue ? missingStatusLabel : getCaseStatusLabel(value.startsWith('review:') ? { reviewStatus: value.slice(7) } : { status: value }) }))
   }, [data])
   const filterGroups = [
     {
@@ -60,7 +73,7 @@ export default function RiskCasesPage() {
         item.poleId?.toLowerCase().includes(term)
       if (!matchesSearch) return false
       if (filters.risk.length && !filters.risk.includes(item.riskLevel)) return false
-      const status = item.status ?? item.statusLabel ?? missingStatusValue
+      const status = statusValue(item)
       if (filters.status.length && !filters.status.includes(status)) return false
       const day = getDayKey(item.capturedAt)
       if (filters.date === 'today' && day !== today) return false
@@ -79,6 +92,34 @@ export default function RiskCasesPage() {
       next.delete('case')
       setSearchParams(next, { replace: true })
     }
+  }
+
+  async function updateStatus(status, note, photo) {
+    const path = `/risk-cases/${encodeURIComponent(openedCase.id)}/status`
+    let updated
+    if (status === 'resolved') {
+      const form = new FormData()
+      form.append('status', status)
+      form.append('note', note)
+      form.append('photo', photo)
+      updated = await apiPutForm(path, form)
+    } else {
+      updated = await apiPut(path, { status, note })
+    }
+    const changedAt = new Date().toISOString()
+    setResult((current) => ({
+      ...current,
+      data: {
+        ...current.data,
+        cases: current.data.cases.map((item) => item.id === openedCase.id ? {
+          ...item,
+          status: updated.status,
+          statusUpdatedAt: changedAt,
+          statusUpdatedBy: user?.username,
+          ...(status === 'resolved' ? { resolutionNote: note.trim(), resolvedAt: changedAt, hasResolutionPhoto: true, reviewStatus: 'pending', reviewNote: null, reviewedAt: null, reviewedBy: null } : {}),
+        } : item),
+      },
+    }))
   }
 
   const filterButton = (
@@ -110,11 +151,11 @@ export default function RiskCasesPage() {
           ) : (
             <RiskCasesDesktop cases={cases} data={data} filter={filterButton} onSelect={setSelectedCase} />
           )}
-          {error && <p className="dash-empty" role="alert">โหลดรายการจุดเสี่ยงไม่สำเร็จ <button onClick={() => window.location.reload()}>ลองอีกครั้ง</button></p>}
+          {error && <p className="dash-empty" role="alert">โหลดรายการจุดเสี่ยงไม่สำเร็จ <UiButton unstyled onClick={() => window.location.reload()}>ลองอีกครั้ง</UiButton></p>}
           {!error && !data && <p className="dash-empty" role="status">กำลังโหลดจุดเสี่ยง…</p>}
           {linkedCaseMissing && <p className="dash-empty" role="status">ไม่พบจุดเสี่ยงจากการแจ้งเตือนนี้</p>}
           {data && !cases.length && <p className="dash-empty" role="status">{term || hasFilters ? 'ไม่พบจุดเสี่ยงที่ตรงกับการค้นหา' : 'ยังไม่มีจุดเสี่ยงที่ยืนยันแล้ว'}</p>}
-          {openedCase && <RiskDetails riskCase={openedCase} onClose={closeDetails} />}
+          {openedCase && <RiskDetails riskCase={openedCase} onClose={closeDetails} onStatusChange={isUser ? updateStatus : undefined} />}
         </section>
       </div>
     </AppShell>

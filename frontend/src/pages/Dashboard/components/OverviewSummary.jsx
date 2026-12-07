@@ -1,12 +1,11 @@
-import UserIcon from '@/components/ui/UserIcon'
-import { Link } from '@/routes/router'
+import StatCards from '@/components/ui/StatCards'
 import { riskLabels } from '@/utils/risk-case-format'
 
 const bkkDateKey = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Asia/Bangkok',
 })
 
-export default function OverviewSummary({ cases, videos = null }) {
+export default function OverviewSummary({ cases, videos = null, riskCasesLink = '/risk-cases' }) {
   const todayKey = bkkDateKey.format(new Date())
   const todayCount = cases
     ? cases.filter((item) => item.capturedAt && bkkDateKey.format(new Date(item.capturedAt)) === todayKey).length
@@ -35,7 +34,7 @@ export default function OverviewSummary({ cases, videos = null }) {
       count: cases?.length,
       unit: 'จุด',
       note: todayCount > 0 ? `วันนี้เพิ่ม ${todayCount.toLocaleString('th-TH')} จุด` : 'รายการจากการสำรวจทั้งหมด',
-      to: '/risk-cases',
+      to: riskCasesLink,
     },
     {
       key: 'touching',
@@ -46,7 +45,7 @@ export default function OverviewSummary({ cases, videos = null }) {
       count: touchingCount,
       unit: 'จุด',
       note: 'เร่งด่วน · ต้องตรวจสอบทันที',
-      to: '/risk-cases',
+      to: riskCasesLink,
     },
     {
       key: 'near',
@@ -57,7 +56,7 @@ export default function OverviewSummary({ cases, videos = null }) {
       count: nearCount,
       unit: 'จุด',
       note: 'เฝ้าระวัง · วางแผนตัดแต่ง',
-      to: '/risk-cases',
+      to: riskCasesLink,
     },
     {
       key: 'videos',
@@ -71,29 +70,5 @@ export default function OverviewSummary({ cases, videos = null }) {
     },
   ]
 
-  return (
-    <dl className="dash-stats" aria-label="ยอดสรุปภาพรวม">
-      {metrics.map(({ key, kind, level, icon, label, count, unit, note, to }) => (
-        <div
-          className={`dash-stat dash-stat-${kind}`}
-          data-risk-level={level}
-          key={key}
-        >
-          <dt>
-            <Link to={to} className="dash-stat-link">
-              {label}
-            </Link>
-            <span className="dash-stat-icon" aria-hidden="true">
-              <UserIcon name={icon} size={18} />
-            </span>
-          </dt>
-          <dd>
-            <strong>{count === undefined ? '—' : count.toLocaleString('th-TH')}</strong>
-            {count !== undefined && <small>{unit}</small>}
-          </dd>
-          <p className="dash-stat-note">{note}</p>
-        </div>
-      ))}
-    </dl>
-  )
+  return <StatCards items={metrics} label="ยอดสรุปภาพรวม" />
 }

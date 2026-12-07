@@ -1,3 +1,4 @@
+import UiButton from '@/components/ui/Button'
 import { useId, useState } from 'react'
 import { DatePicker, Popover } from 'antd'
 import dayjs from 'dayjs'
@@ -47,16 +48,16 @@ export default function FilterPopover({ value, onApply, emptyValue, groups, acti
       </fieldset>}
     </div>
     <div className="shared-filter-footer">
-      <button type="button" className="shared-filter-clear" onClick={() => setDraft(emptyValue())}>ล้างตัวกรอง</button>
-      <button type="button" className="shared-filter-apply" disabled={Boolean(invalidDates)} onClick={() => { onApply(draft); setOpen(false) }}>ใช้ตัวกรอง</button>
+      <UiButton unstyled type="button" className="shared-filter-clear" onClick={() => setDraft(emptyValue())}>ล้างตัวกรอง</UiButton>
+      <UiButton unstyled type="button" className="shared-filter-apply" disabled={Boolean(invalidDates)} onClick={() => { onApply(draft); setOpen(false) }}>ใช้ตัวกรอง</UiButton>
     </div>
   </div>
 
   return <span className={mobile ? 'shared-filter-mobile' : 'shared-filter-desktop'}>
     <Popover trigger="click" placement="bottomRight" open={open} onOpenChange={(next) => { if (next) { setDraft(value); setSearch('') } setOpen(next) }} content={content}>
-      <button type="button" className="shared-filter-button" aria-label={ariaLabel} aria-expanded={open} data-active={active}>
+      <UiButton unstyled type="button" className="shared-filter-button" aria-label={ariaLabel} aria-expanded={open} data-active={active}>
         <Funnel size={20} aria-hidden="true" /><span>ตัวกรอง</span>
-      </button>
+      </UiButton>
     </Popover>
   </span>
 }

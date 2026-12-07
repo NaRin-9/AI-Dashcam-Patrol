@@ -1,9 +1,11 @@
+import UiButton from '@/components/ui/Button'
 import { useEffect, useState } from 'react'
 import { Dropdown, Input, message, Modal } from 'antd'
 import { EllipsisVertical, Play } from 'lucide-react'
 import Icon from '@/components/ui/UserIcon'
 import AppShell from '@/components/layout/app-shell/AppShell'
 import { showConfirm } from '@/components/ui/ConfirmDialog'
+import { useAuth } from '@/contexts/AuthContext'
 import { useSearchParams } from '@/routes/router'
 import { apiDelete, apiGet, apiPut } from '@/services/api'
 import VideoUpload from './components/VideoUpload'
@@ -24,6 +26,7 @@ const uploadTime = new Intl.DateTimeFormat('th-TH', {
 })
 
 export default function MyVideosPage() {
+  const { user, isAdmin } = useAuth()
   const [query, setQuery] = useState('')
   const [selectedVideoId, setSelectedVideoId] = useState(null)
   const [searchParams, setSearchParams] = useSearchParams()
@@ -49,9 +52,14 @@ export default function MyVideosPage() {
   }, [requestVersion])
 
   const term = query.trim().toLowerCase()
-  const visible = result.videos.filter((video) => video.name.toLowerCase().includes(term))
+  const visible = result.videos.filter((video) => video.name.toLowerCase().includes(term) || (isAdmin && video.uploaderName?.toLowerCase().includes(term)))
+  const linkedVideo = result.videos.find((video) => video.id === linkedVideoId)
   const selectedVideo = result.videos.find((video) => video.id === (selectedVideoId ?? linkedVideoId))
-  const linkedVideoMissing = linkedVideoId && !selectedVideo && !loading && !result.error
+  const linkedVideoMissing = linkedVideoId && !linkedVideo && !loading && !result.error
+
+  useEffect(() => {
+    if (!loading && linkedVideoId) document.getElementById(`video-${linkedVideoId}`)?.scrollIntoView({ block: 'nearest' })
+  }, [linkedVideoId, loading])
 
   function closePlayer() {
     setSelectedVideoId(null)
@@ -112,89 +120,100 @@ export default function MyVideosPage() {
   return (
     <AppShell
       activePage="videos"
-      title="วิดีโอของฉัน"
+      title={isAdmin ? 'สถานะวิดีโอทั้งหมด' : 'วิดีโอของฉัน'}
       query={query}
       onQueryChange={setQuery}
     >
       <div className="dash-grid my-videos-grid">
         <section className="dash-panel my-videos" aria-label="สถานะวิดีโอ" aria-busy={loading}>
-        <header>
-          <h2>สถานะการประมวลผล</h2>
-          <VideoUpload onUploaded={refresh} />
-        </header>
-        {loading && <p className="dash-empty" role="status">กำลังโหลดสถานะวิดีโอ…</p>}
-        {!loading && result.error && <p className="dash-empty" role="alert">โหลดรายการวิดีโอไม่สำเร็จ กรุณาลองโหลดหน้าใหม่</p>}
-        {linkedVideoMissing && <p className="dash-empty" role="status">ไม่พบวิดีโอจากการแจ้งเตือนนี้</p>}
-        {!loading && !result.error && !visible.length && (
-          <p className="dash-empty">{term ? 'ไม่พบวิดีโอที่ตรงกับชื่อไฟล์นี้' : 'ยังไม่มีวิดีโอที่อัปโหลด'}</p>
-        )}
-        {visible.length > 0 && <ul className="my-videos-list">
-          {visible.map((video) => (
-            <li key={video.id}>
-              <span className="my-videos-icon"><Icon name="video" /></span>
-              <div className="my-videos-file">
-                <strong>{video.name}</strong>
-                <small>
-                  <time dateTime={video.createdAt}>{uploadTime.format(new Date(video.createdAt))}</time>
-                  {' · '}{(video.sizeBytes / (1024 * 1024)).toLocaleString('th-TH', { maximumFractionDigits: 1 })} MB
-                </small>
-              </div>
-              <div className="my-videos-row-actions">
-                <span className="my-videos-status" data-status={video.status}>
-                  {statusLabels[video.status] ?? 'ไม่ทราบสถานะ'}
-                </span>
-                <button
-                  type="button"
-                  className="my-videos-play"
-                  aria-label={`ดูวิดีโอ ${video.name}`}
-                  aria-haspopup="dialog"
-                  onClick={() => setSelectedVideoId(video.id)}
-                >
-                  <Play size={16} aria-hidden="true" /> ดูวิดีโอ
-                </button>
-                <Dropdown
-                  trigger={['click']}
-                  placement="bottomRight"
-                  menu={{
-                    items: [
-                      { key: 'rename', label: 'เปลี่ยนชื่อวิดีโอ' },
-                      { key: 'remove', label: 'ลบออกจากรายการ', danger: true },
-                    ],
-                    onClick: ({ key }) => key === 'rename' ? openRename(video) : confirmRemove(video),
-                  }}
-                >
-                  <button type="button" className="my-videos-row-action" aria-label={`จัดการวิดีโอ ${video.name}`} aria-haspopup="menu">
-                    <EllipsisVertical size={20} aria-hidden="true" />
-                  </button>
-                </Dropdown>
-              </div>
-            </li>
-          ))}
-        </ul>}
-        <Modal
-          title="เปลี่ยนชื่อวิดีโอ"
-          open={Boolean(renameVideo)}
-          centered
-          okText="บันทึก"
-          cancelText="ยกเลิก"
-          confirmLoading={renameSaving}
-          onOk={saveRename}
-          onCancel={() => !renameSaving && setRenameVideo(null)}
-        >
-          <div className="video-rename-field">
-            <label htmlFor="rename-video-input">ชื่อวิดีโอ</label>
-            <Input
-              id="rename-video-input"
-              value={renameValue}
-              maxLength={255}
-              showCount
-              autoFocus
-              onChange={(event) => setRenameValue(event.target.value)}
-              onPressEnter={saveRename}
-            />
-          </div>
-        </Modal>
-        {selectedVideo && <VideoPlayer key={selectedVideo.id} video={selectedVideo} onClose={closePlayer} />}
+          <header>
+            <h2>{isAdmin ? 'สถานะการประมวลผลวิดีโอทั้งหมด' : 'สถานะการประมวลผล'}</h2>
+            <VideoUpload onUploaded={refresh} />
+          </header>
+          {loading && <p className="dash-empty" role="status">กำลังโหลดสถานะวิดีโอ…</p>}
+          {!loading && result.error && <p className="dash-empty" role="alert">โหลดรายการวิดีโอไม่สำเร็จ กรุณาลองโหลดหน้าใหม่</p>}
+          {linkedVideoMissing && <p className="dash-empty" role="status">ไม่พบวิดีโอจากการแจ้งเตือนนี้</p>}
+          {!loading && !result.error && !visible.length && (
+            <p className="dash-empty">{term ? 'ไม่พบวิดีโอที่ตรงกับชื่อไฟล์นี้' : 'ยังไม่มีวิดีโอที่อัปโหลด'}</p>
+          )}
+          {visible.length > 0 && <ul className="my-videos-list">
+            {visible.map((video) => (
+              <li key={video.id} id={`video-${video.id}`} className={linkedVideoId === video.id ? 'my-videos-linked' : undefined}>
+                <span className="my-videos-icon"><Icon name="video" /></span>
+                <div className="my-videos-file">
+                  <strong>{video.name}</strong>
+                  <small>
+                    <time dateTime={video.createdAt}>{uploadTime.format(new Date(video.createdAt))}</time>
+                    {' · '}{(video.sizeBytes / (1024 * 1024)).toLocaleString('th-TH', { maximumFractionDigits: 1 })} MB
+                    {isAdmin && video.uploaderName && <> · อัปโหลดโดย {video.uploaderName}</>}
+                  </small>
+                </div>
+                <div className="my-videos-row-actions">
+                  <span className="my-videos-status" data-status={video.status}>
+                    {statusLabels[video.status] ?? 'ไม่ทราบสถานะ'}
+                  </span>
+                  <UiButton unstyled
+                    type="button"
+                    className="my-videos-play"
+                    aria-label={`ดูวิดีโอ ${video.name}`}
+                    aria-haspopup="dialog"
+                    onClick={() => setSelectedVideoId(video.id)}
+                  >
+                    <Play size={16} aria-hidden="true" /> ดูวิดีโอ
+                  </UiButton>
+                  {video.uploadedBy === user?.id ? (
+                    <Dropdown
+                      trigger={['click']}
+                      placement="bottomRight"
+                      menu={{
+                        items: [
+                          { key: 'rename', label: 'เปลี่ยนชื่อวิดีโอ' },
+                          { key: 'remove', label: 'ลบออกจากรายการ', danger: true },
+                        ],
+                        onClick: ({ key }) => (key === 'rename' ? openRename(video) : confirmRemove(video)),
+                      }}
+                    >
+                      <UiButton
+                        unstyled
+                        type="button"
+                        className="my-videos-row-action"
+                        aria-label={`จัดการวิดีโอ ${video.name}`}
+                        aria-haspopup="menu"
+                      >
+                        <EllipsisVertical size={20} aria-hidden="true" />
+                      </UiButton>
+                    </Dropdown>
+                    ) : (
+                     <span className="my-videos-row-action-spacer" aria-hidden="true" /> )
+                }
+                </div>
+              </li>
+            ))}
+          </ul>}
+          <Modal
+            title="เปลี่ยนชื่อวิดีโอ"
+            open={Boolean(renameVideo)}
+            centered
+            okText="บันทึก"
+            cancelText="ยกเลิก"
+            confirmLoading={renameSaving}
+            onOk={saveRename}
+            onCancel={() => !renameSaving && setRenameVideo(null)}
+          >
+            <div className="video-rename-field">
+              <label htmlFor="rename-video-input">ชื่อวิดีโอ</label>
+              <Input
+                id="rename-video-input"
+                value={renameValue}
+                maxLength={255}
+                showCount
+                autoFocus
+                onChange={(event) => setRenameValue(event.target.value)}
+                onPressEnter={saveRename}
+              />
+            </div>
+          </Modal>
+          {selectedVideo && <VideoPlayer key={selectedVideo.id} video={selectedVideo} onClose={closePlayer} />}
         </section>
       </div>
     </AppShell>

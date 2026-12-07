@@ -1,3 +1,4 @@
+import UiButton from '@/components/ui/Button'
 import { useState } from 'react'
 
 // ช่องกรอกข้อความ: label + input + ข้อความ error (ใช้ trailing ใส่ปุ่มท้ายช่องได้)
@@ -33,7 +34,7 @@ export function PasswordField(props) {
       {...props}
       type={show ? 'text' : 'password'}
       trailing={
-        <button
+        <UiButton unstyled
           type="button"
           className="field-eye"
           aria-label={show ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'}
@@ -45,7 +46,7 @@ export function PasswordField(props) {
             <circle cx="12" cy="12" r="3.2" />
             {!show && <path d="M4 20 20 4" />}
           </svg>
-        </button>
+        </UiButton>
       }
     />
   )

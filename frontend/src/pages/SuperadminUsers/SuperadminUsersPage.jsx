@@ -1,3 +1,4 @@
+import UiButton from '@/components/ui/Button'
 import { useState, useEffect, useCallback } from 'react'
 import AppShell from '@/components/layout/app-shell/AppShell'
 import UserFormModal from '@/components/admin/UserFormModal'
@@ -235,7 +236,7 @@ export default function SuperadminUsersPage() {
             </h2>
             <p>แอดมินสามารถเพิ่ม ลบ และแก้ไขสิทธิ์ได้ทั้ง User, Admin, และ Super Admin พร้อมระบุชื่อ-นามสกุล และแผนก</p>
           </div>
-          <button
+          <UiButton unstyled
             className="superadmin-btn-primary"
             onClick={() => {
               setSelectedUser(null)
@@ -259,36 +260,36 @@ export default function SuperadminUsersPage() {
               <line x1="5" y1="12" x2="19" y2="12" />
             </svg>
             เพิ่มผู้ใช้งานใหม่
-          </button>
+          </UiButton>
         </div>
 
         {/* Role Filters */}
         <div className="superadmin-table-filters">
           <div className="superadmin-role-filter-pills">
-            <button
+            <UiButton unstyled
               className={`superadmin-role-pill ${userRoleFilter === 'all' ? 'active' : ''}`}
               onClick={() => setUserRoleFilter('all')}
             >
               ทั้งหมด ({users.length})
-            </button>
-            <button
+            </UiButton>
+            <UiButton unstyled
               className={`superadmin-role-pill ${userRoleFilter === 'user' ? 'active' : ''}`}
               onClick={() => setUserRoleFilter('user')}
             >
               User ({users.filter((u) => u.role === 'user').length})
-            </button>
-            <button
+            </UiButton>
+            <UiButton unstyled
               className={`superadmin-role-pill ${userRoleFilter === 'admin' ? 'active' : ''}`}
               onClick={() => setUserRoleFilter('admin')}
             >
               Admin ({users.filter((u) => u.role === 'admin').length})
-            </button>
-            <button
+            </UiButton>
+            <UiButton unstyled
               className={`superadmin-role-pill ${userRoleFilter === 'superadmin' ? 'active' : ''}`}
               onClick={() => setUserRoleFilter('superadmin')}
             >
               Super Admin ({users.filter((u) => u.role === 'superadmin').length})
-            </button>
+            </UiButton>
           </div>
         </div>
 

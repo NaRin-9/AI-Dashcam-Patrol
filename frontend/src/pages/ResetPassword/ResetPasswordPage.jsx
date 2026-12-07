@@ -1,3 +1,4 @@
+import UiButton from '@/components/ui/Button'
 import { useState } from 'react'
 import AuthShell from '@/components/ui/AuthShell'
 import TextField, { PasswordField } from '@/components/ui/TextField'
@@ -65,9 +66,9 @@ export default function ResetPasswordPage() {
           onChange={onChange}
           error={errors.confirm}
         />
-        <button type="submit" className="btn btn-gold auth-btn">
+        <UiButton unstyled type="submit" className="btn btn-gold auth-btn">
           Reset Password
-        </button>
+        </UiButton>
         <Link className="auth-link" to="/login">
           Back to Log In
         </Link>

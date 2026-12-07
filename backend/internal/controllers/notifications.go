@@ -1,6 +1,7 @@
 package controllers
 
 import (
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -13,11 +14,175 @@ import (
 )
 
 type NotificationsController struct {
+	db  *sql.DB
 	hub *services.NotificationHub
 }
 
-func NewNotificationsController(hub *services.NotificationHub) *NotificationsController {
-	return &NotificationsController{hub: hub}
+func NewNotificationsController(db *sql.DB, hub *services.NotificationHub) *NotificationsController {
+	return &NotificationsController{db: db, hub: hub}
+}
+
+type notificationItem struct {
+	ID        string    `json:"id"`
+	Kind      string    `json:"kind"`
+	Title     string    `json:"title"`
+	Message   string    `json:"message"`
+	Timestamp time.Time `json:"timestamp"`
+	Path      string    `json:"path"`
+}
+
+// List uses the current role and ownership at request time, including after a role change.
+func (ctrl *NotificationsController) List(c *gin.Context) {
+	user := middleware.GetCurrentUser(c)
+	items := make([]notificationItem, 0)
+	if user.RoleName == "superadmin" {
+		c.JSON(http.StatusOK, gin.H{"items": items})
+		return
+	}
+	videoQuery := `SELECT v.id, v.original_name, v.status, v.created_at, v.processed_at,
+		EXISTS (
+			SELECT 1 FROM detections d WHERE d.video_id = v.id
+			AND NOT EXISTS (SELECT 1 FROM detection_reviews r WHERE r.detection_id = d.id AND r.decision IS NOT NULL))
+		FROM video_uploads v WHERE v.deleted_at IS NULL`
+	args := []any{}
+	if user.RoleName == "user" {
+		videoQuery += ` AND v.uploaded_by = $1`
+		args = append(args, user.ID)
+	}
+	videoQuery += ` ORDER BY v.created_at DESC`
+	rows, err := ctrl.db.QueryContext(c.Request.Context(), videoQuery, args...)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "โหลดการแจ้งเตือนไม่สำเร็จ"})
+		return
+	}
+	for rows.Next() {
+		var id, name, status string
+		var created time.Time
+		var processed sql.NullTime
+		var pendingReview bool
+		if err = rows.Scan(&id, &name, &status, &created, &processed, &pendingReview); err != nil {
+			break
+		}
+		if user.RoleName == "admin" {
+			items = append(items, notificationItem{"video:" + id + ":queued", "queued", "มีวิดีโอใหม่เข้ามา", name + " · รอประมวลผล", created, "/my-videos?video=" + id})
+		} else {
+			items = append(items, notificationItem{"video:" + id + ":queued", "queued", "อัปโหลดวิดีโอแล้ว", name + " · รอประมวลผล", created, "/my-videos?video=" + id})
+		}
+		if status == "processing" {
+			at := created
+			path := "/my-videos?video=" + id
+			items = append(items, notificationItem{"video:" + id + ":processing", "processing", "กำลังประมวลผลวิดีโอ", name, at, path})
+		}
+		if status == "processed" || status == "failed" {
+			at := created
+			if processed.Valid {
+				at = processed.Time
+			}
+			title := "ประมวลผลวิดีโอเสร็จแล้ว"
+			path := "/my-videos?video=" + id
+			if user.RoleName == "admin" && status == "processed" && pendingReview {
+				title = "ประมวลผลเสร็จแล้ว · ตรวจสอบเฟรมที่ตรวจจับ"
+				path = "/reviews"
+			}
+			if status == "failed" {
+				title = "ประมวลผลวิดีโอไม่สำเร็จ"
+			}
+			items = append(items, notificationItem{"video:" + id + ":" + status, status, title, name, at, path})
+		}
+	}
+	if err == nil {
+		err = rows.Err()
+	}
+	rows.Close()
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "โหลดการแจ้งเตือนไม่สำเร็จ"})
+		return
+	}
+	if user.RoleName == "user" {
+		rows, err = ctrl.db.QueryContext(c.Request.Context(), `SELECT r.detection_id, rc.case_code, d.risk_level, v.original_name, r.reviewed_at
+			FROM detection_reviews r JOIN detections d ON d.id = r.detection_id JOIN video_uploads v ON v.id = d.video_id
+			JOIN risk_cases rc ON rc.id = d.risk_case_id
+			WHERE r.decision = 'confirmed' ORDER BY r.reviewed_at DESC`)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "โหลดการแจ้งเตือนไม่สำเร็จ"})
+			return
+		}
+		for rows.Next() {
+			var id int64
+			var code, level, name string
+			var at time.Time
+			if err = rows.Scan(&id, &code, &level, &name, &at); err != nil {
+				break
+			}
+			items = append(items, notificationItem{fmt.Sprintf("risk:%d:confirmed", id), "confirmed", "ยืนยันเฟรมเป็นจุดเสี่ยงแล้ว", name + " · ระดับความเสี่ยง " + level, at, "/risk-cases?case=" + code})
+		}
+		if err == nil {
+			err = rows.Err()
+		}
+		rows.Close()
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "โหลดการแจ้งเตือนไม่สำเร็จ"})
+			return
+		}
+	}
+	if user.RoleName == "admin" || user.RoleName == "user" {
+		query := `SELECT case_code, review_status, COALESCE(review_note, ''),
+		                 status_updated_at, reviewed_at
+		          FROM risk_cases WHERE review_status IS NOT NULL`
+		args := []any{}
+		if user.RoleName == "admin" {
+			query += ` AND review_status = 'pending'`
+		} else {
+			query += ` AND status_updated_by = $1 AND review_status IN ('pending', 'approved', 'rework')`
+			args = append(args, user.ID)
+		}
+		rows, err = ctrl.db.QueryContext(c.Request.Context(), query, args...)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "โหลดการแจ้งเตือนไม่สำเร็จ"})
+			return
+		}
+		for rows.Next() {
+			var code, status, note string
+			var submittedAt, reviewedAt sql.NullTime
+			if err = rows.Scan(&code, &status, &note, &submittedAt, &reviewedAt); err != nil {
+				break
+			}
+			at := time.Now()
+			if submittedAt.Valid {
+				at = submittedAt.Time
+			}
+			title := "มีงานรอตรวจรับ"
+			message := "เคส " + code + " ส่งภาพหลังดำเนินงานแล้ว"
+			path := "/case-reviews?case=" + code
+			if user.RoleName == "user" {
+				path = "/risk-cases?case=" + code
+				if reviewedAt.Valid {
+					at = reviewedAt.Time
+				}
+				if status == "pending" {
+					title = "ส่งงานแล้ว รอตรวจรับ"
+					message = "เคส " + code + " ส่งภาพหลังดำเนินงานแล้ว"
+				} else if status == "approved" {
+					title = "งานผ่านการตรวจรับแล้ว"
+					message = "เคส " + code + " เสร็จสิ้น"
+				} else {
+					title = "งานถูกส่งกลับแก้ไข"
+					message = "เคส " + code + " · " + note
+				}
+			}
+			items = append(items, notificationItem{"case:" + code + ":" + status + ":" + at.Format(time.RFC3339Nano), status, title, message, at, path})
+		}
+		if err == nil {
+			err = rows.Err()
+		}
+		rows.Close()
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "โหลดการแจ้งเตือนไม่สำเร็จ"})
+			return
+		}
+	}
+	c.Header("Cache-Control", "no-store")
+	c.JSON(http.StatusOK, gin.H{"items": items})
 }
 
 // Stream เปิด connection สำหรับรับการแจ้งเตือนใหม่แบบ Server-Sent Events

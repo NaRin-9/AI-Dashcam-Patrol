@@ -1,5 +1,6 @@
+import UiButton from '@/components/ui/Button'
 import { useState } from 'react'
-import { Alert, Button, Switch } from 'antd'
+import { Alert, Button as AntButton, Switch } from 'antd'
 import { useNotificationAlerts } from '@/contexts/NotificationContext'
 
 export default function NotificationSettings() {
@@ -28,7 +29,7 @@ export default function NotificationSettings() {
           type="error"
           showIcon
           title="โหลดการตั้งค่าการแจ้งเตือนไม่สำเร็จ"
-          action={<Button onClick={retryPreferences}>ลองอีกครั้ง</Button>}
+          action={<UiButton as={AntButton} onClick={retryPreferences}>ลองอีกครั้ง</UiButton>}
         />
       ) : !notificationPreferences ? (
         <p className="dash-empty" role="status">กำลังโหลดการตั้งค่าการแจ้งเตือน...</p>

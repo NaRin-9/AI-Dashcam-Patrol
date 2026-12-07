@@ -1,7 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { useAuth } from './AuthContext'
 import { apiGet, apiPut, apiStream } from '@/services/api'
-import { riskLabels } from '@/utils/risk-case-format'
 import Toast from '@/components/ui/Toast'
 
 const NotificationContext = createContext(null)
@@ -26,25 +25,6 @@ function readIdsFor(userId) {
   } catch {
     return new Set()
   }
-}
-
-function getItems(surveyData, videos) {
-  const riskItems = (surveyData?.cases ?? []).map((item) => {
-    const level = item.riskLevel === 'touching' ? 'touching' : 'near'
-    return {
-      id: `risk:${item.id}`,
-      title: `ตรวจพบจุดเสี่ยง ${item.id}`,
-      message: riskLabels[level] || 'จุดเสี่ยงแนวสายไฟ',
-      timeMs: Date.parse(item.capturedAt) || 0,
-    }
-  })
-  const videoItems = (videos ?? []).map((video) => ({
-    id: `video:${video.id}:${video.status}`,
-    title: video.name,
-    message: 'มีการอัปเดตสถานะวิดีโอ',
-    timeMs: Date.parse(video.createdAt) || 0,
-  }))
-  return [...riskItems, ...videoItems]
 }
 
 async function consumeStream(signal, onEvent) {
@@ -123,10 +103,14 @@ export function NotificationProvider({ children }) {
 
   const refresh = useCallback(async () => {
     if (!isAuthenticated) return
-    const [surveyResult, videosResult] = await Promise.allSettled([apiGet('/live-map'), apiGet('/videos')])
-    if (surveyResult.status !== 'fulfilled' || videosResult.status !== 'fulfilled') return
+    let videosResult
+    try {
+      videosResult = await apiGet('/notifications')
+    } catch {
+      return
+    }
 
-    const items = getItems(surveyResult.value, videosResult.value?.videos ?? [])
+    const items = videosResult.items ?? []
     const ids = new Set(items.map((item) => item.id))
     const readIds = readIdsFor(userId)
     setUnreadCount([...ids].filter((id) => !readIds.has(id)).length)
@@ -134,7 +118,7 @@ export function NotificationProvider({ children }) {
     if (knownIds.current) {
       const newItem = items
         .filter((item) => !knownIds.current.has(item.id) && showNotification(item.id))
-        .sort((a, b) => b.timeMs - a.timeMs)[0]
+        .sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp))[0]
       if (newItem) setToast({ title: 'มีแจ้งเตือนใหม่', message: `${newItem.title} · ${newItem.message}` })
     }
     knownIds.current = ids
@@ -149,16 +133,10 @@ export function NotificationProvider({ children }) {
       return
     }
     const id = event.id || notification.id
-    if (typeof id !== 'string' || !id || knownIds.current?.has(id)) return
-    knownIds.current ??= new Set()
-    knownIds.current.add(id)
-    if (!readIdsFor(userId).has(id)) setUnreadCount((current) => current + 1)
-    if (!showNotification(id)) return
-    setToast({
-      title: 'มีแจ้งเตือนใหม่',
-      message: [notification.title, notification.message].filter(Boolean).join(' · '),
-    })
-  }, [showNotification, userId])
+    if (typeof id !== 'string' || knownIds.current?.has(id)) return
+    refresh()
+    window.dispatchEvent(new Event('notification-updated'))
+  }, [refresh])
 
   useEffect(() => {
     knownIds.current = null
@@ -180,6 +158,7 @@ export function NotificationProvider({ children }) {
       if (active && !controller.signal.aborted) reconnectTimer = window.setTimeout(connect, 3000)
     }
     connect()
+    const pollTimer = window.setInterval(refresh, 30000)
     const syncReadState = () => refresh()
     window.addEventListener('storage', syncReadState)
     window.addEventListener('notifications-read', syncReadState)
@@ -187,6 +166,7 @@ export function NotificationProvider({ children }) {
       active = false
       controller.abort()
       window.clearTimeout(reconnectTimer)
+      window.clearInterval(pollTimer)
       window.removeEventListener('storage', syncReadState)
       window.removeEventListener('notifications-read', syncReadState)
     }

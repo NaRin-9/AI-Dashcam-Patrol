@@ -1,5 +1,6 @@
+import UiButton from '@/components/ui/Button'
 import { useState } from 'react'
-import { Alert, Button, Input } from 'antd'
+import { Alert, Button as AntButton, Input } from 'antd'
 import { KeyRound } from 'lucide-react'
 import { apiPut } from '@/services/api'
 import SettingsLink from './SettingsLink'
@@ -82,7 +83,7 @@ export function ChangePassword() {
         ))}
         {error && <Alert type="error" showIcon title={{ passwordShort: 'รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร', passwordLong: 'รหัสผ่านยาวเกินไป', passwordMismatch: 'รหัสผ่านไม่ตรงกัน', passwordError: 'เปลี่ยนรหัสผ่านไม่สำเร็จ' }[error]} />}
         {saved && <p className="settings-success" role="status">บันทึกรหัสผ่านแล้ว</p>}
-        <Button type="primary" htmlType="submit" loading={saving}>เปลี่ยนรหัสผ่าน</Button>
+        <UiButton as={AntButton} type="primary" htmlType="submit" loading={saving}>เปลี่ยนรหัสผ่าน</UiButton>
       </form>
     </section>
   )

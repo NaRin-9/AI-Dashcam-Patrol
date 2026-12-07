@@ -1,4 +1,5 @@
-import { captureTime, getRiskStatusLabel, riskLabels } from '@/utils/risk-case-format'
+import UiButton from '@/components/ui/Button'
+import { captureTime, getCaseStatusLabel, riskLabels } from '@/utils/risk-case-format'
 
 export default function RiskCasesMobile({ cases, data, onSelect }) {
   return (
@@ -9,11 +10,11 @@ export default function RiskCasesMobile({ cases, data, onSelect }) {
           const [longitude, latitude] = item.confirmedLocation
           return (
             <li key={item.id}>
-              <button type="button" className="risk-mobile-card" aria-haspopup="dialog" onClick={() => onSelect(item)}>
+              <UiButton unstyled type="button" className="risk-mobile-card" aria-haspopup="dialog" onClick={() => onSelect(item)}>
                 <span className="risk-mobile-card-header">
                   <strong>{item.id}</strong>
                   <span className={item.status || item.statusLabel ? 'risk-list-status' : 'risk-list-status is-missing'}>
-                    {getRiskStatusLabel(item.status ?? item.statusLabel)}
+                    {getCaseStatusLabel(item)}
                   </span>
                 </span>
                 <span className="risk-mobile-card-detail">
@@ -21,7 +22,7 @@ export default function RiskCasesMobile({ cases, data, onSelect }) {
                   <span>พิกัด {latitude.toFixed(5)}, {longitude.toFixed(5)}</span>
                   <time dateTime={item.capturedAt}>{captureTime.format(new Date(item.capturedAt))}</time>
                 </span>
-              </button>
+              </UiButton>
             </li>
           )
         })}

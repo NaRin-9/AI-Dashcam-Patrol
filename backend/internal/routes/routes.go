@@ -18,6 +18,8 @@ type Dependencies struct {
 	RiskReportsController   *controllers.RiskReportsController
 	VideoUploadsController  *controllers.VideoUploadsController
 	NotificationsController *controllers.NotificationsController
+	ReviewsController       *controllers.ReviewsController
+	LiveMapController       *controllers.LiveMapController
 	JWTSecret               string
 	AllowedOrigin           string
 }
@@ -62,8 +64,19 @@ func Setup(deps Dependencies) *gin.Engine {
 
 			// Data endpoints
 			authenticated.GET("/risk-reports", deps.RiskReportsController.ListRiskReports)
-			authenticated.GET("/live-map", controllers.GetLiveMap)
+			if deps.LiveMapController != nil {
+				authenticated.GET("/live-map", deps.LiveMapController.GetLiveMap)
+				authenticated.GET("/risk-cases", deps.LiveMapController.GetRiskCases)
+				authenticated.GET("/risk-cases/:id/resolution-photo", deps.LiveMapController.GetResolutionPhoto)
+				cases := authenticated.Group("/risk-cases")
+				cases.Use(middleware.RequireRole("user"))
+				cases.PUT("/:id/status", deps.LiveMapController.UpdateRiskCaseStatus)
+				caseReviews := authenticated.Group("/risk-cases")
+				caseReviews.Use(middleware.RequireRole("admin"))
+				caseReviews.PUT("/:id/review", deps.LiveMapController.ReviewRiskCase)
+			}
 			if deps.NotificationsController != nil {
+				authenticated.GET("/notifications", deps.NotificationsController.List)
 				authenticated.GET("/notifications/stream", deps.NotificationsController.Stream)
 			}
 			if deps.DepartmentController != nil {
@@ -71,11 +84,20 @@ func Setup(deps Dependencies) *gin.Engine {
 				authenticated.GET("/departments/:id", deps.DepartmentController.Get)
 			}
 			if deps.VideoUploadsController != nil {
-				authenticated.GET("/videos", deps.VideoUploadsController.ListMine)
+				authenticated.GET("/videos", deps.VideoUploadsController.ListVisible)
 				authenticated.POST("/videos", deps.VideoUploadsController.Upload)
 				authenticated.PUT("/videos/:id", deps.VideoUploadsController.RenameMine)
 				authenticated.GET("/videos/:id/playback", deps.VideoUploadsController.CreatePlayback)
 				authenticated.DELETE("/videos/:id", deps.VideoUploadsController.DeleteMine)
+			}
+
+			// เฉพาะ Admin ที่ตรวจและอนุมัติเฟรม
+			if deps.ReviewsController != nil {
+				reviews := authenticated.Group("")
+				reviews.Use(middleware.RequireRole("admin"))
+				reviews.GET("/reviews", deps.ReviewsController.ListPending)
+				reviews.GET("/reviews/:id/frame", deps.ReviewsController.Frame)
+				reviews.POST("/reviews/:id/decision", deps.ReviewsController.Decide)
 			}
 
 			// Admin & Superadmin endpoints (จัดการผู้ใช้: เพิ่ม ลบ แก้ไข ทั้ง user, admin, superadmin)

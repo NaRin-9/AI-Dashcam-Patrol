@@ -1,3 +1,4 @@
+import UiButton from '@/components/ui/Button'
 import { useState, useEffect } from 'react'
 import LoadingOverlay from './components/LoadingOverlay'
 import { Link, useNavigate } from '@/routes/router'
@@ -211,7 +212,7 @@ export default function LoginPage() {
                   onChange={onChange}
                   disabled={loading}
                 />
-                <button
+                <UiButton unstyled
                   type="button"
                   className="clean-eye-btn"
                   onClick={() => setShowPassword(!showPassword)}
@@ -228,7 +229,7 @@ export default function LoginPage() {
                       <circle cx="12" cy="12" r="3" />
                     </svg>
                   )}
-                </button>
+                </UiButton>
               </div>
               {errors.password && <p className="login-clean-field-error">{errors.password}</p>}
             </div>
@@ -249,7 +250,7 @@ export default function LoginPage() {
             </div>
 
             {/* Submit Button */}
-            <button type="submit" className="login-clean-submit-btn" disabled={loading}>
+            <UiButton unstyled type="submit" className="login-clean-submit-btn" disabled={loading}>
               <span>{loading ? (isTH ? 'กำลังเข้าสู่ระบบ...' : 'Signing in...') : (isTH ? 'เข้าสู่ระบบ (Log in)' : 'Log in')}</span>
               {!loading && (
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="clean-btn-arrow">
@@ -257,7 +258,7 @@ export default function LoginPage() {
                   <polyline points="12 5 19 12 12 19" />
                 </svg>
               )}
-            </button>
+            </UiButton>
           </form>
         </div>
       </main>

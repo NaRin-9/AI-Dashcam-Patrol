@@ -1,5 +1,6 @@
+import UiButton from '@/components/ui/Button'
 import { useEffect, useState } from 'react'
-import { Alert, Button, Input } from 'antd'
+import { Alert, Button as AntButton, Input } from 'antd'
 import AppShell from '@/components/layout/app-shell/AppShell'
 import UserIcon from '@/components/ui/UserIcon'
 import { useAuth } from '@/contexts/AuthContext'
@@ -98,7 +99,7 @@ export default function ProfilePage() {
       <div className="dash-grid profile-grid">
         {loadError ? (
           <Alert type="error" showIcon title="โหลดโปรไฟล์ไม่สำเร็จ" action={
-            <Button onClick={() => { setLoadError(false); setLoadVersion((version) => version + 1) }}>ลองอีกครั้ง</Button>
+            <UiButton as={AntButton} onClick={() => { setLoadError(false); setLoadVersion((version) => version + 1) }}>ลองอีกครั้ง</UiButton>
           } />
         ) : !profile ? (
           <p className="dash-empty" role="status">กำลังโหลดโปรไฟล์…</p>
@@ -118,7 +119,7 @@ export default function ProfilePage() {
             <section className="dash-panel" aria-labelledby="profile-contact-title">
               <header>
                 <h2 id="profile-contact-title">ช่องทางการติดต่อ</h2>
-                {!draft && <Button icon={<UserIcon name="pencil" size={16} />} onClick={openEditor}>แก้ไขข้อมูลติดต่อ</Button>}
+                {!draft && <UiButton as={AntButton} icon={<UserIcon name="pencil" size={16} />} onClick={openEditor}>แก้ไขข้อมูลติดต่อ</UiButton>}
               </header>
               {draft ? (
                 <form className="profile-contact-form" onSubmit={saveContact}>
@@ -137,8 +138,8 @@ export default function ProfilePage() {
                   ))}
                   {saveError && <Alert type="error" showIcon title={saveError} />}
                   <div className="profile-form-actions">
-                    <Button htmlType="button" onClick={() => setDraft(null)} disabled={saving}>ยกเลิก</Button>
-                    <Button type="primary" htmlType="submit" loading={saving}>บันทึก</Button>
+                    <UiButton as={AntButton} htmlType="button" onClick={() => setDraft(null)} disabled={saving}>ยกเลิก</UiButton>
+                    <UiButton as={AntButton} type="primary" htmlType="submit" loading={saving}>บันทึก</UiButton>
                   </div>
                 </form>
               ) : <ProfileDetails fields={contactFields} profile={profile} />}

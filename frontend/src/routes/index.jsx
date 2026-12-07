@@ -2,6 +2,8 @@
 // phoneElement = หน้าที่แสดงแทนบนมือถือ (กว้างไม่เกิน 760px)
 import DashboardPage from '@/pages/Dashboard'
 import RiskCasesPage from '@/pages/RiskCases'
+import CaseReviewsPage from '@/pages/CaseReviews/CaseReviewsPage'
+import ReviewsPage from '@/pages/Reviews/ReviewsPage'
 import LiveMapPage from '@/pages/LiveMap'
 import LoginPage from '@/pages/Login'
 import RegisterPage from '@/pages/Register'
@@ -10,7 +12,6 @@ import MyVideosPage from '@/pages/MyVideos'
 import NotificationsPage from '@/pages/Notifications'
 import ProfilePage from '@/pages/Profile'
 import SettingPage from '@/pages/Setting'
-import AdminDashboardPage from '@/pages/AdminDashboard'
 import SuperadminDashboardPage from '@/pages/SuperadminDashboard'
 import SuperadminUsersPage from '@/pages/SuperadminUsers'
 import SuperadminDepartmentsPage from '@/pages/SuperadminDepartments'
@@ -43,7 +44,15 @@ export const routes = [
   },
   {
     path: '/risk-cases',
-    element: <ProtectedRoute><RiskCasesPage /></ProtectedRoute>,
+    element: <ProtectedRoute roles={['user', 'superadmin']}><RiskCasesPage /></ProtectedRoute>,
+  },
+  {
+    path: '/case-reviews',
+    element: <ProtectedRoute roles={['admin']}><CaseReviewsPage /></ProtectedRoute>,
+  },
+  {
+    path: '/reviews',
+    element: <ProtectedRoute roles={['admin']}><ReviewsPage /></ProtectedRoute>,
   },
   {
     path: '/my-videos',
@@ -56,7 +65,7 @@ export const routes = [
   {
     path: '/notifications',
     element: (
-      <ProtectedRoute>
+      <ProtectedRoute roles={['user', 'admin']}>
         <NotificationsPage />
       </ProtectedRoute>
     ),
@@ -73,16 +82,8 @@ export const routes = [
     ['password', '/settings/security/password'],
   ].map(([section, path]) => ({
     path,
-    element: <ProtectedRoute><SettingPage key={section} section={section} /></ProtectedRoute>,
+    element: <ProtectedRoute roles={section === 'notifications' ? ['user', 'admin'] : undefined}><SettingPage key={section} section={section} /></ProtectedRoute>,
   })),
-  {
-    path: '/admin',
-    element: (
-      <ProtectedRoute roles={['admin', 'superadmin']}>
-        <AdminDashboardPage />
-      </ProtectedRoute>
-    ),
-  },
   {
     path: '/superadmin',
     element: (

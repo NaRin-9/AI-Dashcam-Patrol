@@ -1,3 +1,4 @@
+import UiButton from '@/components/ui/Button'
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { gsap } from 'gsap'
 import logo from '@/assets/pea-logo.png'
@@ -6,6 +7,7 @@ import useMediaQuery from '@/hooks/useMediaQuery'
 import { Link } from '@/routes/router'
 import UserIcon from '@/components/ui/UserIcon'
 import { useNotificationAlerts } from '@/contexts/NotificationContext'
+import { apiGet } from '@/services/api'
 import './sidebar.css'
 
 const roleLabels = {
@@ -20,7 +22,10 @@ const patrolGroupItems = [
 ]
 
 const myVideosItem = { page: 'videos', path: '/my-videos', icon: 'video', label: 'วิดีโอของฉัน' }
+const adminVideosItem = { ...myVideosItem, label: 'สถานะวิดีโอ' }
 const notificationsItem = { page: 'notifications', path: '/notifications', icon: 'notifications', label: 'การแจ้งเตือน' }
+const reviewsItem = { page: 'reviews', path: '/reviews', icon: 'list', label: 'รายการรอตรวจสอบ' }
+const caseReviewsItem = { page: 'case-reviews', path: '/case-reviews', icon: 'list', label: 'งานรอตรวจรับ' }
 const settingItem = { page: 'settings', path: '/settings', icon: 'settings', label: 'การตั้งค่า' }
 
 const superadminGroupItems = [
@@ -32,7 +37,7 @@ const superadminGroupItems = [
 let desktopRailExpanded = true
 let navGroupExpanded = true
 
-function getNavigationConfig(isSuperadmin, isAdminOrAbove) {
+function getNavigationConfig(isSuperadmin, isAdmin) {
   if (isSuperadmin) {
     return {
       homePath: '/superadmin',
@@ -45,7 +50,7 @@ function getNavigationConfig(isSuperadmin, isAdminOrAbove) {
         label: 'การจัดการระบบ',
         items: superadminGroupItems,
       },
-      trailing: [notificationsItem],
+      trailing: [],
     }
   }
 
@@ -58,10 +63,10 @@ function getNavigationConfig(isSuperadmin, isAdminOrAbove) {
       id: 'patrol-survey',
       icon: 'patrol',
       label: 'สำรวจจุดเสี่ยง',
-      items: patrolGroupItems,
+      items: isAdmin ? [patrolGroupItems[0], reviewsItem, caseReviewsItem] : patrolGroupItems,
     },
     trailing: [
-      myVideosItem,
+      isAdmin ? adminVideosItem : myVideosItem,
       notificationsItem,
       settingItem
     ],
@@ -69,13 +74,14 @@ function getNavigationConfig(isSuperadmin, isAdminOrAbove) {
 }
 
 export default function Sidebar({ activePage, className = '' }) {
-  const { user, isSuperadmin, isAdminOrAbove, logout } = useAuth()
+  const { user, isSuperadmin, isAdmin, logout } = useAuth()
   const { unreadCount } = useNotificationAlerts()
   const hasSideRail = useMediaQuery('(width > 760px)')
   const [expanded, setExpanded] = useState(() => desktopRailExpanded)
   const [groupOpen, setGroupOpen] = useState(() => navGroupExpanded)
   const [accountOpen, setAccountOpen] = useState(false)
   const [moreOpen, setMoreOpen] = useState(false)
+  const [pendingReviews, setPendingReviews] = useState(0)
   const rootRef = useRef(null)
   const accountRef = useRef(null)
   const railMotion = useRef(null)
@@ -104,6 +110,24 @@ export default function Sidebar({ activePage, className = '' }) {
     if (expanded) railMotion.current?.reverse()
     else railMotion.current?.play()
   }, [expanded])
+
+  useEffect(() => {
+    if (!isAdmin || hasSideRail) return undefined
+    let active = true
+    function refreshReviews() {
+      apiGet('/reviews')
+        .then(({ items }) => { if (active) setPendingReviews(items?.length ?? 0) })
+        .catch(() => {})
+    }
+    refreshReviews()
+    const timer = window.setInterval(refreshReviews, 30000)
+    window.addEventListener('reviews-updated', refreshReviews)
+    return () => {
+      active = false
+      window.clearInterval(timer)
+      window.removeEventListener('reviews-updated', refreshReviews)
+    }
+  }, [isAdmin, hasSideRail])
 
   useEffect(() => {
     if (!accountOpen) return undefined
@@ -135,15 +159,17 @@ export default function Sidebar({ activePage, className = '' }) {
 
   const isCollapsed = hasSideRail && !expanded
   const railLabel = expanded ? 'ย่อเมนูด้านซ้าย' : 'ขยายเมนูด้านซ้าย'
-  const navConfig = getNavigationConfig(isSuperadmin, isAdminOrAbove)
+  const navConfig = getNavigationConfig(isSuperadmin, isAdmin)
   const flatMobileItems = [
     ...navConfig.primary,
     ...navConfig.group.items,
     ...navConfig.trailing,
   ]
   const mobilePrimaryItems = isSuperadmin
-    ? [navConfig.primary[0], superadminGroupItems[0], notificationsItem]
-    : [navConfig.primary[0], patrolGroupItems[1], patrolGroupItems[0], notificationsItem]
+    ? [navConfig.primary[0], ...superadminGroupItems]
+    : isAdmin
+      ? [navConfig.primary[0], patrolGroupItems[0], reviewsItem, notificationsItem]
+      : [navConfig.primary[0], patrolGroupItems[1], patrolGroupItems[0], notificationsItem]
   const mobileMoreItems = flatMobileItems.filter((item) => !mobilePrimaryItems.some((primary) => primary.page === item.page))
 
   const displayName = [user?.firstName?.trim(), user?.lastName?.trim()].filter(Boolean).join(' ') || user?.username || 'ผู้ใช้งาน'
@@ -167,6 +193,11 @@ export default function Sidebar({ activePage, className = '' }) {
           {page === 'notifications' && unreadCount > 0 && (
             <span className="sidebar-notification-badge" aria-label={`${unreadCount} การแจ้งเตือนใหม่`}>
               {unreadCount > 99 ? '99+' : unreadCount}
+            </span>
+          )}
+          {page === 'reviews' && pendingReviews > 0 && (
+            <span className="sidebar-notification-badge sidebar-review-badge" aria-label={`${pendingReviews} เฟรมรอตรวจสอบ`}>
+              {pendingReviews > 99 ? '99+' : pendingReviews}
             </span>
           )}
         </span>
@@ -198,7 +229,7 @@ export default function Sidebar({ activePage, className = '' }) {
                 <small>AI Dashcam Patrol</small>
               </span>
             </Link>
-            <button
+            <UiButton unstyled
               type="button"
               className="sidebar-toggle"
               aria-controls={railId}
@@ -208,18 +239,18 @@ export default function Sidebar({ activePage, className = '' }) {
               onClick={toggleExpanded}
             >
               <UserIcon name={expanded ? 'sidebarCollapse' : 'sidebarExpand'} size={18} />
-            </button>
+            </UiButton>
           </header>
         )}
 
-        <nav className="sidebar-nav" aria-label="เมนูผู้ใช้งาน">
+        <nav className="sidebar-nav" aria-label="เมนูผู้ใช้งาน" style={!hasSideRail ? { '--mobile-nav-count': mobilePrimaryItems.length + 1 } : undefined}>
           {!hasSideRail ? (
             <>
               {mobilePrimaryItems.map(renderNavLink)}
-              <button type="button" className="sidebar-more-trigger" aria-expanded={moreOpen} onClick={() => setMoreOpen((open) => !open)}>
-                <span className="sidebar-link-icon"><UserIcon name="settings" size={21} /></span>
+              <UiButton unstyled type="button" className="sidebar-more-trigger" aria-expanded={moreOpen} onClick={() => setMoreOpen((open) => !open)}>
+                <span className="sidebar-link-icon"><UserIcon name="more" size={21} /></span>
                 <span className="sidebar-link-label">เพิ่มเติม</span>
-              </button>
+              </UiButton>
             </>
           ) : isCollapsed ? (
             flatMobileItems.map(renderNavLink)
@@ -228,7 +259,7 @@ export default function Sidebar({ activePage, className = '' }) {
               {navConfig.primary.map(renderNavLink)}
 
               <div className="sidebar-group" data-open={groupOpen} data-active={groupHasActive}>
-                <button
+                <UiButton unstyled
                   type="button"
                   className="sidebar-group-trigger"
                   aria-expanded={groupOpen}
@@ -238,7 +269,7 @@ export default function Sidebar({ activePage, className = '' }) {
                   <UserIcon name={navConfig.group.icon} size={18} />
                   <span className="sidebar-link-label">{navConfig.group.label}</span>
                   <UserIcon name="chevronDown" size={16} className="sidebar-group-chevron" />
-                </button>
+                </UiButton>
                 {groupOpen && (
                   <div className="sidebar-group-items" id={groupPanelId}>
                     {navConfig.group.items.map((item) => (
@@ -264,7 +295,7 @@ export default function Sidebar({ activePage, className = '' }) {
           <div className="sidebar-mobile-more" role="dialog" aria-label="เมนูเพิ่มเติม">
             <div className="sidebar-mobile-more-header">
               <strong>เมนูเพิ่มเติม</strong>
-              <button type="button" aria-label="ปิดเมนู" onClick={() => setMoreOpen(false)}>×</button>
+              <UiButton unstyled type="button" aria-label="ปิดเมนู" onClick={() => setMoreOpen(false)}>×</UiButton>
             </div>
             {mobileMoreItems.map(({ page, path, icon, label }) => (
               <Link key={page} to={path} className="sidebar-mobile-more-link" onClick={() => setMoreOpen(false)} aria-current={activePage === page ? 'page' : undefined}>
@@ -275,12 +306,14 @@ export default function Sidebar({ activePage, className = '' }) {
             <Link to="/profile" className="sidebar-mobile-more-link" onClick={() => setMoreOpen(false)}>
               <UserIcon name="users" size={19} /><span>โปรไฟล์</span>
             </Link>
-            <Link to="/settings" className="sidebar-mobile-more-link" onClick={() => setMoreOpen(false)}>
-              <UserIcon name="settings" size={19} /><span>ตั้งค่า</span>
-            </Link>
-            <button type="button" className="sidebar-mobile-more-link" onClick={logout}>
+            {!flatMobileItems.some((item) => item.path === '/settings') && (
+              <Link to="/settings" className="sidebar-mobile-more-link" onClick={() => setMoreOpen(false)}>
+                <UserIcon name="settings" size={19} /><span>ตั้งค่า</span>
+              </Link>
+            )}
+            <UiButton unstyled type="button" className="sidebar-mobile-more-link" onClick={logout}>
               <UserIcon name="logout" size={19} /><span>ออกจากระบบ</span>
-            </button>
+            </UiButton>
           </div>
         )}
 
@@ -296,15 +329,15 @@ export default function Sidebar({ activePage, className = '' }) {
                 <div className="sidebar-account-actions">
                   <Link to="/profile" onClick={() => setAccountOpen(false)}>โปรไฟล์</Link>
                   <Link to="/settings" onClick={() => setAccountOpen(false)}>ตั้งค่า</Link>
-                  <button type="button" onClick={() => { setAccountOpen(false); logout() }}>
+                  <UiButton unstyled type="button" onClick={() => { setAccountOpen(false); logout() }}>
                     <UserIcon name="logout" size={16} />
                     <span>ออกจากระบบ</span>
-                  </button>
+                  </UiButton>
                 </div>
               </div>
             )}
 
-            <button
+            <UiButton unstyled
               type="button"
               className="sidebar-user-trigger"
               aria-expanded={accountOpen}
@@ -321,7 +354,7 @@ export default function Sidebar({ activePage, className = '' }) {
                 <small className="sidebar-user-sub">{subtitle}</small>
               </span>
               <UserIcon name="arrow" size={16} className="sidebar-user-chevron" />
-            </button>
+            </UiButton>
           </footer>
         )}
       </aside>

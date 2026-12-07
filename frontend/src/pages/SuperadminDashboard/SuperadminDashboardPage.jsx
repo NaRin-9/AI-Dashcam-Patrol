@@ -1,3 +1,4 @@
+import UiButton from '@/components/ui/Button'
 import { useState } from 'react'
 import GreetingBanner from '@/components/layout/app-shell/GreetingBanner'
 import AppShell from '@/components/layout/app-shell/AppShell'
@@ -112,30 +113,30 @@ export default function SuperadminDashboardPage() {
       <GreetingBanner
         action={
           <div className="superadmin-time-pills">
-            <button
+            <UiButton unstyled
               className={`superadmin-time-pill ${timeFilter === 'today' ? 'active' : ''}`}
               onClick={() => setTimeFilter('today')}
             >
               To day
-            </button>
-            <button
+            </UiButton>
+            <UiButton unstyled
               className={`superadmin-time-pill ${timeFilter === 'week' ? 'active' : ''}`}
               onClick={() => setTimeFilter('week')}
             >
               This Week
-            </button>
-            <button
+            </UiButton>
+            <UiButton unstyled
               className={`superadmin-time-pill ${timeFilter === 'month' ? 'active' : ''}`}
               onClick={() => setTimeFilter('month')}
             >
               This Month
-            </button>
-            <button
+            </UiButton>
+            <UiButton unstyled
               className={`superadmin-time-pill ${timeFilter === 'last_month' ? 'active' : ''}`}
               onClick={() => setTimeFilter('last_month')}
             >
               Last Month
-            </button>
+            </UiButton>
           </div>
         }
       />
@@ -200,24 +201,24 @@ export default function SuperadminDashboardPage() {
               แจ้งเตือน (Incidents)
             </h2>
             <div className="superadmin-alerts-tabs">
-              <button
+              <UiButton unstyled
                 className={`superadmin-alert-tab tab-pending ${alertFilter === 'pending' ? 'active' : ''}`}
                 onClick={() => setAlertFilter('pending')}
               >
                 Pending
-              </button>
-              <button
+              </UiButton>
+              <UiButton unstyled
                 className={`superadmin-alert-tab tab-processing ${alertFilter === 'processing' ? 'active' : ''}`}
                 onClick={() => setAlertFilter('processing')}
               >
                 Processing
-              </button>
-              <button
+              </UiButton>
+              <UiButton unstyled
                 className={`superadmin-alert-tab tab-done ${alertFilter === 'done' ? 'active' : ''}`}
                 onClick={() => setAlertFilter('done')}
               >
                 Done
-              </button>
+              </UiButton>
             </div>
           </div>
 

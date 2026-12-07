@@ -1,3 +1,4 @@
+import UiButton from '@/components/ui/Button'
 import Icon from '@/components/ui/UserIcon'
 import { Link } from '@/routes/router'
 import { captureTime, riskLabels } from '@/utils/risk-case-format'
@@ -18,7 +19,7 @@ function getEmptyCaseMessage(error, total, isSearching) {
   return 'ยังไม่มีจุดเสี่ยงที่ยืนยันแล้ว'
 }
 
-export default function OverviewCaseList({ cases, total, error, isSearching, onSelect }) {
+export default function OverviewCaseList({ cases, total, error, isSearching, showAllLink = true, onSelect }) {
   return (
     <section className="dash-panel dash-cases" aria-labelledby="overview-cases-title">
       <header>
@@ -29,7 +30,7 @@ export default function OverviewCaseList({ cases, total, error, isSearching, onS
         <ul className="overview-case-list">
           {cases.map((item) => (
             <li key={item.id}>
-              <button
+              <UiButton unstyled
                 type="button"
                 className="dash-case"
                 data-risk-level={item.riskLevel}
@@ -42,14 +43,14 @@ export default function OverviewCaseList({ cases, total, error, isSearching, onS
                 </span>
                 <span className="overview-case-level">{riskLabels[item.riskLevel] ?? 'จุดเสี่ยง'}</span>
                 <Icon name="arrow" />
-              </button>
+              </UiButton>
             </li>
           ))}
         </ul>
       ) : (
         <p className="dash-empty overview-empty" role="status">{getEmptyCaseMessage(error, total, isSearching)}</p>
       )}
-      <Link className="dash-text-link dash-all" to="/risk-cases">ดูรายการทั้งหมด <Icon name="arrow" /></Link>
+      {showAllLink && <Link className="dash-text-link dash-all" to="/risk-cases">ดูรายการทั้งหมด <Icon name="arrow" /></Link>}
     </section>
   )
 }

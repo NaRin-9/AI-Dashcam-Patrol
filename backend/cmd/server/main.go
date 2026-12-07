@@ -25,6 +25,8 @@ const defaultDemoUsersPassword = "Dashcam1234!"
 
 func main() {
 	seedDemoUsers := flag.Bool("seed-demo-users", false, "seed local test accounts and exit")
+	seedDemoReviews := flag.Bool("seed-demo-reviews", false, "seed local review queue and exit")
+	seedDemoNotifications := flag.Bool("seed-demo-notifications", false, "seed role-specific demo video notifications and exit")
 	flag.Parse()
 
 	if err := loadEnv(); err != nil {
@@ -38,10 +40,12 @@ func main() {
 	}
 
 	demoPassword := os.Getenv("DEMO_USERS_PASSWORD")
-	if *seedDemoUsers {
+	if *seedDemoUsers || *seedDemoReviews || *seedDemoNotifications {
 		if host := cfg.DBHost; host != "localhost" && host != "127.0.0.1" && host != "::1" {
-			log.Fatal("seed-demo-users requires a local database")
+			log.Fatal("demo seed requires a local database")
 		}
+	}
+	if *seedDemoUsers {
 		if demoPassword == "" {
 			demoPassword = defaultDemoUsersPassword
 		}
@@ -67,6 +71,20 @@ func main() {
 			log.Fatalf("failed to seed demo users: %v", err)
 		}
 		log.Println("demo_user, demo_admin and demo_superadmin are ready")
+	}
+	if *seedDemoNotifications {
+		if err := database.SeedDemoNotifications(db); err != nil {
+			log.Fatalf("failed to seed demo notifications: %v", err)
+		}
+		log.Println("role-specific demo notifications are ready")
+	}
+	if *seedDemoReviews {
+		if err := database.SeedDemoReviews(db); err != nil {
+			log.Fatalf("failed to seed demo reviews: %v", err)
+		}
+		log.Println("demo review queue is ready")
+	}
+	if *seedDemoUsers || *seedDemoNotifications || *seedDemoReviews {
 		return
 	}
 
@@ -80,6 +98,7 @@ func main() {
 	authService := services.NewAuthService(db, cfg)
 	userService := services.NewUserService(db)
 	deptService := services.NewDepartmentService(db)
+	reviewService := services.NewReviewService(db)
 
 	// สร้าง Controller instances
 	authController := controllers.NewAuthController(authService, userService)
@@ -88,7 +107,9 @@ func main() {
 	riskReportsController := controllers.NewRiskReportsController()
 	notificationHub := services.NewNotificationHub()
 	videoUploadsController := controllers.NewVideoUploadsController(db, videoUploadDir(), cfg.JWTSecret, notificationHub)
-	notificationsController := controllers.NewNotificationsController(notificationHub)
+	reviewsController := controllers.NewReviewsController(reviewService, db, videoUploadDir(), notificationHub)
+	liveMapController := controllers.NewLiveMapController(db, filepath.Join(videoUploadDir(), "risk-case-photos"), notificationHub)
+	notificationsController := controllers.NewNotificationsController(db, notificationHub)
 
 	// กำหนด Routes และ Engine
 	router := routes.Setup(routes.Dependencies{
@@ -98,6 +119,8 @@ func main() {
 		RiskReportsController:   riskReportsController,
 		VideoUploadsController:  videoUploadsController,
 		NotificationsController: notificationsController,
+		ReviewsController:       reviewsController,
+		LiveMapController:       liveMapController,
 		JWTSecret:               cfg.JWTSecret,
 		AllowedOrigin:           cfg.AllowedOrigin,
 	})
