@@ -9,6 +9,15 @@
 }
 
 @media (max-width: 760px) {
+  .sa-overview .dash-greeting-action {
+    width: 100%;
+    margin-left: auto;
+  }
+  .sa-overview-actions {
+    justify-content: flex-end;
+    width: 100%;
+  }
+
   [data-page="superadmin"] .dash-top {
     gap: 12px;
     padding: max(8px, env(safe-area-inset-top)) 16px 8px;
