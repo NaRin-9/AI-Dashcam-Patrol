@@ -157,25 +157,37 @@ export default function SuperadminUsersPage() {
 
   // Direct Role Change
   async function handleDirectRoleChange(userId, newRoleId) {
-    try {
-      await apiPut(`/admin/users/${userId}/role`, { roleId: Number(newRoleId) })
-      await fetchUsers()
-    } catch (err) {
-      alert('เปลี่ยนบทบาทไม่สำเร็จ: ' + err.message)
-    }
+    showConfirm({
+      title: 'ยืนยันการเปลี่ยนบทบาท',
+      content: 'คุณต้องการเปลี่ยนบทบาทของผู้ใช้งานรายนี้หรือไม่?',
+      okText: 'ยืนยันเปลี่ยนบทบาท',
+      okType: 'primary',
+      onCancel: () => fetchUsers(),
+      onConfirm: async () => {
+        await apiPut(`/admin/users/${userId}/role`, { roleId: Number(newRoleId) })
+        await fetchUsers()
+      },
+      errorMessage: 'เปลี่ยนบทบาทไม่สำเร็จ',
+    })
   }
 
   // Direct Department Change
   async function handleDirectDepartmentChange(userId, newDeptId) {
-    try {
-      await apiPut(`/admin/users/${userId}`, {
-        departmentId: newDeptId ? Number(newDeptId) : 0,
-      })
-      await fetchUsers()
-      await fetchDepartments()
-    } catch (err) {
-      alert('เปลี่ยนแผนกไม่สำเร็จ: ' + err.message)
-    }
+    showConfirm({
+      title: 'ยืนยันการเปลี่ยนแผนก',
+      content: 'คุณต้องการเปลี่ยนแผนกของผู้ใช้งานรายนี้หรือไม่?',
+      okText: 'ยืนยันเปลี่ยนแผนก',
+      okType: 'primary',
+      onCancel: () => fetchUsers(),
+      onConfirm: async () => {
+        await apiPut(`/admin/users/${userId}`, {
+          departmentId: newDeptId ? Number(newDeptId) : 0,
+        })
+        await fetchUsers()
+        await fetchDepartments()
+      },
+      errorMessage: 'เปลี่ยนแผนกไม่สำเร็จ',
+    })
   }
 
   function openEditModal(u) {
@@ -201,6 +213,7 @@ export default function SuperadminUsersPage() {
       content: `คุณแน่ใจหรือไม่ว่าต้องการลบผู้ใช้ "${u.username}" (${u.role})? บัญชีผู้ใช้นี้จะถูกลบออกจากระบบและไม่สามารถเข้าสู่ระบบได้อีกต่อไป`,
       okText: 'ยืนยันลบผู้ใช้',
       cancelText: 'ยกเลิก',
+      errorMessage: 'ไม่สามารถลบผู้ใช้งานได้',
       onConfirm: () => handleDeleteUser(u),
     })
   }
@@ -220,6 +233,37 @@ export default function SuperadminUsersPage() {
     return matchSearch && matchRole
   })
 
+  const addUserButton = (
+    <UiButton
+      unstyled
+      className="superadmin-btn-primary"
+      aria-label="เพิ่มผู้ใช้งานใหม่"
+      onClick={() => {
+        setSelectedUser(null)
+        setFormData({
+          username: '',
+          email: '',
+          firstName: '',
+          lastName: '',
+          departmentId: '',
+          password: '',
+          roleId: 1,
+          isActive: true,
+        })
+        setModalError(null)
+        setModalMode('add')
+        setModalOpen(true)
+      }}
+    >
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+        <line x1="12" y1="5" x2="12" y2="19" />
+        <line x1="5" y1="12" x2="19" y2="12" />
+      </svg>
+      <span className="superadmin-add-user-full">เพิ่มผู้ใช้งานใหม่</span>
+      <span className="superadmin-add-user-short">เพิ่มผู้ใช้</span>
+    </UiButton>
+  )
+
   return (
     <AppShell
       activePage="superadmin-users"
@@ -236,61 +280,54 @@ export default function SuperadminUsersPage() {
             </h2>
             <p>แอดมินสามารถเพิ่ม ลบ และแก้ไขสิทธิ์ได้ทั้ง User, Admin, และ Super Admin พร้อมระบุชื่อ-นามสกุล และแผนก</p>
           </div>
-          <UiButton unstyled
-            className="superadmin-btn-primary"
-            onClick={() => {
-              setSelectedUser(null)
-              setFormData({
-                username: '',
-                email: '',
-                firstName: '',
-                lastName: '',
-                departmentId: '',
-                password: '',
-                roleId: 1,
-                isActive: true,
-              })
-              setModalError(null)
-              setModalMode('add')
-              setModalOpen(true)
-            }}
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <line x1="12" y1="5" x2="12" y2="19" />
-              <line x1="5" y1="12" x2="19" y2="12" />
-            </svg>
-            เพิ่มผู้ใช้งานใหม่
-          </UiButton>
+          {!isMobile && addUserButton}
         </div>
 
-        {/* Role Filters */}
-        <div className="superadmin-table-filters">
+        {/* User list filters */}
+        <div className={`superadmin-table-filters ${isMobile ? 'is-mobile' : ''}`}>
+          {isMobile ? (
+            <>
+              <select
+                className="superadmin-role-filter-select"
+                aria-label="กรองผู้ใช้ตามบทบาท"
+                value={userRoleFilter}
+                onChange={(event) => setUserRoleFilter(event.target.value)}
+              >
+                <option value="all">ทั้งหมด ({users.length})</option>
+                <option value="user">User ({users.filter((u) => u.role === 'user').length})</option>
+                <option value="admin">Admin ({users.filter((u) => u.role === 'admin').length})</option>
+                <option value="superadmin">Super Admin ({users.filter((u) => u.role === 'superadmin').length})</option>
+              </select>
+              {addUserButton}
+            </>
+          ) : (
           <div className="superadmin-role-filter-pills">
             <UiButton unstyled
               className={`superadmin-role-pill ${userRoleFilter === 'all' ? 'active' : ''}`}
               onClick={() => setUserRoleFilter('all')}
             >
-              ทั้งหมด ({users.length})
+              ทั้งหมด <span>{users.length}</span>
             </UiButton>
             <UiButton unstyled
               className={`superadmin-role-pill ${userRoleFilter === 'user' ? 'active' : ''}`}
               onClick={() => setUserRoleFilter('user')}
             >
-              User ({users.filter((u) => u.role === 'user').length})
+              User <span>{users.filter((u) => u.role === 'user').length}</span>
             </UiButton>
             <UiButton unstyled
               className={`superadmin-role-pill ${userRoleFilter === 'admin' ? 'active' : ''}`}
               onClick={() => setUserRoleFilter('admin')}
             >
-              Admin ({users.filter((u) => u.role === 'admin').length})
+              Admin <span>{users.filter((u) => u.role === 'admin').length}</span>
             </UiButton>
             <UiButton unstyled
               className={`superadmin-role-pill ${userRoleFilter === 'superadmin' ? 'active' : ''}`}
               onClick={() => setUserRoleFilter('superadmin')}
             >
-              Super Admin ({users.filter((u) => u.role === 'superadmin').length})
+              Super Admin <span>{users.filter((u) => u.role === 'superadmin').length}</span>
             </UiButton>
           </div>
+          )}
         </div>
 
         {userError && (

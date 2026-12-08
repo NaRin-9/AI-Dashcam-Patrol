@@ -80,6 +80,31 @@
   font-size: var(--text-base);
 }
 
+.superadmin-departments-data-table .ant-table {
+  background: transparent;
+  color: var(--sa-text);
+  font-size: var(--text-base);
+}
+
+.superadmin-departments-data-table .ant-table-thead > tr > th {
+  background: var(--ui-surface-raised, #f9fafb);
+  color: var(--sa-text-muted);
+  border-bottom-color: var(--sa-border);
+  white-space: nowrap;
+}
+
+.superadmin-departments-data-table .ant-table-tbody > tr > td {
+  background: var(--ui-surface, #fff);
+  color: var(--sa-text);
+  border-bottom-color: var(--sa-border);
+}
+
+.superadmin-departments-data-table .ant-table-tbody > tr:hover > td {
+  background: var(--ui-hover, #fafafa);
+}
+
+.superadmin-departments-data-table .ant-empty-description { color: var(--sa-text-muted); }
+
 .superadmin-table th {
   background: var(--ui-surface-raised, #f9fafb);
   padding: 12px 16px;

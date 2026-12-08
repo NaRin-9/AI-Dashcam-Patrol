@@ -60,6 +60,7 @@ func (s *UserService) GetAll(ctx context.Context) ([]user.User, error) {
 		 FROM users u
 		 JOIN roles r ON u.role_id = r.id
 		 LEFT JOIN departments d ON u.department_id = d.id
+		 WHERE u.is_active = true
 		 ORDER BY u.created_at DESC`,
 	)
 	if err != nil {

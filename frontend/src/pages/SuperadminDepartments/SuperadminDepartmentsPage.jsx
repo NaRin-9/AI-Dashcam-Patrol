@@ -6,6 +6,7 @@ import { showConfirm } from '@/components/ui/ConfirmDialog'
 import useMediaQuery from '@/hooks/useMediaQuery'
 import { apiGet, apiPost, apiPut, apiDelete } from '@/services/api'
 import UserIcon from '@/components/ui/UserIcon'
+import SuperadminDepartmentsDesktop from './SuperadminDepartmentsDesktop'
 import SuperadminDepartmentsMobile from './SuperadminDepartmentsMobile'
 import './superadmin-departments.css'
 
@@ -106,6 +107,7 @@ export default function SuperadminDepartmentsPage() {
       okText: 'ยืนยันลบแผนก',
       cancelText: 'ยกเลิก',
       onConfirm: () => handleDeleteDept(dept),
+      errorMessage: 'ไม่สามารถลบแผนกได้',
     })
   }
 
@@ -156,58 +158,7 @@ export default function SuperadminDepartmentsPage() {
             onDelete={confirmDeleteDept}
           />
         ) : (
-          <div className="superadmin-table-wrap">
-            <table className="superadmin-table">
-              <thead>
-                <tr>
-                  <th style={{ width: 80 }}>รหัส</th>
-                  <th>ชื่อแผนก (Department Name)</th>
-                  <th>รายละเอียด (Description)</th>
-                  <th className="sa-col-center" style={{ width: 140 }}>จำนวนสมาชิก</th>
-                  <th className="sa-col-center" style={{ width: 180 }}>จัดการ</th>
-                </tr>
-              </thead>
-              <tbody>
-                {departments.map((dept) => (
-                  <tr key={dept.id}>
-                    <td data-label="รหัส"><strong>#{dept.id}</strong></td>
-                    <td data-label="ชื่อแผนก">
-                      <strong className="sa-dept-name">{dept.name}</strong>
-                    </td>
-                    <td data-label="รายละเอียด" className="sa-dept-desc">
-                      {dept.description || '-'}
-                    </td>
-                    <td data-label="จำนวนสมาชิก" className="sa-col-center">
-                      <span className="sa-dept-count">
-                        <UserIcon name="users" size={14} />
-                        <span>{dept.userCount || 0} คน</span>
-                      </span>
-                    </td>
-                    <td className="sa-col-center sa-cell-actions">
-                      <div className="sa-row-actions">
-                        <UiButton unstyled
-                          type="button"
-                          className="sa-btn-edit"
-                          onClick={() => openEditDeptModal(dept)}
-                        >
-                          <UserIcon name="Pencil" size={14} />
-                          <span>แก้ไข</span>
-                        </UiButton>
-                        <UiButton unstyled
-                          type="button"
-                          className="sa-btn-delete"
-                          onClick={() => confirmDeleteDept(dept)}
-                        >
-                          <UserIcon name="Trash" size={14} />
-                          <span>ลบ</span>
-                        </UiButton>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <SuperadminDepartmentsDesktop departments={departments} onEdit={openEditDeptModal} onDelete={confirmDeleteDept} />
         )}
       </section>
 
