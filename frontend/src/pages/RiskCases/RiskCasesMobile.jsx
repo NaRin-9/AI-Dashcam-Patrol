@@ -1,10 +1,18 @@
+
 import UiButton from '@/components/ui/Button'
 import { captureTime, getCaseStatusLabel, riskLabels } from '@/utils/risk-case-format'
 
-export default function RiskCasesMobile({ cases, data, onSelect }) {
+export default function RiskCasesMobile({ cases, data, filter, onSelect, countLabel = 'จุด' }) {
   return (
     <div className="risk-mobile-view">
-      {data && <span className="risk-mobile-summary" role="status">{cases.length} จุด</span>}
+
+      <div className="risk-mobile-toolbar">
+        <span className="risk-mobile-summary" role="status">
+          {data && `${cases.length} ${countLabel}`}
+        </span>
+        {filter}
+      </div>
+
       {cases.length > 0 && <ul className="risk-mobile-items">
         {cases.map((item) => {
           const [longitude, latitude] = item.confirmedLocation
