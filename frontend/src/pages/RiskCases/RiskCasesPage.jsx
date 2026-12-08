@@ -143,18 +143,23 @@ export default function RiskCasesPage() {
       title="รายการจุดเสี่ยง"
       query={query}
       onQueryChange={setQuery}
-      searchAction={isMobile ? filterButton : null}
     >
       <div className="dash-grid risk-list-grid">
         <section className="dash-panel risk-list" aria-label="รายการจุดเสี่ยง">
-          {isCompact && !isMobile && <div className="risk-list-tools">
-            <span role="status">{data && `${cases.length} จุด`}</span>
-            {filterButton}
-          </div>}
           {isCompact ? (
-            <RiskCasesMobile cases={cases} data={data} onSelect={setSelectedCase} />
+            <RiskCasesMobile
+              cases={cases}
+              data={data}
+              filter={filterButton}
+              onSelect={setSelectedCase}
+            />
           ) : (
-            <RiskCasesDesktop cases={cases} data={data} filter={filterButton} onSelect={setSelectedCase} />
+            <RiskCasesDesktop
+              cases={cases}
+              data={data}
+              filter={filterButton}
+              onSelect={setSelectedCase}
+            />
           )}
           {error && <p className="dash-empty" role="alert">โหลดรายการจุดเสี่ยงไม่สำเร็จ <UiButton unstyled onClick={() => window.location.reload()}>ลองอีกครั้ง</UiButton></p>}
           {!error && !data && <p className="dash-empty" role="status">กำลังโหลดจุดเสี่ยง…</p>}

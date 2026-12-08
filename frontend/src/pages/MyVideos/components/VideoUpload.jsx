@@ -1,6 +1,6 @@
 import UiButton from '@/components/ui/Button'
 import { useRef, useState } from 'react'
-import { Trash } from 'lucide-react'
+import { Trash, Plus, XCircle, FileUp } from 'lucide-react'
 import { uploadVideo } from '@/services/api'
 import UploadProgress from './UploadProgress'
 import './video-upload.css'
@@ -114,8 +114,14 @@ export default function VideoUpload({ onUploaded }) {
 
   return (
     <>
-      <UiButton unstyled type="button" className="video-upload-trigger" onClick={() => dialog.current.showModal()}>
-        <span aria-hidden="true">+</span> อัปโหลดวิดีโอ
+      <UiButton
+        unstyled
+        type="button"
+        className="video-upload-trigger"
+        onClick={() => dialog.current.showModal()}
+      >
+        <Plus size={18} aria-hidden="true" />
+        อัปโหลดวิดีโอ
       </UiButton>
       <dialog
         ref={dialog}
@@ -135,7 +141,16 @@ export default function VideoUpload({ onUploaded }) {
         <form onSubmit={submit}>
           <div className="video-upload-heading">
             <h2 id="video-upload-title">อัปโหลดวิดีโอ</h2>
-            <UiButton unstyled type="button" className="video-upload-close" aria-label="ปิด" disabled={uploading} onClick={closeDialog}>×</UiButton>
+            <UiButton
+              unstyled
+              type="button"
+              className="video-upload-close"
+              aria-label="ปิด"
+              disabled={uploading}
+              onClick={closeDialog}
+            >
+              <XCircle size={24} strokeWidth={1.8} aria-hidden="true" />
+            </UiButton>
           </div>
           <label
             className={dragging ? 'video-upload-drop is-dragging' : 'video-upload-drop'}
@@ -158,9 +173,7 @@ export default function VideoUpload({ onUploaded }) {
                 event.currentTarget.value = ''
               }}
             />
-            <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M13 3H5v18h14V9l-6-6Zm0 0v6h6M12 17v-5m-2 2 2-2 2 2" />
-            </svg>
+            <FileUp size={42} strokeWidth={1.4} aria-hidden="true" />
             <span>ลากวิดีโอมาวาง หรือ <strong>{items.length ? 'เลือกวิดีโอเพิ่ม' : 'เลือกวิดีโอ'}</strong></span>
           </label>
           <p className="video-upload-hint">รองรับไฟล์ MP4 และ MOV</p>

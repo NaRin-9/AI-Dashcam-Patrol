@@ -82,12 +82,11 @@ export default function CaseReviewsPage() {
     <AppShell activePage="case-reviews" title="งานรอตรวจรับ" query={isMobile ? query : undefined} onQueryChange={isMobile ? setQuery : undefined} searchAction={isMobile ? filterButton : undefined}>
       <div className="dash-grid risk-list-grid">
         <section className="dash-panel risk-list" aria-label="งานที่ผู้ใช้ส่งตรวจรับ">
-          {isCompact && !isMobile && <div className="risk-list-tools">
-            <span role="status">{data && `${cases.length} งาน`}</span>
+          {isCompact && !isMobile && <div className="risk-list-tools risk-list-tools--compact">
             {filterButton}
           </div>}
           {isCompact
-            ? <RiskCasesMobile cases={cases} data={data} onSelect={(item) => setSelectedId(item.id)} />
+            ? <RiskCasesMobile cases={cases} data={data} countLabel="งาน" onSelect={(item) => setSelectedId(item.id)} />
             : <RiskCasesDesktop cases={cases} data={data} filter={filterButton} onSelect={(item) => setSelectedId(item.id)} />}
           {error && <p className="dash-empty" role="alert">{error}</p>}
           {!data && !error && <p className="dash-empty" role="status">กำลังโหลดงาน…</p>}
