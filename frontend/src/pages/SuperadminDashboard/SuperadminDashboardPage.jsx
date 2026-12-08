@@ -229,6 +229,7 @@ export default function SuperadminDashboardPage() {
   const [roles, setRoles] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const [dashboardSearch, setDashboardSearch] = useState('')
 
   // Quick-add User modal state
   const [userModalOpen, setUserModalOpen] = useState(false)
@@ -382,7 +383,12 @@ export default function SuperadminDashboardPage() {
   )
 
   return (
-    <AppShell activePage="superadmin" title="ภาพรวมระบบ">
+    <AppShell
+      activePage="superadmin"
+      title="ภาพรวมระบบ"
+      query={dashboardSearch}
+      onQueryChange={setDashboardSearch}
+    >
       <div className="sa-overview">
         <GreetingBanner
           action={
