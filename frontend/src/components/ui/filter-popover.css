@@ -1,9 +1,9 @@
 .shared-filter-button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; padding: 8px 12px; border: 1px solid var(--ui-line, #d9c7d6); border-radius: 8px; color: var(--ui-accent, var(--purple-dark)); background: var(--ui-surface, #fff); font-weight: 700; }
 .shared-filter-button[data-active="true"] { background: var(--ui-accent-soft, #f4e8f1); border-color: var(--purple); }
 .shared-filter-mobile { display: inline-flex; }
-.shared-filter-form { display: grid; gap: 12px; width: min(340px, calc(100vw - 48px)); padding: 4px; }
+.shared-filter-form { display: grid; gap: 12px; width: min(340px, calc(100vw - 48px)); padding: 4px; color: var(--ui-text, #302933); }
 .shared-filter-title { font-size: 1rem; color: var(--ui-accent, var(--purple-dark)); }
-.shared-filter-search { width: 100%; padding: 9px 10px; border: 1px solid var(--ui-line, #d9c7d6); border-radius: 7px; }
+.shared-filter-search { width: 100%; padding: 9px 10px; border: 1px solid var(--ui-line, #d9c7d6); border-radius: 7px; background: var(--ui-surface, #fff); color: var(--ui-text, #302933); }
 .shared-filter-scroll { display: grid; gap: 16px; max-height: min(50vh, 400px); overflow-y: auto; }
 .shared-filter-footer { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-top: 1px solid var(--ui-line, #eee8ef); padding-top: 10px; }
 .shared-filter-apply { padding: 7px 12px; border: 0; border-radius: 7px; background: var(--purple); color: white; }
