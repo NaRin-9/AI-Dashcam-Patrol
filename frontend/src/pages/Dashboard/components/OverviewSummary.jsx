@@ -45,7 +45,7 @@ export default function OverviewSummary({ cases, videos = null, riskCasesLink = 
       count: touchingCount,
       unit: 'จุด',
       note: 'เร่งด่วน · ต้องตรวจสอบทันที',
-      to: riskCasesLink,
+      to: riskCasesLink && `${riskCasesLink}?risk=touching`,
     },
     {
       key: 'near',
@@ -56,7 +56,7 @@ export default function OverviewSummary({ cases, videos = null, riskCasesLink = 
       count: nearCount,
       unit: 'จุด',
       note: 'เฝ้าระวัง · วางแผนตัดแต่ง',
-      to: riskCasesLink,
+      to: riskCasesLink && `${riskCasesLink}?risk=near`,
     },
     {
       key: 'videos',
