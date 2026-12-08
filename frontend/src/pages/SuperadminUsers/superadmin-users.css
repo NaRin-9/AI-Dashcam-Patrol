@@ -71,8 +71,7 @@
   transform: translateY(-1px);
 }
 
-.superadmin-add-user-short,
-.superadmin-role-filter-select {
+.superadmin-add-user-short {
   display: none;
 }
 
@@ -509,7 +508,7 @@
   cursor: pointer;
 }
 
-/* ================= Mobile Compact Accordion (< 768px) ================= */
+/* ================= Compact User List ================= */
 .sa-users-accordion.ant-collapse {
   background: var(--ui-surface, #ffffff);
   border: 1px solid var(--sa-border);
@@ -751,7 +750,7 @@
   }
 }
 
-@media (max-width: 767px) {
+@media (max-width: 1100px) {
   .superadmin-users-view {
     padding: 14px;
     border-radius: 14px;
@@ -816,18 +815,9 @@
   }
 
   .superadmin-role-filter-select {
-    display: block;
-    flex: 1 1 auto;
-    width: auto;
+    flex: 1 1 0;
+    width: 0;
     min-width: 0;
-    min-height: 40px;
-    padding: 8px 28px 8px 10px;
-    border: 1px solid var(--sa-border);
-    border-radius: 9px;
-    background: var(--ui-surface, #ffffff);
-    color: var(--sa-text);
-    font: inherit;
-    font-size: var(--text-sm);
   }
 
   .superadmin-table-filters .superadmin-btn-primary {
@@ -838,6 +828,60 @@
     flex: 0 0 auto;
     min-height: 36px;
     padding: 6px 10px;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1100px) {
+  .superadmin-users-view {
+    padding: 20px;
+  }
+
+  .superadmin-users-header h2 {
+    font-size: var(--text-lg);
+  }
+
+  .superadmin-add-user-full {
+    display: inline;
+  }
+
+  .superadmin-add-user-short {
+    display: none;
+  }
+
+  .sa-users-accordion .ant-collapse-header {
+    min-height: 64px;
+    padding: 12px 16px !important;
+  }
+
+  .sa-users-accordion .ant-collapse-content-box {
+    padding: 16px !important;
+  }
+
+  .sa-mobile-avatar {
+    width: 36px;
+    height: 36px;
+    font-size: var(--text-sm);
+  }
+
+  .sa-mobile-username {
+    font-size: var(--text-base);
+  }
+
+  .sa-mobile-fullname {
+    font-size: var(--text-sm);
+  }
+
+  .sa-mobile-actions {
+    width: min(360px, 100%);
+    margin-left: auto;
+  }
+}
+
+@media (min-width: 960px) and (max-width: 1100px) {
+  .sa-mobile-details {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 20px;
   }
 }
 

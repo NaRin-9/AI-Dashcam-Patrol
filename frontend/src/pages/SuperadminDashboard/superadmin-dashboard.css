@@ -61,11 +61,16 @@
   margin-bottom: 0;
 }
 
+.sa-overview .dash-greeting-action {
+  margin-left: auto;
+}
+
 /* Header Quick Actions */
 .sa-overview-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 10px;
 }
 
@@ -385,7 +390,7 @@
 }
 
 /* ================= Responsive ================= */
-@media (max-width: 1024px) {
+@media (max-width: 1200px) {
   .sa-overview-grid {
     grid-template-columns: 1fr;
   }

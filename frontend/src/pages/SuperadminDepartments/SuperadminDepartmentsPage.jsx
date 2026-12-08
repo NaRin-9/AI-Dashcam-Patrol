@@ -11,7 +11,7 @@ import SuperadminDepartmentsMobile from './SuperadminDepartmentsMobile'
 import './superadmin-departments.css'
 
 export default function SuperadminDepartmentsPage() {
-  const isMobile = useMediaQuery('(max-width: 767px)')
+  const isCompact = useMediaQuery('(max-width: 1100px)')
 
   // Departments state
   const [departments, setDepartments] = useState([])
@@ -153,7 +153,7 @@ export default function SuperadminDepartmentsPage() {
 
         {loadingDepts ? (
           <p style={{ textAlign: 'center', padding: 48, color: '#6b7280' }}>กำลังโหลดข้อมูลแผนก...</p>
-        ) : isMobile ? (
+        ) : isCompact ? (
           <SuperadminDepartmentsMobile
             departments={departments}
             onEdit={openEditDeptModal}

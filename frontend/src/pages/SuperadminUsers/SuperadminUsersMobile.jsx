@@ -10,7 +10,7 @@ const roleLabels = {
 }
 
 /**
- * Mobile (< 768px) compact expandable accordion list for user management.
+ * Compact expandable user list for phones and tablets.
  */
 export default function SuperadminUsersMobile({
   users,
