@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
-import { Modal } from 'antd'
+import { ConfigProvider, Modal, theme } from 'antd'
 import UiButton from '@/components/ui/Button'
+import { useAppearance } from '@/contexts/AppearanceContext'
 import { apiStream } from '@/services/api'
 import { captureTime, getCaseStatusLabel, riskLabels } from '@/utils/risk-case-format'
 import './risk-details.css'
 
 export default function RiskDetails({ riskCase, onClose, loading = false, onStatusChange, onReview }) {
+  const resolvedTheme = useAppearance()?.resolvedTheme
   const [note, setNote] = useState('')
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
@@ -92,6 +94,7 @@ export default function RiskDetails({ riskCase, onClose, loading = false, onStat
   mapsUrl.searchParams.set('destination', `${latitude},${longitude}`)
 
   return (
+    <ConfigProvider theme={{ algorithm: resolvedTheme === 'dark' ? theme.darkAlgorithm : theme.defaultAlgorithm }}>
     <Modal
       className="risk-details"
       title="รายละเอียดจุดเสี่ยง"
@@ -170,5 +173,6 @@ export default function RiskDetails({ riskCase, onClose, loading = false, onStat
         )}
       </article>
     </Modal>
+    </ConfigProvider>
   )
 }

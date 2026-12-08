@@ -7,6 +7,7 @@
   border-radius: 16px;
   color: var(--ui-text, #302933);
 }
+.risk-details .ant-modal-close { color: var(--ui-muted, #6c646c); }
 .risk-details .ant-modal-body { max-height: calc(100dvh - 10rem); overflow-y: auto; padding: 0; }
 .risk-details .ant-modal-title,
 .risk-details .risk-details-card { color: var(--ui-text, #302933); }
@@ -29,10 +30,10 @@
 .risk-details-no-image {
   margin: 0;
   padding: 18px 12px;
-  border: 1px dashed var(--dash-line);
+  border: 1px dashed var(--ui-line, #e5e1e4);
   border-radius: 8px;
   background: var(--ui-surface-raised, #f5f4f6);
-  color: var(--dash-muted);
+  color: var(--ui-muted, #6c646c);
   text-align: center;
   font-size: .9375rem;
 }
@@ -40,7 +41,7 @@
 .risk-details-date {
   margin: 0;
   text-align: end;
-  color: var(--dash-muted);
+  color: var(--ui-muted, #6c646c);
   font-size: .9375rem;
 }
 
@@ -57,12 +58,12 @@
   gap: 10px;
 }
 
-.risk-details-fields dt { color: var(--dash-muted); }
+.risk-details-fields dt { color: var(--ui-muted, #6c646c); }
 .risk-details-fields dd { margin: 0; overflow-wrap: anywhere; }
 
 .risk-details-actions { display: grid; gap: 10px; }
 .risk-details-actions label { display: grid; gap: 6px; font-weight: 600; }
-.risk-details-actions textarea { width: 100%; padding: 10px; border: 1px solid var(--dash-line); border-radius: 8px; font: inherit; resize: vertical; }
+.risk-details-actions textarea { width: 100%; padding: 10px; border: 1px solid var(--ui-line, #e5e1e4); border-radius: 8px; background: var(--ui-surface, #fff); color: var(--ui-text, #302933); font: inherit; resize: vertical; }
 .risk-details-actions input[type="file"] { width: 100%; min-width: 0; font: inherit; font-weight: 400; }
 .risk-details-evidence { display: grid; gap: 8px; }
 .risk-details-evidence img, .risk-details-photo-preview { display: block; width: 100%; max-height: 280px; border-radius: 8px; object-fit: contain; background: var(--ui-surface-raised, #f5f4f6); }

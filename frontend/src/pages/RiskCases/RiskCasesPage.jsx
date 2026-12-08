@@ -39,9 +39,12 @@ export default function RiskCasesPage() {
   }, [])
   const [query, setQuery] = useState('')
   const term = query.trim().toLowerCase()
-  const [filters, setFilters] = useState(emptyFilters)
-  const [selectedCase, setSelectedCase] = useState(null)
   const [searchParams, setSearchParams] = useSearchParams()
+  const [filters, setFilters] = useState(() => ({
+    ...emptyFilters(),
+    risk: ['touching', 'near'].includes(searchParams.get('risk')) ? [searchParams.get('risk')] : [],
+  }))
+  const [selectedCase, setSelectedCase] = useState(null)
   const linkedCaseId = searchParams.get('case')
   const openedCaseId = selectedCase?.id ?? linkedCaseId
   const openedCase = data?.cases?.find((item) => item.id === openedCaseId)
@@ -126,7 +129,14 @@ export default function RiskCasesPage() {
   const filterButton = (
     <FilterPopover
       value={filters}
-      onApply={setFilters}
+      onApply={(nextFilters) => {
+        setFilters(nextFilters)
+        if (searchParams.has('risk')) {
+          const next = new URLSearchParams(searchParams)
+          next.delete('risk')
+          setSearchParams(next, { replace: true })
+        }
+      }}
       emptyValue={emptyFilters}
       groups={filterGroups}
       active={hasFilters}

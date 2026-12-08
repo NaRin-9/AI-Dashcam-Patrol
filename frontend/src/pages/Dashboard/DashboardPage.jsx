@@ -66,7 +66,7 @@ export default function DashboardPage() {
         </div>
       )}
       <GreetingBanner searching={isSearching} />
-      <OverviewSummary cases={data ? cases : null} videos={videos} riskCasesLink={isAdmin ? null : '/risk-cases'} />
+      <OverviewSummary cases={data ? cases : null} videos={videos} riskCasesLink={isAdmin ? '/live-map' : '/risk-cases'} />
       <div className="dash-grid overview-grid" data-searching={isSearching}>
         {isSearching ? [caseList, map] : [map, caseList]}
       </div>
