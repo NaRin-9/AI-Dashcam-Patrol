@@ -75,6 +75,7 @@ export default function MyVideosPage() {
       title: 'ลบวิดีโอออกจากรายการ?',
       content: <>“{video.name}” จะถูกนำออกจากรายการวิดีโอของคุณ ข้อมูลตรวจจับเดิมจะยังถูกเก็บไว้</>,
       okText: 'ลบออกจากรายการ',
+      errorMessage: 'ลบวิดีโอไม่สำเร็จ',
       onConfirm: async () => {
         await apiDelete(`/videos/${encodeURIComponent(video.id)}`)
         refresh()

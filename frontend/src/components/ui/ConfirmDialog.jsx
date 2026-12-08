@@ -6,22 +6,24 @@ export function showConfirm({
   content,
   onConfirm,
   okText = 'ยืนยัน',
+  okType = 'danger',
   cancelText = 'ยกเลิก',
   errorMessage = 'ดำเนินการไม่สำเร็จ',
+  onCancel,
 }) {
   return Modal.confirm({
     title,
     icon: <ExclamationCircleFilled />,
     content,
     okText,
-    okType: 'danger',
+    okType,
     cancelText,
+    onCancel,
     onOk: async () => {
       try {
         await onConfirm()
       } catch (error) {
         message.error(error?.message || errorMessage)
-        throw error
       }
     },
   })
