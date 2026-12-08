@@ -134,9 +134,10 @@ export async function getVideoPlaybackUrl(id, signal) {
   return `${BASE_URL}${path}/content?token=${encodeURIComponent(token)}`
 }
 
-export async function uploadVideo(file, onProgress, { signal } = {}) {
+export async function uploadVideo(file, onProgress, { signal, displayName } = {}) {
   const form = new FormData()
   form.append('video', file)
+  if (displayName !== undefined) form.append('display_name', displayName)
 
   function send() {
     return new Promise((resolve, reject) => {

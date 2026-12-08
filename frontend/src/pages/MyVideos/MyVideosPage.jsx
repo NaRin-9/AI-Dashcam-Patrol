@@ -121,7 +121,7 @@ export default function MyVideosPage() {
   return (
     <AppShell
       activePage="videos"
-      title={isAdmin ? 'สถานะวิดีโอทั้งหมด' : 'วิดีโอของฉัน'}
+      title={isAdmin ? 'สถานะวิดีโอทั้งหมด' : 'วิดีโอของฉันและผู้ดูแล'}
       query={query}
       onQueryChange={setQuery}
     >
@@ -146,7 +146,7 @@ export default function MyVideosPage() {
                   <small>
                     <time dateTime={video.createdAt}>{uploadTime.format(new Date(video.createdAt))}</time>
                     {' · '}{(video.sizeBytes / (1024 * 1024)).toLocaleString('th-TH', { maximumFractionDigits: 1 })} MB
-                    {isAdmin && video.uploaderName && <> · อัปโหลดโดย {video.uploaderName}</>}
+                    {(isAdmin || video.uploadedBy !== user?.id) && video.uploaderName && <> · อัปโหลดโดย {video.uploaderName}</>}
                   </small>
                 </div>
                 <div className="my-videos-row-actions">
