@@ -84,6 +84,8 @@ export default function Sidebar({ activePage, className = '' }) {
   const [pendingReviews, setPendingReviews] = useState(0)
   const rootRef = useRef(null)
   const accountRef = useRef(null)
+  const moreTriggerRef = useRef(null)
+  const moreMenuRef = useRef(null)
   const railMotion = useRef(null)
   const railId = useId()
   const groupPanelId = useId()
@@ -147,6 +149,24 @@ export default function Sidebar({ activePage, className = '' }) {
     }
   }, [accountOpen])
 
+  useEffect(() => {
+    if (!moreOpen) return undefined
+    function handlePointerDown(event) {
+      if (!moreTriggerRef.current?.contains(event.target) && !moreMenuRef.current?.contains(event.target)) {
+        setMoreOpen(false)
+      }
+    }
+    function handleKeyDown(event) {
+      if (event.key === 'Escape') setMoreOpen(false)
+    }
+    document.addEventListener('pointerdown', handlePointerDown)
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown)
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [moreOpen])
+
   function toggleExpanded() {
     desktopRailExpanded = !expanded
     setExpanded(desktopRailExpanded)
@@ -187,6 +207,7 @@ export default function Sidebar({ activePage, className = '' }) {
         className="sidebar-link"
         aria-current={activePage === page ? 'page' : undefined}
         title={isCollapsed ? label : undefined}
+        onClick={!hasSideRail ? () => setMoreOpen(false) : undefined}
       >
         <span className="sidebar-link-icon">
           <UserIcon name={icon} size={18} />
@@ -243,11 +264,11 @@ export default function Sidebar({ activePage, className = '' }) {
           </header>
         )}
 
-        <nav className="sidebar-nav" aria-label="เมนูผู้ใช้งาน" style={!hasSideRail ? { '--mobile-nav-count': mobilePrimaryItems.length + 1 } : undefined}>
+        <nav className="sidebar-nav" aria-label="เมนูผู้ใช้งาน" data-more-open={!hasSideRail && moreOpen} style={!hasSideRail ? { '--mobile-nav-count': mobilePrimaryItems.length + 1 } : undefined}>
           {!hasSideRail ? (
             <>
               {mobilePrimaryItems.map(renderNavLink)}
-              <UiButton unstyled type="button" className="sidebar-more-trigger" aria-expanded={moreOpen} onClick={() => setMoreOpen((open) => !open)}>
+              <UiButton unstyled ref={moreTriggerRef} type="button" className="sidebar-more-trigger" aria-expanded={moreOpen} onClick={() => setMoreOpen((open) => !open)}>
                 <span className="sidebar-link-icon"><UserIcon name="more" size={21} /></span>
                 <span className="sidebar-link-label">เพิ่มเติม</span>
               </UiButton>
@@ -292,7 +313,7 @@ export default function Sidebar({ activePage, className = '' }) {
         </nav>
 
         {!hasSideRail && moreOpen && (
-          <div className="sidebar-mobile-more" role="dialog" aria-label="เมนูเพิ่มเติม">
+          <div ref={moreMenuRef} className="sidebar-mobile-more" role="dialog" aria-label="เมนูเพิ่มเติม">
             <div className="sidebar-mobile-more-header">
               <strong>เมนูเพิ่มเติม</strong>
               <UiButton unstyled type="button" aria-label="ปิดเมนู" onClick={() => setMoreOpen(false)}>×</UiButton>
@@ -303,11 +324,11 @@ export default function Sidebar({ activePage, className = '' }) {
                 <span>{label}</span>
               </Link>
             ))}
-            <Link to="/profile" className="sidebar-mobile-more-link" onClick={() => setMoreOpen(false)}>
+            <Link to="/profile" className="sidebar-mobile-more-link" onClick={() => setMoreOpen(false)} aria-current={activePage === 'profile' ? 'page' : undefined}>
               <UserIcon name="users" size={19} /><span>โปรไฟล์</span>
             </Link>
             {!flatMobileItems.some((item) => item.path === '/settings') && (
-              <Link to="/settings" className="sidebar-mobile-more-link" onClick={() => setMoreOpen(false)}>
+              <Link to="/settings" className="sidebar-mobile-more-link" onClick={() => setMoreOpen(false)} aria-current={activePage === 'settings' ? 'page' : undefined}>
                 <UserIcon name="settings" size={19} /><span>ตั้งค่า</span>
               </Link>
             )}

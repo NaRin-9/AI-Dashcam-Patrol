@@ -484,8 +484,16 @@
     color: var(--sidebar-ink);
     background: transparent;
   }
-  .sidebar-more-trigger:hover,
   .sidebar-more-trigger[aria-expanded="true"] { background: var(--sidebar-active-bg); color: var(--sidebar-active-ink); }
+  @media (hover: hover) and (pointer: fine) {
+    .sidebar-more-trigger:hover { background: var(--sidebar-active-bg); color: var(--sidebar-active-ink); }
+  }
+  .sidebar-nav[data-more-open="true"] .sidebar-link[aria-current="page"] {
+    background: transparent;
+    color: var(--sidebar-ink);
+    font-weight: 500;
+  }
+  .sidebar-nav[data-more-open="true"] .sidebar-link[aria-current="page"] svg { color: var(--sidebar-muted); }
   .sidebar-mobile-more {
     position: absolute;
     right: 10px;
