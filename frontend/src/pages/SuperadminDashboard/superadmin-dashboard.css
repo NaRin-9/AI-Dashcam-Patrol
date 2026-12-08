@@ -1,10 +1,23 @@
 /* Superadmin Dashboard CSS */
+@media (min-width: 761px) {
+  [data-page="superadmin"] .dash-top[data-search="true"] {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  [data-page="superadmin"] .dash-search {
+    display: none;
+  }
+}
+
 @media (max-width: 760px) {
   [data-page="superadmin"] .dash-top {
+    gap: 12px;
+    padding: max(8px, env(safe-area-inset-top)) 16px 8px;
+    border: 0;
     border-radius: 0 0 26px 26px;
     background: linear-gradient(165deg, #690657 18%, #9d087c 72%, #c50d9b);
     color: #fff;
   }
+  [data-page="superadmin"] .dash-top h1 { font-size: 1.375rem; }
   [data-page="superadmin"] .dash-account summary { text-align: end; }
   [data-page="superadmin"] .dash-account summary::after { border-color: currentColor; }
   [data-page="superadmin"] .dash-account summary b {
