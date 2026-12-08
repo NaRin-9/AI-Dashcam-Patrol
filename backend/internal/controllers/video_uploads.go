@@ -34,9 +34,15 @@ func (ctrl *VideoUploadsController) ListVisible(c *gin.Context) {
 	user := middleware.GetCurrentUser(c)
 	query := `SELECT v.id, v.original_name, v.size_bytes, v.status, v.created_at, v.processed_at,
 		COALESCE(v.uploaded_by::text, ''), COALESCE(u.username, '')
-		FROM video_uploads v LEFT JOIN users u ON u.id = v.uploaded_by WHERE v.deleted_at IS NULL`
+		FROM video_uploads v
+		LEFT JOIN users u ON u.id = v.uploaded_by
+		LEFT JOIN roles uploader_role ON uploader_role.id = u.role_id
+		WHERE v.deleted_at IS NULL`
 	args := []any{}
-	if user.RoleName != "admin" {
+	if user.RoleName == "user" {
+		query += ` AND (v.uploaded_by = $1 OR uploader_role.name IN ('admin', 'superadmin'))`
+		args = append(args, user.ID)
+	} else if user.RoleName != "admin" {
 		query += ` AND v.uploaded_by = $1`
 		args = append(args, user.ID)
 	}
@@ -142,6 +148,8 @@ func (ctrl *VideoUploadsController) Upload(c *gin.Context) {
 
 	name := filepath.Base(strings.ReplaceAll(part.FileName(), "\\", "/"))
 	ext := strings.ToLower(filepath.Ext(name))
+
+	displayName := name
 	if part.FormName() != "video" || (ext != ".mp4" && ext != ".mov") ||
 		len(name) > 255 || !utf8.ValidString(name) || strings.ContainsRune(name, 0) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "กรุณาเลือกไฟล์ MP4 หรือ MOV ที่มีชื่อไฟล์ถูกต้อง"})
@@ -183,9 +191,52 @@ func (ctrl *VideoUploadsController) Upload(c *gin.Context) {
 		replyUploadStorageError(c, closeErr)
 		return
 	}
-	if _, err := reader.NextPart(); err != io.EOF {
-		replyUploadReadError(c)
-		return
+	hasDisplayName := false
+
+	for {
+		nextPart, err := reader.NextPart()
+
+		if err == io.EOF {
+			break
+		}
+
+		if err != nil {
+			replyUploadReadError(c)
+			return
+		}
+
+		if nextPart.FormName() != "display_name" ||
+			nextPart.FileName() != "" ||
+			hasDisplayName {
+			replyUploadReadError(c)
+			return
+		}
+
+		hasDisplayName = true
+
+		data, err := io.ReadAll(io.LimitReader(nextPart, 1025))
+		if err != nil || len(data) > 1024 {
+			c.JSON(http.StatusBadRequest, gin.H{
+				"error": "ชื่อวิดีโอไม่ถูกต้อง",
+			})
+			return
+		}
+
+		customName := strings.TrimSpace(string(data))
+
+		if customName == "" ||
+			utf8.RuneCountInString(customName) > 255 ||
+			!utf8.ValidString(customName) ||
+			strings.ContainsRune(customName, 0) ||
+			strings.ContainsAny(customName, `/\`) {
+
+			c.JSON(http.StatusBadRequest, gin.H{
+				"error": "กรุณาระบุชื่อวิดีโอที่ถูกต้อง โดยห้ามมี / หรือ \\",
+			})
+			return
+		}
+
+		displayName = customName
 	}
 
 	user := middleware.GetCurrentUser(c)
@@ -193,7 +244,7 @@ func (ctrl *VideoUploadsController) Upload(c *gin.Context) {
 	err = ctrl.db.QueryRowContext(c.Request.Context(),
 		`INSERT INTO video_uploads (uploaded_by, original_name, storage_key, size_bytes)
 		 VALUES ($1, $2, $3, $4) RETURNING id, status`,
-		user.ID, name, filepath.Base(file.Name()), size,
+		user.ID, displayName, filepath.Base(file.Name()), size,
 	).Scan(&id, &status)
 	if err != nil {
 		replyUploadStorageError(c, err)
@@ -207,7 +258,7 @@ func (ctrl *VideoUploadsController) Upload(c *gin.Context) {
 			Data: gin.H{
 				"id":       fmt.Sprintf("video:%s:%s", id, status),
 				"title":    "มีวิดีโอใหม่เข้ามา",
-				"message":  name,
+				"message":  displayName,
 				"category": "video",
 				"severity": status,
 			},
@@ -217,16 +268,22 @@ func (ctrl *VideoUploadsController) Upload(c *gin.Context) {
 		}
 		rows, queryErr := ctrl.db.QueryContext(c.Request.Context(), `SELECT u.id FROM users u JOIN roles r ON r.id = u.role_id WHERE r.name = 'admin' AND u.is_active`)
 		if queryErr == nil {
+			var adminIDs []string
 			for rows.Next() {
 				var adminID string
 				if rows.Scan(&adminID) == nil {
+					adminIDs = append(adminIDs, adminID)
+				}
+			}
+			if rows.Err() == nil {
+				for _, adminID := range adminIDs {
 					ctrl.hub.Publish(adminID, event)
 				}
 			}
 			rows.Close()
 		}
 	}
-	c.JSON(http.StatusCreated, gin.H{"id": id, "name": name, "sizeBytes": size, "status": status})
+	c.JSON(http.StatusCreated, gin.H{"id": id, "name": displayName, "sizeBytes": size, "status": status})
 }
 
 // MP4 and QuickTime use box headers. Older MOV files may start with media or padding boxes.

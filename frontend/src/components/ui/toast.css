@@ -35,5 +35,13 @@
 }
 .shared-toast-close:hover { color: var(--ui-accent, var(--purple-dark)); background: var(--ui-accent-soft, #f6edf5); }
 @media (max-width: 760px) {
-  .shared-toast { right: 16px; bottom: 84px; }
+  .shared-toast {
+    left: 50%;
+    right: auto;
+    bottom: calc(84px + env(safe-area-inset-bottom));
+    width: max-content;
+    max-width: min(360px, calc(100vw - 32px));
+    padding: 14px 16px;
+    transform: translateX(-50%);
+  }
 }

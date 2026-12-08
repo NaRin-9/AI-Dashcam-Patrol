@@ -76,6 +76,7 @@
 
 .video-upload form {
   display: grid;
+  min-width: 0;
   gap: 12px;
   padding: 20px;
 }
@@ -155,6 +156,8 @@
 
 .video-upload-items {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: 8px;
   margin: 0;
   padding: 0;
@@ -164,7 +167,8 @@
 .video-upload-items li {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
+  min-width: 0;
+  align-items: start;
   gap: 5px 8px;
   padding: 8px;
   border: 1px solid var(--dash-line);
@@ -173,6 +177,8 @@
 
 .video-upload-file {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: 3px;
   font-size: .9rem;
   overflow-wrap: anywhere;
@@ -180,6 +186,12 @@
 
 .video-upload-file small {
   color: var(--dash-muted);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.video-upload-success {
+  grid-column: 1 / -1;
 }
 
 .video-upload-progress,
@@ -266,6 +278,15 @@
   .video-upload-items li {
     grid-template-columns: minmax(0, 1fr) minmax(0, auto);
   }
+
+  .video-upload-original-name {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }
 
 .patrol-dashboard .video-upload-trigger {
@@ -277,4 +298,71 @@
 
 .video-upload-trigger svg {
   flex-shrink: 0;
+}
+
+.video-upload-name-edit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+
+/* Input */
+.video-upload-name-edit input {
+  flex: 1 1 0;
+  width: 0;
+  min-width: 0;
+  padding: 6px;
+  color: inherit;
+  background: var(--ui-surface, #fff);
+  border: 1px solid var(--ui-line, #ccc);
+  border-radius: 6px;
+}
+
+.video-upload-name-edit strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.video-upload-name-input {
+  max-width: 100%;
+}
+
+.video-upload-edit-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+
+  width: 28px;
+  height: 28px;
+  padding: 0;
+
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+
+  color: var(--ui-accent, #74045f);
+  cursor: pointer;
+
+  transition: background 0.15s ease;
+}
+
+.video-upload-edit-button:hover {
+  background: rgba(116, 4, 95, 0.08);
+}
+
+.video-upload-edit-button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Mobile and Tablet */
+
+@media (pointer: coarse) {
+  .patrol-dashboard .video-upload-name-input {
+    font-size: 16px;
+    min-height: 44px;
+  }
 }

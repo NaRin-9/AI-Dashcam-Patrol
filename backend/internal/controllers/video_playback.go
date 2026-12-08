@@ -104,8 +104,11 @@ func (ctrl *VideoUploadsController) findVideo(c *gin.Context, id, viewer string)
 	err := ctrl.db.QueryRowContext(c.Request.Context(),
 		`SELECT v.storage_key FROM video_uploads v
 		 JOIN users viewer ON viewer.id = $2 JOIN roles role ON role.id = viewer.role_id
+		 LEFT JOIN users uploader ON uploader.id = v.uploaded_by
+		 LEFT JOIN roles uploader_role ON uploader_role.id = uploader.role_id
 		 WHERE v.id = $1 AND v.deleted_at IS NULL AND viewer.is_active
-		 AND (v.uploaded_by = viewer.id OR role.name = 'admin')`, id, viewer,
+		 AND (v.uploaded_by = viewer.id OR role.name = 'admin'
+			OR (role.name = 'user' AND uploader_role.name IN ('admin', 'superadmin')))`, id, viewer,
 	).Scan(&key)
 	if errors.Is(err, sql.ErrNoRows) {
 		replyVideoNotFound(c)

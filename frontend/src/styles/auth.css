@@ -87,7 +87,7 @@
   border-radius: 16px;
   background: var(--white);
 }
-.field-box:focus-within {
+:root:not([data-input-modality='pointer']) .field-box:focus-within {
   outline: 3px solid var(--gold);
   outline-offset: 2px;
 }
@@ -105,9 +105,8 @@
 .field-box input::placeholder {
   color: #c4c4c4;
 }
-.field-box:has(input[aria-invalid='true']) {
-  outline: 3px solid #ffd54a;
-  outline-offset: 2px;
+:root:not([data-input-modality='pointer']) .field-box:focus-within:has(input[aria-invalid='true']) {
+  outline-color: #ffd54a;
 }
 .field-eye {
   flex: none;
