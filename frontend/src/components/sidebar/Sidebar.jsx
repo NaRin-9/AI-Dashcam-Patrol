@@ -35,6 +35,7 @@ const superadminGroupItems = [
 
 // Share sidebar & group expansion state across routes within this app session.
 let desktopRailExpanded = true
+let tabletRailExpanded = false
 let navGroupExpanded = true
 
 function getNavigationConfig(isSuperadmin, isAdmin) {
@@ -77,7 +78,10 @@ export default function Sidebar({ activePage, className = '' }) {
   const { user, isSuperadmin, isAdmin, logout } = useAuth()
   const { unreadCount } = useNotificationAlerts()
   const hasSideRail = useMediaQuery('(width > 760px)')
+  const isTablet = useMediaQuery('(width > 760px) and (width <= 1100px)')
   const [expanded, setExpanded] = useState(() => desktopRailExpanded)
+  const [tabletExpanded, setTabletExpanded] = useState(() => tabletRailExpanded)
+  const railExpanded = isTablet ? tabletExpanded : expanded
   const [groupOpen, setGroupOpen] = useState(() => navGroupExpanded)
   const [accountOpen, setAccountOpen] = useState(false)
   const [moreOpen, setMoreOpen] = useState(false)
@@ -109,9 +113,9 @@ export default function Sidebar({ activePage, className = '' }) {
   }, [])
 
   useLayoutEffect(() => {
-    if (expanded) railMotion.current?.reverse()
+    if (railExpanded) railMotion.current?.reverse()
     else railMotion.current?.play()
-  }, [expanded])
+  }, [railExpanded])
 
   useEffect(() => {
     if (!isAdmin || hasSideRail) return undefined
@@ -168,6 +172,11 @@ export default function Sidebar({ activePage, className = '' }) {
   }, [moreOpen])
 
   function toggleExpanded() {
+    if (isTablet) {
+      tabletRailExpanded = !tabletExpanded
+      setTabletExpanded(tabletRailExpanded)
+      return
+    }
     desktopRailExpanded = !expanded
     setExpanded(desktopRailExpanded)
   }
@@ -177,8 +186,8 @@ export default function Sidebar({ activePage, className = '' }) {
     setGroupOpen(navGroupExpanded)
   }
 
-  const isCollapsed = hasSideRail && !expanded
-  const railLabel = expanded ? 'ย่อเมนูด้านซ้าย' : 'ขยายเมนูด้านซ้าย'
+  const isCollapsed = hasSideRail && !railExpanded
+  const railLabel = railExpanded ? 'ย่อเมนูด้านซ้าย' : 'ขยายเมนูด้านซ้าย'
   const navConfig = getNavigationConfig(isSuperadmin, isAdmin)
   const flatMobileItems = [
     ...navConfig.primary,
@@ -231,7 +240,7 @@ export default function Sidebar({ activePage, className = '' }) {
     <div
       ref={rootRef}
       className={className ? `app-sidebar ${className}` : 'app-sidebar'}
-      data-expanded={expanded}
+      data-expanded={railExpanded}
     >
       <aside className="sidebar-rail" id={railId}>
         {hasSideRail && (
@@ -254,7 +263,7 @@ export default function Sidebar({ activePage, className = '' }) {
               type="button"
               className="sidebar-toggle"
               aria-controls={railId}
-              aria-expanded={expanded}
+              aria-expanded={railExpanded}
               aria-label={railLabel}
               title={railLabel}
               onClick={toggleExpanded}

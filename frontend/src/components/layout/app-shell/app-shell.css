@@ -196,6 +196,26 @@
   .dash-grid { grid-template-columns: 1fr; }
 }
 
+@media (min-width: 761px) and (max-width: 1100px) {
+  .dash-top[data-search="true"] {
+    grid-template-columns: minmax(0, 1fr) minmax(150px, 32%) auto;
+    gap: 10px;
+    padding-inline: 18px;
+  }
+
+  .dash-top h1 {
+    font-size: var(--text-lg);
+  }
+
+  .dash-account-identity {
+    max-width: 112px;
+  }
+
+  .dash-content {
+    padding-inline: 14px;
+  }
+}
+
 /* รูปแบบของแถบหัวข้อและพื้นที่เนื้อหาในแต่ละหน้า */
 [data-page="overview"] .dash-main :focus-visible { outline-color: var(--purple); }
 [data-page="overview"] .dash-content { max-width: 1760px; }

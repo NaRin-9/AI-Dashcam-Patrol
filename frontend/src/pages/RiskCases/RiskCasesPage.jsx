@@ -47,6 +47,7 @@ export default function RiskCasesPage() {
   const openedCase = data?.cases?.find((item) => item.id === openedCaseId)
   const linkedCaseMissing = linkedCaseId && data && !openedCase && !error
   const isMobile = useMediaQuery('(max-width: 760px)')
+  const isCompact = useMediaQuery('(max-width: 1100px)')
   const statusOptions = useMemo(() => {
     const values = new Set((data?.cases ?? []).map(statusValue))
     return [...values]
@@ -146,7 +147,11 @@ export default function RiskCasesPage() {
     >
       <div className="dash-grid risk-list-grid">
         <section className="dash-panel risk-list" aria-label="รายการจุดเสี่ยง">
-          {isMobile ? (
+          {isCompact && !isMobile && <div className="risk-list-tools">
+            <span role="status">{data && `${cases.length} จุด`}</span>
+            {filterButton}
+          </div>}
+          {isCompact ? (
             <RiskCasesMobile cases={cases} data={data} onSelect={setSelectedCase} />
           ) : (
             <RiskCasesDesktop cases={cases} data={data} filter={filterButton} onSelect={setSelectedCase} />

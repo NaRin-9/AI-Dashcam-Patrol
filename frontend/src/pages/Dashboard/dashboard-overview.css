@@ -116,7 +116,7 @@
   text-underline-offset: 3px;
 }
 
-@media (max-width: 1000px) {
+@media (max-width: 1200px) {
   .overview-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "map" "cases"; }
   .overview-grid[data-searching="true"] { grid-template-areas: "cases" "map"; }
   .overview-grid .dash-cases { border-inline-start: 0; }

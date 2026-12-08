@@ -154,6 +154,17 @@
   color: var(--ui-danger, #9c2134);
 }
 
+@media (min-width: 761px) and (max-width: 1100px) {
+  .my-videos-list > li {
+    grid-template-columns: 36px minmax(0, 1fr);
+  }
+
+  .my-videos-row-actions {
+    grid-column: 2;
+    flex-wrap: wrap;
+  }
+}
+
 @media (max-width: 760px) {
   [data-page="videos"] .dash-search svg {
     order: 1;

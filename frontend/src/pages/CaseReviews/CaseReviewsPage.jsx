@@ -24,6 +24,7 @@ export default function CaseReviewsPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const linkedId = searchParams.get('case')
   const isMobile = useMediaQuery('(max-width: 760px)')
+  const isCompact = useMediaQuery('(max-width: 1100px)')
 
   useEffect(() => {
     const request = new AbortController()
@@ -81,7 +82,11 @@ export default function CaseReviewsPage() {
     <AppShell activePage="case-reviews" title="งานรอตรวจรับ" query={isMobile ? query : undefined} onQueryChange={isMobile ? setQuery : undefined} searchAction={isMobile ? filterButton : undefined}>
       <div className="dash-grid risk-list-grid">
         <section className="dash-panel risk-list" aria-label="งานที่ผู้ใช้ส่งตรวจรับ">
-          {isMobile
+          {isCompact && !isMobile && <div className="risk-list-tools">
+            <span role="status">{data && `${cases.length} งาน`}</span>
+            {filterButton}
+          </div>}
+          {isCompact
             ? <RiskCasesMobile cases={cases} data={data} onSelect={(item) => setSelectedId(item.id)} />
             : <RiskCasesDesktop cases={cases} data={data} filter={filterButton} onSelect={(item) => setSelectedId(item.id)} />}
           {error && <p className="dash-empty" role="alert">{error}</p>}
