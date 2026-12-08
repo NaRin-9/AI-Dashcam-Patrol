@@ -1,8 +1,9 @@
 import UiButton from '@/components/ui/Button'
 import { useId, useState } from 'react'
-import { DatePicker, Popover } from 'antd'
+import { ConfigProvider, DatePicker, Popover, theme } from 'antd'
 import dayjs from 'dayjs'
 import { Funnel } from 'lucide-react'
+import { useAppearance } from '@/contexts/AppearanceContext'
 import './filter-popover.css'
 
 const bangkokDay = () => dayjs(new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()))
@@ -13,6 +14,7 @@ const rangePresets = [
 
 // Groups supply their own options; the parent owns filtering and dependencies.
 export default function FilterPopover({ value, onApply, emptyValue, groups, active, title = 'ตัวกรอง', ariaLabel = 'ตัวกรอง', mobile = false, onGroupChange, dateFilter = false }) {
+  const resolvedTheme = useAppearance()?.resolvedTheme
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState(value)
   const [search, setSearch] = useState('')
@@ -53,11 +55,15 @@ export default function FilterPopover({ value, onApply, emptyValue, groups, acti
     </div>
   </div>
 
-  return <span className={mobile ? 'shared-filter-mobile' : 'shared-filter-desktop'}>
-    <Popover trigger="click" placement="bottomRight" open={open} onOpenChange={(next) => { if (next) { setDraft(value); setSearch('') } setOpen(next) }} content={content}>
-      <UiButton unstyled type="button" className="shared-filter-button" aria-label={ariaLabel} aria-expanded={open} data-active={active}>
-        <Funnel size={20} aria-hidden="true" /><span>ตัวกรอง</span>
-      </UiButton>
-    </Popover>
-  </span>
+  return (
+    <ConfigProvider theme={{ algorithm: resolvedTheme === 'dark' ? theme.darkAlgorithm : theme.defaultAlgorithm }}>
+      <span className={mobile ? 'shared-filter-mobile' : 'shared-filter-desktop'}>
+        <Popover trigger="click" placement="bottomRight" open={open} onOpenChange={(next) => { if (next) { setDraft(value); setSearch('') } setOpen(next) }} content={content}>
+          <UiButton unstyled type="button" className="shared-filter-button" aria-label={ariaLabel} aria-expanded={open} data-active={active}>
+            <Funnel size={20} aria-hidden="true" /><span>ตัวกรอง</span>
+          </UiButton>
+        </Popover>
+      </span>
+    </ConfigProvider>
+  )
 }
