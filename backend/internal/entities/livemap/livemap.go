@@ -42,7 +42,6 @@ type RiskCaseMarker struct {
 
 // LiveMap คือข้อมูลทั้งหมดที่หน้าแผนที่ใช้
 type LiveMap struct {
-	Demo   bool             `json:"demo"`
 	Tracks []Track          `json:"tracks"`
 	Spans  []RiskSpan       `json:"spans"`
 	Cases  []RiskCaseMarker `json:"cases"`

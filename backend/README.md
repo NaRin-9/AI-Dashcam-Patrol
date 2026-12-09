@@ -1,5 +1,4 @@
-go run ./cmd/server -seed-demo-reviews
-go run ./cmd/server -seed-demo-users -seed-demo-notifications
+# ไม่ต้องรัน Seed แยกแล้ว
 
 # Backend (Go)
 
@@ -29,43 +28,13 @@ frontend (`npm run dev`) ส่งคำขอ `/api/...` มาที่พอ�
 
 ใช้ `go fmt ./...` เพื่อจัดรูปแบบโค้ด และ `go build -o bin/server ./cmd/server` เพื่อสร้างไฟล์โปรแกรม
 
-### บัญชีทดสอบสำหรับเครื่องพัฒนา
-
-เปิด PostgreSQL ให้พร้อม แล้วรันจากโฟลเดอร์ `backend`
-
-```bash
-go run ./cmd/server -seed-demo-users
-```
-
-คำสั่งนี้ใช้กับ PostgreSQL ในเครื่อง และจะจบหลังสร้างบัญชี ให้เปิด Backend ตามปกติแล้วล็อกอินด้วยชื่อบัญชีในตาราง
-
-| ชื่อบัญชี | บทบาท |
-|---|---|
-| `demo_user` | User |
-| `demo_admin` | Admin |
-| `demo_superadmin` | Superadmin |
-
-บัญชีใหม่ทั้งสามใช้รหัสผ่านทดสอบ `Dashcam1234!` หากต้องการใช้รหัสอื่น ให้ตั้ง `DEMO_USERS_PASSWORD` ใน `backend/.env` ให้มีอย่างน้อย 12 ตัวอักษรก่อนรัน เมื่อรันซ้ำ คำสั่งจะเติมชื่อ นามสกุล และแผนกที่ยังว่างในบัญชีทดสอบ โดยเก็บข้อมูลที่กรอกไว้และรหัสผ่านเดิม
-
-### ข้อมูลตัวอย่างการแจ้งเตือน
-
-สร้างบัญชีทดสอบและวิดีโอตัวอย่างใน PostgreSQL เครื่องเดียวกัน:
-
-```bash
-go run ./cmd/server -seed-demo-users -seed-demo-notifications
-```
-
-`demo_user`, `demo_admin` และ `demo_superadmin` จะเห็นรายการวิดีโอของบัญชีตนเองต่างกัน ทั้งวิดีโอใหม่ ประมวลผลเสร็จ และประมวลผลไม่สำเร็จ ข้อมูลตัวอย่างนี้เป็นรายการเพื่อดูหน้าจอ ไม่มีไฟล์วิดีโอสำหรับเล่นจริง รันคำสั่งซ้ำเพื่อแทนที่ชุดตัวอย่างเดิมด้วยชุดใหม่และรีเซ็ตสถานะอ่านของรายการเหล่านี้ จากนั้นรีโหลดหน้าแจ้งเตือน
-
-เฟรมรอตรวจสอบใช้ `go run ./cmd/server -seed-demo-reviews` รันซ้ำเพื่อแทนที่เฟรมตัวอย่างที่ยังไม่ตรวจและรีโหลดหน้า Reviews ประวัติเฟรมที่ตรวจแล้วจะยังอยู่
-
 ## จะแก้เรื่องไหน เปิดไฟล์ไหนดี
 
 พาธในตารางนับจากโฟลเดอร์ `backend/`
 
 | เรื่อง | เริ่มจากไฟล์นี้ |
 |---|---|
-| เปิดเซิร์ฟเวอร์ เชื่อมฐานข้อมูล หรือเรียก seed | [cmd/server/main.go](cmd/server/main.go) |
+| เปิดเซิร์ฟเวอร์และเชื่อมฐานข้อมูล | [cmd/server/main.go](cmd/server/main.go) |
 | ค่าตั้งต้นของระบบและตัวแปรแวดล้อม | [internal/config/config.go](internal/config/config.go) และ [.env.example](.env.example) |
 | เพิ่ม URL ของ API หรือแก้ CORS | [internal/routes/routes.go](internal/routes/routes.go) |
 | ตรวจโทเคนและบทบาทผู้ใช้ | [internal/middleware/auth.go](internal/middleware/auth.go) |
@@ -73,7 +42,7 @@ go run ./cmd/server -seed-demo-users -seed-demo-notifications
 | กฎการทำงานและการอ่านเขียนข้อมูล เช่น บัญชีผู้ใช้และแผนก | [internal/services/](internal/services/) |
 | โครงสร้างข้อมูล เช่น ผู้ใช้ จุดเสี่ยง หรือวิดีโอ | [internal/entities/](internal/entities/) แยกโฟลเดอร์ตามชนิดข้อมูล |
 | สร้างหรืออัปเดตตาราง รวมถึงข้อมูลเริ่มต้นของบทบาทและแผนก | [internal/database/database.go](internal/database/database.go) |
-| สร้างบัญชี Superadmin เริ่มต้นหรือบัญชีทดสอบ | [internal/database/seed.go](internal/database/seed.go) |
+| สร้างบัญชี Superadmin เริ่มต้น | [internal/database/seed.go](internal/database/seed.go) |
 | เสิร์ฟหน้าเว็บเมื่อกำหนด `FRONTEND_DIR` | [internal/routes/frontend.go](internal/routes/frontend.go) |
 
 ตัวอย่าง ถ้าจะแก้ API รายชื่อแผนก ให้เริ่มจาก `GET /api/departments` ใน `routes.go` เส้นทางนี้เรียก `DepartmentController.List` ใน `controllers/department.go` แล้วไปอ่านฐานข้อมูลผ่าน `DepartmentService.List` ใน `services/department.go`
