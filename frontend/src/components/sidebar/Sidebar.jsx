@@ -22,8 +22,8 @@ const patrolGroupItems = [
 ]
 
 const myVideosItem = { page: 'videos', path: '/my-videos', icon: 'video', label: 'วิดีโอของฉัน' }
-const adminVideosItem = { ...myVideosItem, label: 'สถานะวิดีโอ' }
-const aiStatusItem = { page: 'ai-status', path: '/ai-status', icon: 'overview', label: 'สถานะ AI' }
+const adminVideosItem = { ...myVideosItem, label: 'วิดีโอของฉัน' }
+const aiStatusItem = { page: 'ai-status', path: '/ai-status', icon: 'cpu', label: 'สถานะ AI' }
 const notificationsItem = { page: 'notifications', path: '/notifications', icon: 'notifications', label: 'การแจ้งเตือน' }
 const reviewsItem = { page: 'reviews', path: '/reviews', icon: 'list', label: 'รายการรอตรวจสอบ' }
 const caseReviewsItem = { page: 'case-reviews', path: '/case-reviews', icon: 'list', label: 'งานรอตรวจรับ' }
@@ -128,12 +128,14 @@ export default function Sidebar({ activePage, className = '' }) {
         .catch(() => {})
     }
     refreshReviews()
-    const timer = window.setInterval(refreshReviews, 30000)
     window.addEventListener('reviews-updated', refreshReviews)
+    window.addEventListener('notification-updated', refreshReviews)
+    window.addEventListener('focus', refreshReviews)
     return () => {
       active = false
-      window.clearInterval(timer)
       window.removeEventListener('reviews-updated', refreshReviews)
+      window.removeEventListener('notification-updated', refreshReviews)
+      window.removeEventListener('focus', refreshReviews)
     }
   }, [isAdmin, hasSideRail])
 
