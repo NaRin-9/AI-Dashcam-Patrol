@@ -84,6 +84,7 @@ func Setup(deps Dependencies) *gin.Engine {
 				authenticated.GET("/departments/:id", deps.DepartmentController.Get)
 			}
 			if deps.VideoUploadsController != nil {
+				authenticated.GET("/ai/status", middleware.RequireRole("admin"), deps.VideoUploadsController.AIStatus)
 				authenticated.GET("/videos", deps.VideoUploadsController.ListVisible)
 				authenticated.POST("/videos", deps.VideoUploadsController.Upload)
 				authenticated.PUT("/videos/:id", deps.VideoUploadsController.RenameMine)

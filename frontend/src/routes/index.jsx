@@ -3,6 +3,7 @@
 import DashboardPage from '@/pages/Dashboard'
 import RiskCasesPage from '@/pages/RiskCases'
 import CaseReviewsPage from '@/pages/CaseReviews/CaseReviewsPage'
+import AIStatusPage from '@/pages/AIStatus/AIStatusPage'
 import ReviewsPage from '@/pages/Reviews/ReviewsPage'
 import LiveMapPage from '@/pages/LiveMap'
 import LoginPage from '@/pages/Login'
@@ -49,6 +50,10 @@ export const routes = [
   {
     path: '/case-reviews',
     element: <ProtectedRoute roles={['admin']}><CaseReviewsPage /></ProtectedRoute>,
+  },
+  {
+    path: '/ai-status',
+    element: <ProtectedRoute roles={['admin']}><AIStatusPage /></ProtectedRoute>,
   },
   {
     path: '/reviews',

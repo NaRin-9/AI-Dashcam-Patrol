@@ -23,6 +23,7 @@ const patrolGroupItems = [
 
 const myVideosItem = { page: 'videos', path: '/my-videos', icon: 'video', label: 'วิดีโอของฉัน' }
 const adminVideosItem = { ...myVideosItem, label: 'สถานะวิดีโอ' }
+const aiStatusItem = { page: 'ai-status', path: '/ai-status', icon: 'overview', label: 'สถานะ AI' }
 const notificationsItem = { page: 'notifications', path: '/notifications', icon: 'notifications', label: 'การแจ้งเตือน' }
 const reviewsItem = { page: 'reviews', path: '/reviews', icon: 'list', label: 'รายการรอตรวจสอบ' }
 const caseReviewsItem = { page: 'case-reviews', path: '/case-reviews', icon: 'list', label: 'งานรอตรวจรับ' }
@@ -68,6 +69,7 @@ function getNavigationConfig(isSuperadmin, isAdmin) {
     },
     trailing: [
       isAdmin ? adminVideosItem : myVideosItem,
+      ...(isAdmin ? [aiStatusItem] : []),
       notificationsItem,
       settingItem
     ],

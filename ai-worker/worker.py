@@ -1,4 +1,4 @@
-"""Process uploaded videos serially on one GPU. Run from the backend working directory."""
+"""Process queued videos on CUDA when available, otherwise on CPU."""
 
 import argparse
 import logging
@@ -50,12 +50,20 @@ def camera_data(cap, offset_ms):
     return lat, lon, stamp
 
 
+def report_stage(db, stage, video_id=None):
+    db.execute(
+        "UPDATE ai_worker_status SET stage=%s, video_id=%s WHERE singleton",
+        (stage, video_id),
+    )
+
+
 def process(db, storage, video_id, key, analyze):
 
     video = (storage / key).resolve()
     if not video.is_relative_to(storage):
         raise ValueError("Invalid video storage key")
     results = analyze(video)
+    report_stage(db, "reading_gps", video_id)
     prepared = []
     cap = cv2.VideoCapture(str(video))
     try:
@@ -65,6 +73,7 @@ def process(db, storage, video_id, key, analyze):
             prepared.append((track, side, tags, first, last, camera_data(cap, first)))
     finally:
         cap.release()
+    report_stage(db, "saving", video_id)
     with db.transaction():
         active = db.execute(
             "SELECT id FROM video_uploads WHERE id=%s AND deleted_at IS NULL FOR UPDATE",
@@ -138,13 +147,23 @@ def main():
     ) as db:
         # A session lock is released on disconnect, including after worker crashes.
         if not db.execute("SELECT pg_try_advisory_lock(72894301)").fetchone()[0]:
-            raise SystemExit("Another GPU worker owns the queue")
+            raise SystemExit("Another AI worker owns the queue")
+        db.execute("""INSERT INTO ai_worker_status (session_pid, stage)
+            VALUES (pg_backend_pid(), 'loading')
+            ON CONFLICT (singleton) DO UPDATE SET session_pid=EXCLUDED.session_pid,
+            stage=EXCLUDED.stage, device=NULL, video_id=NULL""")
         from pipeline import analyze
+        from models import device_label
+
+        db.execute("UPDATE ai_worker_status SET device=%s, stage='idle' WHERE singleton", (device_label,))
 
         while True:
-            job = db.execute("""UPDATE video_uploads SET status='processing',processing_started_at=now(),processing_error=NULL
-                WHERE id=(SELECT id FROM video_uploads WHERE status IN ('queued','processing') AND deleted_at IS NULL
-                ORDER BY created_at,id LIMIT 1 FOR UPDATE SKIP LOCKED) RETURNING id,storage_key""").fetchone()
+            with db.transaction():
+                job = db.execute("""UPDATE video_uploads SET status='processing',processing_started_at=now(),processing_error=NULL
+                    WHERE id=(SELECT id FROM video_uploads WHERE status IN ('queued','processing') AND deleted_at IS NULL
+                    ORDER BY created_at,id LIMIT 1 FOR UPDATE SKIP LOCKED) RETURNING id,storage_key""").fetchone()
+                if job:
+                    report_stage(db, "analyzing", job[0])
             if job:
                 try:
                     process(db, storage, *job, analyze)
@@ -156,6 +175,8 @@ def main():
                     logging.exception("Processing failed for %s", job[0])
                     if args.once:
                         raise
+                finally:
+                    report_stage(db, "idle")
             if args.once:
                 break
             if not job:

@@ -142,11 +142,12 @@ func TestCaseReviewRoute_AdminOnly(t *testing.T) {
 func TestReviewsRoutes_AdminOnly(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	r := routes.Setup(routes.Dependencies{
-		AuthController:        &controllers.AuthController{},
-		UserController:        &controllers.UserController{},
-		RiskReportsController: &controllers.RiskReportsController{},
-		ReviewsController:     &controllers.ReviewsController{},
-		JWTSecret:             "test-secret",
+		AuthController:         &controllers.AuthController{},
+		UserController:         &controllers.UserController{},
+		RiskReportsController:  &controllers.RiskReportsController{},
+		ReviewsController:      &controllers.ReviewsController{},
+		VideoUploadsController: &controllers.VideoUploadsController{},
+		JWTSecret:              "test-secret",
 	})
 
 	for _, tc := range []struct {
@@ -154,6 +155,8 @@ func TestReviewsRoutes_AdminOnly(t *testing.T) {
 		want               int
 	}{
 		{"admin", http.MethodGet, "/api/reviews/invalid/frame", http.StatusBadRequest},
+		{"user", http.MethodGet, "/api/ai/status", http.StatusForbidden},
+		{"superadmin", http.MethodGet, "/api/ai/status", http.StatusForbidden},
 		{"admin", http.MethodPost, "/api/reviews/invalid/decision", http.StatusBadRequest},
 		{"superadmin", http.MethodGet, "/api/reviews", http.StatusForbidden},
 		{"superadmin", http.MethodGet, "/api/reviews/invalid/frame", http.StatusForbidden},

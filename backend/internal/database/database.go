@@ -173,6 +173,13 @@ func Migrate(db *sql.DB) error {
 			UNIQUE(detection_id,tag)
 		)`,
 		`ALTER TABLE risk_cases ADD COLUMN IF NOT EXISTS coordinate_source TEXT`,
+		`CREATE TABLE IF NOT EXISTS ai_worker_status (
+			singleton BOOLEAN PRIMARY KEY DEFAULT TRUE CHECK (singleton),
+			session_pid INTEGER NOT NULL,
+			stage TEXT NOT NULL,
+			device TEXT,
+			video_id UUID REFERENCES video_uploads(id) ON DELETE SET NULL
+		)`,
 		`CREATE INDEX IF NOT EXISTS idx_video_uploads_patrol_run ON video_uploads(patrol_run_id)`,
 		`CREATE INDEX IF NOT EXISTS idx_detections_video ON detections(video_id)`,
 		`CREATE INDEX IF NOT EXISTS idx_detections_risk_case ON detections(risk_case_id)`,

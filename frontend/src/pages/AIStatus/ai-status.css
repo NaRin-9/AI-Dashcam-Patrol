@@ -1,0 +1,9 @@
+.ai-status-stage { color: var(--ui-accent); font-size: 1.15rem; font-weight: 600; }
+.ai-status dl { margin: 0; }
+.ai-status dl > div { display: flex; justify-content: space-between; gap: 1rem; padding: .75rem 0; border-top: 1px solid var(--dash-line); }
+.ai-status dt { color: var(--dash-muted); }
+.ai-status dd { margin: 0; text-align: end; overflow-wrap: anywhere; }
+@media (max-width: 480px) {
+  .ai-status dl > div { flex-direction: column; gap: .25rem; }
+  .ai-status dd { text-align: start; }
+}
