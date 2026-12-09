@@ -17,16 +17,16 @@ const roleLabels = {
 }
 
 const patrolGroupItems = [
-  { page: 'map', path: '/live-map', icon: 'map', label: 'แผนที่จุดเสี่ยง' },
-  { page: 'cases', path: '/risk-cases', icon: 'list', label: 'รายการจุดเสี่ยง' },
+  { page: 'map', path: '/live-map', icon: 'mapPinned', label: 'แผนที่จุดเสี่ยง' },
+  { page: 'cases', path: '/risk-cases', icon: 'pin', label: 'รายการจุดเสี่ยง' },
 ]
 
 const myVideosItem = { page: 'videos', path: '/my-videos', icon: 'video', label: 'วิดีโอของฉัน' }
 const adminVideosItem = { ...myVideosItem, label: 'วิดีโอของฉัน' }
 const aiStatusItem = { page: 'ai-status', path: '/ai-status', icon: 'cpu', label: 'สถานะ AI' }
 const notificationsItem = { page: 'notifications', path: '/notifications', icon: 'notifications', label: 'การแจ้งเตือน' }
-const reviewsItem = { page: 'reviews', path: '/reviews', icon: 'list', label: 'รายการรอตรวจสอบ' }
-const caseReviewsItem = { page: 'case-reviews', path: '/case-reviews', icon: 'list', label: 'งานรอตรวจรับ' }
+const reviewsItem = { page: 'reviews', path: '/reviews', icon: 'scanSearch', label: 'รายการรอตรวจสอบ' }
+const caseReviewsItem = { page: 'case-reviews', path: '/case-reviews', icon: 'clipboardCheck', label: 'งานรอตรวจรับ' }
 const settingItem = { page: 'settings', path: '/settings', icon: 'settings', label: 'การตั้งค่า' }
 
 const superadminGroupItems = [
@@ -34,9 +34,24 @@ const superadminGroupItems = [
   { page: 'superadmin-departments', path: '/superadmin/departments', icon: 'departments', label: 'จัดการแผนก' },
 ]
 
-// Share sidebar & group expansion state across routes within this app session.
-let desktopRailExpanded = true
-let tabletRailExpanded = false
+// Keep rail size across route changes and page refreshes.
+function savedRailState(key, fallback) {
+  try {
+    const saved = localStorage.getItem(key)
+    return saved === null ? fallback : saved === 'true'
+  } catch {
+    return fallback
+  }
+}
+
+function saveRailState(key, expanded) {
+  try { localStorage.setItem(key, String(expanded)) } catch { /* Storage may be unavailable. */ }
+}
+
+const desktopRailKey = 'pea-patrol:sidebar:desktop-expanded'
+const tabletRailKey = 'pea-patrol:sidebar:tablet-expanded'
+let desktopRailExpanded = savedRailState(desktopRailKey, true)
+let tabletRailExpanded = savedRailState(tabletRailKey, false)
 let navGroupExpanded = true
 
 function getNavigationConfig(isSuperadmin, isAdmin) {
@@ -178,10 +193,12 @@ export default function Sidebar({ activePage, className = '' }) {
   function toggleExpanded() {
     if (isTablet) {
       tabletRailExpanded = !tabletExpanded
+      saveRailState(tabletRailKey, tabletRailExpanded)
       setTabletExpanded(tabletRailExpanded)
       return
     }
     desktopRailExpanded = !expanded
+    saveRailState(desktopRailKey, desktopRailExpanded)
     setExpanded(desktopRailExpanded)
   }
 
