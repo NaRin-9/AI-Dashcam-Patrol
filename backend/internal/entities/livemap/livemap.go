@@ -21,6 +21,8 @@ type Track struct {
 
 // RiskCaseMarker คือจุดเสี่ยงที่ยืนยันแล้วสำหรับแผนที่ (พิกัด [lng, lat])
 type RiskCaseMarker struct {
+	HasFrame           bool       `json:"hasFrame"`
+	CoordinateSource   string     `json:"coordinateSource,omitempty"`
 	ID                 string     `json:"id"`
 	ConfirmedLocation  [2]float64 `json:"confirmedLocation"`
 	RiskLevel          string     `json:"riskLevel"`

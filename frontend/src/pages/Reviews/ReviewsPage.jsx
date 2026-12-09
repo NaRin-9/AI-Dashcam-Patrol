@@ -2,12 +2,17 @@ import UiButton from '@/components/ui/Button'
 import { useEffect, useState } from 'react'
 import AppShell from '@/components/layout/app-shell/AppShell'
 import { apiGet, apiPost, apiStream } from '@/services/api'
+import { riskLabels } from '@/utils/risk-case-format'
 import './reviews.css'
 
 export default function ReviewsPage() {
   const [items, setItems] = useState(null)
   const [selected, setSelected] = useState(null)
   const [frameUrl, setFrameUrl] = useState(null)
+  const [photo, setPhoto] = useState(null)
+  const [latitude, setLatitude] = useState('')
+  const [longitude, setLongitude] = useState('')
+  const [level, setLevel] = useState('')
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -24,7 +29,7 @@ export default function ReviewsPage() {
     if (!selected?.hasFrame) return undefined
     const request = new AbortController()
     let objectUrl
-    apiStream(`/reviews/${selected.id}/frame`, { signal: request.signal })
+    apiStream(`/reviews/${selected.id}/frame${photo ? `?evidence=${photo}` : ''}`, { signal: request.signal })
       .then((response) => response.blob())
       .then((blob) => {
         if (request.signal.aborted) return
@@ -37,14 +42,16 @@ export default function ReviewsPage() {
       if (objectUrl) URL.revokeObjectURL(objectUrl)
       setFrameUrl(null)
     }
-  }, [selected])
+  }, [selected, photo])
 
   async function decide(decision) {
     if (!selected || busy) return
     setBusy(true)
     setError('')
     try {
-      await apiPost(`/reviews/${selected.id}/decision`, { decision, note })
+      const payload = { decision, note }
+      if (decision === 'confirmed') Object.assign(payload, { riskLevel: level, latitude: Number(latitude), longitude: Number(longitude) })
+      await apiPost(`/reviews/${selected.id}/decision`, payload)
       setItems((current) => current.filter((item) => item.id !== selected.id))
       window.dispatchEvent(new Event('reviews-updated'))
       setSelected(null)
@@ -59,6 +66,10 @@ export default function ReviewsPage() {
   function openFrame(item, event) {
     setFrameUrl(null)
     setSelected(item)
+    setPhoto(item.evidence?.[0]?.id ?? null)
+    setLatitude(String(item.latitude ?? ''))
+    setLongitude(String(item.longitude ?? ''))
+    setLevel(item.riskLevel === 'pending' ? '' : item.riskLevel)
     setNote('')
     setError('')
     if (window.matchMedia('(max-width: 760px)').matches) {
@@ -87,9 +98,9 @@ export default function ReviewsPage() {
             {items?.map((item) => (
               <li key={item.id}>
                 <UiButton unstyled type="button" className={selected?.id === item.id ? 'selected' : ''} onClick={(event) => openFrame(item, event)}>
-                  <strong>เฟรม #{item.id}</strong>
+                  <strong>เฟรม #{item.id} {item.side === 'left' ? 'ฝั่งซ้าย' : item.side === 'right' ? 'ฝั่งขวา' : ''}</strong>
                   <span>{item.videoName} · {Math.floor(item.frameOffsetMs / 1000)} วินาที</span>
-                  <small>ความเสี่ยง {item.riskLevel} · {item.confidence == null ? 'ไม่ระบุความมั่นใจ' : `${Math.round(item.confidence * 100)}%`}</small>
+                  <small>ความเสี่ยง {item.riskLevel === 'pending' ? 'รอประเมิน' : riskLabels[item.riskLevel] ?? item.riskLevel} · {item.confidence == null ? 'ไม่ระบุความมั่นใจ' : `${Math.round(item.confidence * 100)}%`}</small>
                 </UiButton>
               </li>
             ))}
@@ -99,15 +110,24 @@ export default function ReviewsPage() {
               <h3>ตรวจสอบเฟรม #{selected.id}</h3>
               <UiButton unstyled type="button" className="reviews-detail-close" aria-label="ปิดรายละเอียดเฟรม" onClick={closeDetail}>×</UiButton>
             </div>
+            {selected.evidence?.length > 0 && <div className="reviews-actions">{selected.evidence.map((e) => (
+              <UiButton unstyled type="button" key={e.id} aria-pressed={photo === e.id} onClick={() => setPhoto(e.id)}>{e.tag === 'wire' ? 'ซ้อนแนวสาย' : 'ซ้อนเสา'} · {(e.offsetMs / 1000).toFixed(1)} วิ</UiButton>
+            ))}</div>}
             {frameUrl ? <img src={frameUrl} alt={`เฟรมจาก ${selected.videoName}`} /> : <div className="reviews-frame-placeholder" role="img" aria-label="ยังไม่มีภาพเฟรม">{selected.hasFrame ? 'กำลังโหลดภาพ…' : 'ยังไม่มีภาพเฟรม'}</div>}
             <p>วิดีโอ {selected.videoName} · เวลา {Math.floor(selected.frameOffsetMs / 1000)} วินาที</p>
             <p>{selected.latitude == null ? 'ยังไม่มีพิกัด' : `พิกัด ${selected.latitude}, ${selected.longitude}`}</p>
+            <label>ระดับที่ผู้ตรวจประเมิน<select value={level} onChange={e => setLevel(e.target.value)}>
+              <option value="">เลือกระดับ</option>
+              {Object.entries(riskLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select></label>
+            <label>ละติจูดของจุดบนแผนที่<input type="number" step="any" value={latitude} onChange={e => setLatitude(e.target.value)} /></label>
+            <label>ลองจิจูดของจุดบนแผนที่<input type="number" step="any" value={longitude} onChange={e => setLongitude(e.target.value)} /></label>
             <label>หมายเหตุ <textarea value={note} onChange={(event) => setNote(event.target.value)} /></label>
             <div className="reviews-actions">
-              <UiButton unstyled type="button" disabled={busy || selected.latitude == null} onClick={() => decide('confirmed')}>ยืนยันจุดเสี่ยง</UiButton>
+              <UiButton unstyled type="button" disabled={busy || !level || !latitude || !longitude} onClick={() => decide('confirmed')}>ยืนยันจุดเสี่ยง</UiButton>
               <UiButton unstyled type="button" disabled={busy} onClick={() => decide('rejected')}>ไม่ใช่จุดเสี่ยง</UiButton>
             </div>
-            {selected.latitude == null && <p>ต้องมีพิกัดก่อนยืนยันจุดเสี่ยง</p>}
+            {(!latitude || !longitude) && <p>ต้องมีพิกัดก่อนยืนยันจุดเสี่ยง</p>}
           </div>}
         </div>
       </section>

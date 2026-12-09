@@ -6,6 +6,29 @@ import { apiStream } from '@/services/api'
 import { captureTime, getCaseStatusLabel, riskLabels } from '@/utils/risk-case-format'
 import './risk-details.css'
 
+function CaseFrame({ id }) {
+  const [url, setUrl] = useState('')
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    const request = new AbortController()
+    let objectUrl
+    apiStream(`/risk-cases/${encodeURIComponent(id)}/frame`, { signal: request.signal })
+      .then(response => response.blob())
+      .then(blob => {
+        if (request.signal.aborted) return
+        objectUrl = URL.createObjectURL(blob)
+        setUrl(objectUrl)
+      })
+      .catch(() => { if (!request.signal.aborted) setFailed(true) })
+    return () => {
+      request.abort()
+      if (objectUrl) URL.revokeObjectURL(objectUrl)
+    }
+  }, [id])
+  if (failed || !url) return <p className="risk-details-no-image">{failed ? 'โหลดภาพของเคสนี้ไม่สำเร็จ' : 'กำลังโหลดภาพ…'}</p>
+  return <img className="risk-details-image" src={url} alt={`ภาพจุดเสี่ยง ${id}`} onError={() => setFailed(true)} />
+}
+
 export default function RiskDetails({ riskCase, onClose, loading = false, onStatusChange, onReview }) {
   const resolvedTheme = useAppearance()?.resolvedTheme
   const [note, setNote] = useState('')
@@ -106,7 +129,9 @@ export default function RiskDetails({ riskCase, onClose, loading = false, onStat
       onCancel={() => { if (!saving) onClose() }}
     >
       <article className="risk-details-card">
-        {riskCase.imageUrl ? (
+        {riskCase.hasFrame ? (
+          <CaseFrame key={riskCase.id} id={riskCase.id} />
+        ) : riskCase.imageUrl ? (
           <img className="risk-details-image" src={riskCase.imageUrl} alt={`ภาพจุดเสี่ยง ${riskCase.id}`} />
         ) : (
           <p className="risk-details-no-image">ไม่มีภาพของเคสนี้</p>
@@ -125,7 +150,7 @@ export default function RiskDetails({ riskCase, onClose, loading = false, onStat
           {riskCase.resolutionNote && <div><dt>หมายเหตุ</dt><dd>{riskCase.resolutionNote}</dd></div>}
           {riskCase.reviewNote && <div><dt>ผลตรวจรับ</dt><dd>{riskCase.reviewNote}</dd></div>}
           {riskCase.reviewedAt && <div><dt>ตรวจรับเมื่อ</dt><dd>{captureTime.format(new Date(riskCase.reviewedAt))}{riskCase.reviewedBy && ` โดย ${riskCase.reviewedBy}`}</dd></div>}
-          <div><dt>พิกัด</dt><dd>{hasCoordinates ? `${latitude.toFixed(6)}, ${longitude.toFixed(6)}` : 'ยังไม่มีข้อมูล'}</dd></div>
+          <div><dt>{riskCase.coordinateSource === 'camera_estimate' ? 'พิกัดประมาณจากตำแหน่งรถ' : 'พิกัด'}</dt><dd>{hasCoordinates ? `${latitude.toFixed(6)}, ${longitude.toFixed(6)}` : 'ยังไม่มีข้อมูล'}</dd></div>
         </dl>
         {riskCase.hasResolutionPhoto && (
           <div className="risk-details-evidence">

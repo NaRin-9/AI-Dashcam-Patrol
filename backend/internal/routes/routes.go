@@ -93,6 +93,7 @@ func Setup(deps Dependencies) *gin.Engine {
 
 			// เฉพาะ Admin ที่ตรวจและอนุมัติเฟรม
 			if deps.ReviewsController != nil {
+				authenticated.GET("/risk-cases/:id/frame", deps.ReviewsController.ConfirmedCaseFrame)
 				reviews := authenticated.Group("")
 				reviews.Use(middleware.RequireRole("admin"))
 				reviews.GET("/reviews", deps.ReviewsController.ListPending)

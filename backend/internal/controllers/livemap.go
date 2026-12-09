@@ -33,6 +33,9 @@ func NewLiveMapController(db *sql.DB, photoDir string, hub *services.Notificatio
 func (ctrl *LiveMapController) confirmedCases(ctx context.Context) ([]livemap.RiskCaseMarker, error) {
 	rows, err := ctrl.db.QueryContext(ctx, `
 		SELECT rc.case_code, rc.longitude, rc.latitude, rc.risk_level, rc.pole_code, rc.status,
+		       COALESCE(rc.coordinate_source,''),
+		       EXISTS (SELECT 1 FROM detections d JOIN detection_reviews r ON r.detection_id=d.id
+		               WHERE d.risk_case_id=rc.id AND r.decision='confirmed' AND d.frame_storage_key <> ''),
 		       rc.resolution_note, u.username, rc.status_updated_at, rc.resolved_at,
 		       rc.resolution_image_key IS NOT NULL,
 		       rc.review_status, rc.review_note, reviewer.username, rc.reviewed_at,
@@ -54,7 +57,7 @@ func (ctrl *LiveMapController) confirmedCases(ctx context.Context) ([]livemap.Ri
 		var pole sql.NullString
 		var note, updatedBy, reviewStatus, reviewNote, reviewedBy sql.NullString
 		var updatedAt, resolvedAt, reviewedAt sql.NullTime
-		if err := rows.Scan(&item.ID, &item.ConfirmedLocation[0], &item.ConfirmedLocation[1], &item.RiskLevel, &pole, &item.Status, &note, &updatedBy, &updatedAt, &resolvedAt, &item.HasResolutionPhoto, &reviewStatus, &reviewNote, &reviewedBy, &reviewedAt, &item.CapturedAt); err != nil {
+		if err := rows.Scan(&item.ID, &item.ConfirmedLocation[0], &item.ConfirmedLocation[1], &item.RiskLevel, &pole, &item.Status, &item.CoordinateSource, &item.HasFrame, &note, &updatedBy, &updatedAt, &resolvedAt, &item.HasResolutionPhoto, &reviewStatus, &reviewNote, &reviewedBy, &reviewedAt, &item.CapturedAt); err != nil {
 			return nil, err
 		}
 		if pole.Valid {

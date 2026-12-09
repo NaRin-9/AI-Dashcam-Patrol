@@ -47,7 +47,22 @@ func (ctrl *ReviewsController) Frame(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "รหัสเฟรมไม่ถูกต้อง"})
 		return
 	}
-	key, err := ctrl.reviewService.GetFrameStorageKey(c.Request.Context(), id)
+	key, err := ctrl.reviewService.GetFrameStorageKey(c.Request.Context(), id, c.Query("evidence"))
+	ctrl.serveFrame(c, key, err)
+}
+
+func (ctrl *ReviewsController) ConfirmedCaseFrame(c *gin.Context) {
+	var key string
+	err := ctrl.db.QueryRowContext(c.Request.Context(), `
+		SELECT d.frame_storage_key FROM risk_cases rc
+		JOIN detections d ON d.risk_case_id=rc.id
+		JOIN detection_reviews r ON r.detection_id=d.id
+		WHERE rc.case_code=$1 AND r.decision='confirmed' AND d.frame_storage_key <> ''
+		ORDER BY d.id LIMIT 1`, c.Param("id")).Scan(&key)
+	ctrl.serveFrame(c, key, err)
+}
+
+func (ctrl *ReviewsController) serveFrame(c *gin.Context, key string, err error) {
 	if err != nil || !strings.HasPrefix(key, "frames/") || path.Clean(key) != key || strings.Contains(key, "\\") {
 		c.JSON(http.StatusNotFound, gin.H{"error": "ไม่พบภาพเฟรม"})
 		return
@@ -81,22 +96,23 @@ func (ctrl *ReviewsController) Decide(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "รหัสเฟรมไม่ถูกต้อง"})
 		return
 	}
-	var request struct {
-		Decision string `json:"decision"`
-		Note     string `json:"note"`
-	}
+	var request services.ReviewDecision
 	if c.ShouldBindJSON(&request) != nil || (request.Decision != "confirmed" && request.Decision != "rejected") {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "ผลตรวจไม่ถูกต้อง"})
 		return
 	}
 	user := middleware.GetCurrentUser(c)
-	err = ctrl.reviewService.Decide(c.Request.Context(), id, user.ID, request.Decision, request.Note)
+	err = ctrl.reviewService.Decide(c.Request.Context(), id, user.ID, request)
 	if err != nil {
 		switch {
 		case errors.Is(err, services.ErrReviewDetectionNotFound):
 			c.JSON(http.StatusNotFound, gin.H{"error": "ไม่พบเฟรม"})
 		case errors.Is(err, services.ErrReviewAlreadyDecided):
 			c.JSON(http.StatusConflict, gin.H{"error": "เฟรมนี้มีผลตรวจแล้ว"})
+		case errors.Is(err, services.ErrReviewInvalidCoords):
+			c.JSON(422, gin.H{"error": "พิกัดไม่ถูกต้อง"})
+		case errors.Is(err, services.ErrReviewInvalidLevel):
+			c.JSON(422, gin.H{"error": "กรุณาเลือกระดับความเสี่ยง"})
 		case errors.Is(err, services.ErrReviewMissingCoords):
 			c.JSON(http.StatusUnprocessableEntity, gin.H{"error": "ต้องมีพิกัดก่อนยืนยันจุดเสี่ยง"})
 		case errors.Is(err, services.ErrReviewCreateRiskCase):
