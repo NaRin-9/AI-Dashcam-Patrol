@@ -101,9 +101,9 @@ export default function NotificationsPage() {
         })
     }
     loadVideos()
-    const pollTimer = window.setInterval(loadVideos, 30000)
     window.addEventListener('notification-updated', loadVideos)
-    return () => { request.abort(); window.clearInterval(pollTimer); window.removeEventListener('notification-updated', loadVideos) }
+    window.addEventListener('focus', loadVideos)
+    return () => { request.abort(); window.removeEventListener('notification-updated', loadVideos); window.removeEventListener('focus', loadVideos) }
   }, [])
 
   const persistReadIds = useCallback((nextSet) => {

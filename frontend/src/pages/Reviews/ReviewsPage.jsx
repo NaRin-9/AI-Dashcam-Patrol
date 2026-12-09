@@ -2,6 +2,7 @@ import UiButton from '@/components/ui/Button'
 import { useEffect, useState } from 'react'
 import AppShell from '@/components/layout/app-shell/AppShell'
 import { apiGet, apiPost, apiStream } from '@/services/api'
+import { Input, Select } from 'antd'
 import { riskLabels } from '@/utils/risk-case-format'
 import './reviews.css'
 
@@ -114,15 +115,18 @@ export default function ReviewsPage() {
               <UiButton unstyled type="button" key={e.id} aria-pressed={photo === e.id} onClick={() => setPhoto(e.id)}>{e.tag === 'wire' ? 'ซ้อนแนวสาย' : 'ซ้อนเสา'} · {(e.offsetMs / 1000).toFixed(1)} วิ</UiButton>
             ))}</div>}
             {frameUrl ? <img src={frameUrl} alt={`เฟรมจาก ${selected.videoName}`} /> : <div className="reviews-frame-placeholder" role="img" aria-label="ยังไม่มีภาพเฟรม">{selected.hasFrame ? 'กำลังโหลดภาพ…' : 'ยังไม่มีภาพเฟรม'}</div>}
-            <p>วิดีโอ {selected.videoName} · เวลา {Math.floor(selected.frameOffsetMs / 1000)} วินาที</p>
-            <p>{selected.latitude == null ? 'ยังไม่มีพิกัด' : `พิกัด ${selected.latitude}, ${selected.longitude}`}</p>
-            <label>ระดับที่ผู้ตรวจประเมิน<select value={level} onChange={e => setLevel(e.target.value)}>
-              <option value="">เลือกระดับ</option>
-              {Object.entries(riskLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-            </select></label>
-            <label>ละติจูดของจุดบนแผนที่<input type="number" step="any" value={latitude} onChange={e => setLatitude(e.target.value)} /></label>
-            <label>ลองจิจูดของจุดบนแผนที่<input type="number" step="any" value={longitude} onChange={e => setLongitude(e.target.value)} /></label>
-            <label>หมายเหตุ <textarea value={note} onChange={(event) => setNote(event.target.value)} /></label>
+            <p>
+              วิดีโอ {selected.videoName} · เวลา {Math.floor(selected.frameOffsetMs / 1000)} วินาที
+            </p>
+            <p>
+              {selected.latitude == null ? 'ยังไม่มีพิกัด' : `พิกัด ${selected.latitude}, ${selected.longitude}`}
+            </p>
+            <label>ระดับที่ผู้ตรวจประเมิน
+              <Select value={level || undefined} placeholder="เลือกระดับ" options={Object.entries(riskLabels).map(([value, label]) => ({ value, label }))} onChange={setLevel} />
+            </label>
+            <label>ละติจูดของจุดบนแผนที่<Input type="number" step="any" value={latitude} onChange={(e) => setLatitude(e.target.value)} /></label>
+            <label>ลองจิจูดของจุดบนแผนที่<Input type="number" step="any" value={longitude} onChange={(e) => setLongitude(e.target.value)} /></label>
+            <label>หมายเหตุ <Input.TextArea value={note} onChange={(event) => setNote(event.target.value)} /></label>
             <div className="reviews-actions">
               <UiButton unstyled type="button" disabled={busy || !level || !latitude || !longitude} onClick={() => decide('confirmed')}>ยืนยันจุดเสี่ยง</UiButton>
               <UiButton unstyled type="button" disabled={busy} onClick={() => decide('rejected')}>ไม่ใช่จุดเสี่ยง</UiButton>

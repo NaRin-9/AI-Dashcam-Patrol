@@ -24,7 +24,8 @@ import {
   Pencil,
   Trash,
   Settings,
-  Ellipsis
+  Ellipsis,
+  CpuAi
 } from 'lucide-react'
 
 const iconComponents = {
@@ -55,6 +56,7 @@ const iconComponents = {
   Trash: Trash,
   trash: Trash,
   settings: Settings,
+  cpu: CpuAi,
   more: Ellipsis
 }
 
