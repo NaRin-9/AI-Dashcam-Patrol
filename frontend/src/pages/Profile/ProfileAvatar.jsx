@@ -1,8 +1,8 @@
 import UiButton from '@/components/ui/Button'
 import { useRef, useState } from 'react'
-import { Button as AntButton } from 'antd'
+import { Button as AntButton, message } from 'antd'
 import UserIcon from '@/components/ui/UserIcon'
-import { apiPut } from '@/services/api'
+import { apiPutWithProgress } from '@/services/api'
 import { useAuth } from '@/contexts/AuthContext'
 
 const avatarSize = 256
@@ -34,6 +34,7 @@ export default function ProfileAvatar({ displayName, initialAvatar }) {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [saved, setSaved] = useState(false)
+  const [progress, setProgress] = useState(null)
 
   async function changeAvatar(event) {
     const file = event.target.files?.[0]
@@ -48,12 +49,16 @@ export default function ProfileAvatar({ displayName, initialAvatar }) {
     }
 
     setSaving(true)
+    setProgress(null)
     try {
       const nextAvatar = await prepareAvatar(file)
-      await apiPut('/users/me/avatar', { avatar: nextAvatar })
+      setProgress(0)
+      await apiPutWithProgress('/users/me/avatar', { avatar: nextAvatar }, setProgress)
+      setProgress(100)
       setAvatar(nextAvatar)
       setHeaderAvatar(nextAvatar)
       setSaved(true)
+      message.success('อัปโหลดรูปโปรไฟล์เสร็จแล้ว')
     } catch (error) {
       setError(error.status ? error.message : 'เปลี่ยนรูปโปรไฟล์ไม่สำเร็จ กรุณาลองอีกครั้ง')
     } finally {
@@ -79,6 +84,11 @@ export default function ProfileAvatar({ displayName, initialAvatar }) {
         </UiButton>
       </div>
       {error && <p className="profile-avatar-error" role="alert">{error}</p>}
+      {saving && <div className="profile-avatar-loading" role="status" aria-label={progress === null ? 'กำลังเตรียมรูปโปรไฟล์' : progress >= 99 ? 'กำลังบันทึกรูปโปรไฟล์' : `กำลังอัปโหลดรูปโปรไฟล์ ${progress} เปอร์เซ็นต์`}>
+        {progress === null
+          ? <div className="profile-avatar-spinner" aria-hidden="true" />
+          : <svg className="profile-avatar-progress" viewBox="0 0 80 80" aria-hidden="true"><circle className="profile-avatar-progress-track" cx="40" cy="40" r="34" /><circle className="profile-avatar-progress-fill" cx="40" cy="40" r="34" pathLength="100" strokeDasharray={`${progress} 100`} /><text x="40" y="40" textAnchor="middle" dominantBaseline="central">{progress}%</text></svg>}
+      </div>}
       {saved && <p className="profile-avatar-status" role="status">บันทึกรูปโปรไฟล์แล้ว</p>}
     </div>
   )

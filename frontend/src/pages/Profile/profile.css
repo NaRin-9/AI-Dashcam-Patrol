@@ -32,6 +32,14 @@
 .profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
 .profile-avatar-editor .profile-avatar-error { color: var(--ui-danger, #9c2134); }
 .profile-avatar-editor .profile-avatar-status { color: var(--ui-success, #176447); }
+.profile-avatar-loading { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; background: rgba(0, 0, 0, .4); }
+.profile-avatar-spinner { width: 64px; height: 64px; border: 4px solid rgba(255, 255, 255, .3); border-top-color: #fff; border-right-color: #fff; border-radius: 50%; animation: profileAvatarSpin 1.4s cubic-bezier(.55, .15, .45, .85) infinite; }
+@keyframes profileAvatarSpin { to { transform: rotate(360deg); } }
+.profile-avatar-progress { width: 80px; height: 80px; overflow: visible; }
+.profile-avatar-progress circle { fill: none; stroke-width: 5; transform: rotate(-90deg); transform-origin: 50% 50%; }
+.profile-avatar-progress-track { stroke: rgba(255, 255, 255, .3); }
+.profile-avatar-progress-fill { stroke: #fff; transition: stroke-dasharray .15s linear; }
+.profile-avatar-progress text { fill: #fff; font-size: 15px; font-weight: 700; }
 .profile-identity p { margin: 4px 0 0; color: var(--dash-muted); }
 .profile-details { display: grid; gap: 10px; margin: 0; }
 .profile-details > div { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 4px 12px; }

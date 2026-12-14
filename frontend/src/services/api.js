@@ -120,6 +120,36 @@ export async function apiPut(path, body) {
   })
 }
 
+export async function apiPutWithProgress(path, body, onProgress) {
+  function send() {
+    return new Promise((resolve, reject) => {
+      const request = new XMLHttpRequest()
+      request.open('PUT', `${BASE_URL}${path}`)
+      request.withCredentials = true
+      request.responseType = 'json'
+      request.setRequestHeader('Content-Type', 'application/json')
+      if (accessToken) request.setRequestHeader('Authorization', `Bearer ${accessToken}`)
+      request.upload.onprogress = (event) => {
+        if (event.lengthComputable) onProgress(Math.min(99, Math.floor(event.loaded / event.total * 100)))
+      }
+      request.onload = () => {
+        if (request.status >= 200 && request.status < 300) resolve(request.response)
+        else reject(new ApiError(request.status, request.response ?? { error: 'อัปโหลดไม่สำเร็จ' }))
+      }
+      request.onerror = () => reject(new Error('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาลองอีกครั้ง'))
+      request.send(JSON.stringify(body))
+    })
+  }
+
+  try {
+    return await send()
+  } catch (error) {
+    if (error.status !== 401 || !await tryRefresh()) throw error
+    onProgress(0)
+    return send()
+  }
+}
+
 export async function apiPutForm(path, form) {
   return apiFetch(path, { method: 'PUT', body: form })
 }
