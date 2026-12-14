@@ -67,15 +67,19 @@ func (ctrl *ReviewsController) serveFrame(c *gin.Context, key string, err error)
 		c.JSON(http.StatusNotFound, gin.H{"error": "ไม่พบภาพเฟรม"})
 		return
 	}
-	root, err := os.OpenRoot(ctrl.frameDir)
+	serveImageFile(c, ctrl.frameDir, key, "ไม่พบภาพเฟรม")
+}
+
+func serveImageFile(c *gin.Context, dir, key, notFoundMsg string) {
+	root, err := os.OpenRoot(dir)
 	if err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "ไม่พบภาพเฟรม"})
+		c.JSON(http.StatusNotFound, gin.H{"error": notFoundMsg})
 		return
 	}
 	defer root.Close()
 	file, err := root.Open(key)
 	if err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "ไม่พบภาพเฟรม"})
+		c.JSON(http.StatusNotFound, gin.H{"error": notFoundMsg})
 		return
 	}
 	defer file.Close()

@@ -2,7 +2,9 @@
 package controllers
 
 import (
+	"errors"
 	"net/http"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 
@@ -35,7 +37,15 @@ func (ctrl *AuthController) Register(c *gin.Context) {
 
 	user, err := ctrl.authService.Register(c.Request.Context(), req)
 	if err != nil {
-		c.JSON(http.StatusConflict, gin.H{"error": err.Error()})
+		switch {
+		case errors.Is(err, services.ErrUserAlreadyExists):
+			c.JSON(http.StatusConflict, gin.H{"error": err.Error()})
+		case errors.Is(err, services.ErrInvalidDepartment):
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		default:
+			_ = c.Error(err)
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "สมัครสมาชิกไม่สำเร็จ"})
+		}
 		return
 	}
 
@@ -48,7 +58,7 @@ func (ctrl *AuthController) Register(c *gin.Context) {
 		return
 	}
 
-	setRefreshTokenCookie(c, refreshToken, rememberMe)
+	setRefreshTokenCookie(c, refreshToken, rememberMe, ctrl.refreshCookieMaxAge())
 	c.JSON(http.StatusCreated, resp)
 }
 
@@ -56,17 +66,23 @@ func (ctrl *AuthController) Register(c *gin.Context) {
 func (ctrl *AuthController) Login(c *gin.Context) {
 	var req auth.LoginRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "กรุณากรอกข้อมูลเข้าสู่ระบบให้ถูกต้อง"})
 		return
 	}
 
 	resp, refreshToken, rememberMe, err := ctrl.authService.Login(c.Request.Context(), req)
 	if err != nil {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
+		switch {
+		case errors.Is(err, services.ErrInvalidCredentials), errors.Is(err, services.ErrAccountDeactivated):
+			c.JSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
+		default:
+			_ = c.Error(err)
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "เข้าสู่ระบบไม่สำเร็จ"})
+		}
 		return
 	}
 
-	setRefreshTokenCookie(c, refreshToken, rememberMe)
+	setRefreshTokenCookie(c, refreshToken, rememberMe, ctrl.refreshCookieMaxAge())
 	c.JSON(http.StatusOK, resp)
 }
 
@@ -81,11 +97,17 @@ func (ctrl *AuthController) RefreshToken(c *gin.Context) {
 	resp, newRefreshToken, rememberMe, err := ctrl.authService.RefreshToken(c.Request.Context(), rawToken)
 	if err != nil {
 		clearRefreshTokenCookie(c)
-		c.JSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
+		switch {
+		case errors.Is(err, services.ErrInvalidRefreshToken), errors.Is(err, services.ErrRefreshTokenExpired), errors.Is(err, services.ErrAccountDeactivated):
+			c.JSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
+		default:
+			_ = c.Error(err)
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "ต่ออายุ session ไม่สำเร็จ"})
+		}
 		return
 	}
 
-	setRefreshTokenCookie(c, newRefreshToken, rememberMe)
+	setRefreshTokenCookie(c, newRefreshToken, rememberMe, ctrl.refreshCookieMaxAge())
 	c.JSON(http.StatusOK, resp)
 }
 
@@ -111,18 +133,32 @@ func (ctrl *AuthController) GetMe(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"user": user})
 }
 
+func (ctrl *AuthController) refreshCookieMaxAge() int {
+	if ctrl.authService != nil {
+		return ctrl.authService.RefreshCookieMaxAge()
+	}
+	return refreshTokenMaxAge
+}
+
+func isSecureRequest(c *gin.Context) bool {
+	return c.Request != nil && (c.Request.TLS != nil || strings.EqualFold(c.GetHeader("X-Forwarded-Proto"), "https"))
+}
+
 // setRefreshTokenCookie ตั้งค่า cookie สำหรับ refresh token (ถ้า rememberMe=false จะใช้ maxAge=0 เป็น session cookie)
-func setRefreshTokenCookie(c *gin.Context, token string, rememberMe bool) {
+func setRefreshTokenCookie(c *gin.Context, token string, rememberMe bool, maxAgeSeconds ...int) {
 	maxAge := 0
 	if rememberMe {
 		maxAge = refreshTokenMaxAge
+		if len(maxAgeSeconds) > 0 && maxAgeSeconds[0] > 0 {
+			maxAge = maxAgeSeconds[0]
+		}
 	}
 	c.SetSameSite(http.SameSiteLaxMode)
-	c.SetCookie("refresh_token", token, maxAge, "/api/auth", "", false, true)
+	c.SetCookie("refresh_token", token, maxAge, "/api/auth", "", isSecureRequest(c), true)
 }
 
 // clearRefreshTokenCookie ลบ cookie ของ refresh token
 func clearRefreshTokenCookie(c *gin.Context) {
 	c.SetSameSite(http.SameSiteLaxMode)
-	c.SetCookie("refresh_token", "", -1, "/api/auth", "", false, true)
+	c.SetCookie("refresh_token", "", -1, "/api/auth", "", isSecureRequest(c), true)
 }

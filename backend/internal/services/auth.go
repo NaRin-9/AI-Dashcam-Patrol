@@ -12,6 +12,7 @@ import (
 
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
+	"github.com/lib/pq"
 	"golang.org/x/crypto/bcrypt"
 
 	"ai-dashcam-patrol/backend/internal/config"
@@ -26,9 +27,23 @@ type AuthService struct {
 	cfg *config.Config
 }
 
+var (
+	ErrInvalidCredentials  = errors.New("ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง")
+	ErrAccountDeactivated  = errors.New("บัญชีผู้ใช้ถูกปิดใช้งาน")
+	ErrInvalidRefreshToken = errors.New("refresh token ไม่ถูกต้อง")
+	ErrRefreshTokenExpired = errors.New("refresh token หมดอายุ")
+	ErrUserAlreadyExists   = errors.New("ชื่อผู้ใช้หรืออีเมลนี้ถูกใช้งานแล้ว")
+	ErrInvalidDepartment   = errors.New("ไม่พบแผนกที่ระบุ")
+)
+
 // NewAuthService สร้าง AuthService ใหม่
 func NewAuthService(db *sql.DB, cfg *config.Config) *AuthService {
 	return &AuthService{db: db, cfg: cfg}
+}
+
+// RefreshCookieMaxAge คืนค่าอายุ cookie (วินาที) จาก JWT_REFRESH_EXPIRY
+func (s *AuthService) RefreshCookieMaxAge() int {
+	return int(s.cfg.JWTRefreshExpiry.Seconds())
 }
 
 // Register ลงทะเบียนผู้ใช้ใหม่ ด้วย role เริ่มต้นเป็น user (role_id=1)
@@ -49,6 +64,15 @@ func (s *AuthService) Register(ctx context.Context, req auth.RegisterRequest) (*
 	).Scan(&user.ID, &user.Username, &user.Email, &user.FirstName, &user.LastName, &user.DepartmentID, &user.PasswordHash,
 		&user.RoleID, &user.IsActive, &user.CreatedAt, &user.UpdatedAt)
 	if err != nil {
+		var pgErr *pq.Error
+		if errors.As(err, &pgErr) {
+			switch pgErr.Code {
+			case "23505":
+				return nil, ErrUserAlreadyExists
+			case "23503":
+				return nil, ErrInvalidDepartment
+			}
+		}
 		return nil, fmt.Errorf("cannot create user: %w", err)
 	}
 	user.RoleName = "user"
@@ -106,17 +130,17 @@ func (s *AuthService) Login(ctx context.Context, req auth.LoginRequest) (*auth.A
 		&usr.PasswordHash, &usr.RoleID, &usr.RoleName, &usr.IsActive, &usr.CreatedAt, &usr.UpdatedAt)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return nil, "", false, fmt.Errorf("invalid credentials")
+			return nil, "", false, ErrInvalidCredentials
 		}
 		return nil, "", false, fmt.Errorf("cannot query user: %w", err)
 	}
 
 	if !usr.IsActive {
-		return nil, "", false, fmt.Errorf("account is deactivated")
+		return nil, "", false, ErrAccountDeactivated
 	}
 
 	if err := bcrypt.CompareHashAndPassword([]byte(usr.PasswordHash), []byte(req.Password)); err != nil {
-		return nil, "", false, fmt.Errorf("invalid credentials")
+		return nil, "", false, ErrInvalidCredentials
 	}
 
 	return s.issueSessionTokens(ctx, usr, req.RememberMe)
@@ -127,25 +151,22 @@ func (s *AuthService) RefreshToken(ctx context.Context, rawToken string) (*auth.
 	tokenHash := s.HashToken(rawToken)
 
 	var rt refreshtoken.RefreshToken
+	// ลบและดึงแถวในคำสั่งเดียวเพื่อป้องกันการหมุน token ซ้ำจากคำขอที่เข้ามาพร้อมกัน
 	err := s.db.QueryRowContext(ctx,
-		`SELECT id, user_id, expires_at, remember_me FROM refresh_tokens WHERE token_hash = $1`,
+		`DELETE FROM refresh_tokens WHERE token_hash = $1
+		 RETURNING id, user_id, expires_at, remember_me`,
 		tokenHash,
 	).Scan(&rt.ID, &rt.UserID, &rt.ExpiresAt, &rt.RememberMe)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return nil, "", false, fmt.Errorf("invalid refresh token")
+			return nil, "", false, ErrInvalidRefreshToken
 		}
-		return nil, "", false, fmt.Errorf("cannot query refresh token: %w", err)
+		return nil, "", false, fmt.Errorf("cannot rotate refresh token: %w", err)
 	}
 
 	if time.Now().After(rt.ExpiresAt) {
-		// ลบ token ที่หมดอายุ
-		_, _ = s.db.ExecContext(ctx, `DELETE FROM refresh_tokens WHERE id = $1`, rt.ID)
-		return nil, "", false, fmt.Errorf("refresh token expired")
+		return nil, "", false, ErrRefreshTokenExpired
 	}
-
-	// ลบ token เก่า (rotation)
-	_, _ = s.db.ExecContext(ctx, `DELETE FROM refresh_tokens WHERE id = $1`, rt.ID)
 
 	// ดึงข้อมูล user
 	var usr user.User
@@ -166,7 +187,7 @@ func (s *AuthService) RefreshToken(ctx context.Context, rawToken string) (*auth.
 	}
 
 	if !usr.IsActive {
-		return nil, "", false, fmt.Errorf("account is deactivated")
+		return nil, "", false, ErrAccountDeactivated
 	}
 
 	return s.issueSessionTokens(ctx, usr, rt.RememberMe)
