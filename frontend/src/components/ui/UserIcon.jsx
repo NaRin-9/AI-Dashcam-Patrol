@@ -1,6 +1,7 @@
 import {
   LayoutGrid,
   Map,
+  MapPinned,
   List,
   Video,
   Search,
@@ -24,12 +25,16 @@ import {
   Pencil,
   Trash,
   Settings,
-  Ellipsis
+  Ellipsis,
+  CpuAi,
+  ScanSearch,
+  ClipboardCheck
 } from 'lucide-react'
 
 const iconComponents = {
   overview: LayoutGrid,
   map: Map,
+  mapPinned: MapPinned,
   list: List,
   video: Video,
   search: Search,
@@ -55,6 +60,9 @@ const iconComponents = {
   Trash: Trash,
   trash: Trash,
   settings: Settings,
+  cpu: CpuAi,
+  scanSearch: ScanSearch,
+  clipboardCheck: ClipboardCheck,
   more: Ellipsis
 }
 

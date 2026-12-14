@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import AppShell from '@/components/layout/app-shell/AppShell'
-import UiButton from '@/components/ui/Button'
 import { apiGet } from '@/services/api'
 import { captureTime } from '@/utils/risk-case-format'
 import './ai-status.css'
@@ -49,10 +48,6 @@ export default function AIStatusPage() {
   return (
     <AppShell activePage="ai-status" title="สถานะ AI">
       <section className="dash-panel ai-status">
-        <header>
-          <h2>การประมวลผลวิดีโอ</h2>
-          <UiButton type="button" loading={loading} onClick={refreshStatus}>รีเฟรชสถานะ</UiButton>
-        </header>
         {error ? <p role="alert">โหลดสถานะ AI ไม่สำเร็จ กดรีเฟรชสถานะเพื่อลองอีกครั้ง</p>
           : !status ? <p role="status">กำลังโหลดสถานะ…</p>
           : <>

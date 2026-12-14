@@ -3,7 +3,6 @@ package main
 
 import (
 	"errors"
-	"flag"
 	"fmt"
 	"log"
 	"net"
@@ -21,14 +20,7 @@ import (
 	"ai-dashcam-patrol/backend/internal/services"
 )
 
-const defaultDemoUsersPassword = "Dashcam1234!"
-
 func main() {
-	seedDemoUsers := flag.Bool("seed-demo-users", false, "seed local test accounts and exit")
-	seedDemoReviews := flag.Bool("seed-demo-reviews", false, "seed local review queue and exit")
-	seedDemoNotifications := flag.Bool("seed-demo-notifications", false, "seed role-specific demo video notifications and exit")
-	flag.Parse()
-
 	if err := loadEnv(); err != nil {
 		log.Fatalf("failed to load environment: %v", err)
 	}
@@ -37,21 +29,6 @@ func main() {
 	cfg, err := config.Load()
 	if err != nil {
 		log.Fatalf("failed to load configuration: %v", err)
-	}
-
-	demoPassword := os.Getenv("DEMO_USERS_PASSWORD")
-	if *seedDemoUsers || *seedDemoReviews || *seedDemoNotifications {
-		if host := cfg.DBHost; host != "localhost" && host != "127.0.0.1" && host != "::1" {
-			log.Fatal("demo seed requires a local database")
-		}
-	}
-	if *seedDemoUsers {
-		if demoPassword == "" {
-			demoPassword = defaultDemoUsersPassword
-		}
-		if len(demoPassword) < 12 {
-			log.Fatal("set DEMO_USERS_PASSWORD to at least 12 characters")
-		}
 	}
 
 	// เชื่อมต่อฐานข้อมูล PostgreSQL
@@ -64,28 +41,6 @@ func main() {
 	// รัน database migration
 	if err := database.Migrate(db); err != nil {
 		log.Fatalf("failed to run database migration: %v", err)
-	}
-
-	if *seedDemoUsers {
-		if err := database.SeedDemoUsers(db, demoPassword); err != nil {
-			log.Fatalf("failed to seed demo users: %v", err)
-		}
-		log.Println("demo_user, demo_admin and demo_superadmin are ready")
-	}
-	if *seedDemoNotifications {
-		if err := database.SeedDemoNotifications(db); err != nil {
-			log.Fatalf("failed to seed demo notifications: %v", err)
-		}
-		log.Println("role-specific demo notifications are ready")
-	}
-	if *seedDemoReviews {
-		if err := database.SeedDemoReviews(db); err != nil {
-			log.Fatalf("failed to seed demo reviews: %v", err)
-		}
-		log.Println("demo review queue is ready")
-	}
-	if *seedDemoUsers || *seedDemoNotifications || *seedDemoReviews {
-		return
 	}
 
 	if password := os.Getenv("SUPERADMIN_PASSWORD"); password != "" {

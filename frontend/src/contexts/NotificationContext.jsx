@@ -158,17 +158,18 @@ export function NotificationProvider({ children }) {
       if (active && !controller.signal.aborted) reconnectTimer = window.setTimeout(connect, 3000)
     }
     connect()
-    const pollTimer = window.setInterval(refresh, 30000)
     const syncReadState = () => refresh()
+    const syncOnFocus = () => refresh()
     window.addEventListener('storage', syncReadState)
     window.addEventListener('notifications-read', syncReadState)
+    window.addEventListener('focus', syncOnFocus)
     return () => {
       active = false
       controller.abort()
       window.clearTimeout(reconnectTimer)
-      window.clearInterval(pollTimer)
       window.removeEventListener('storage', syncReadState)
       window.removeEventListener('notifications-read', syncReadState)
+      window.removeEventListener('focus', syncOnFocus)
     }
   }, [handleEvent, isAuthenticated, refresh, userId])
 

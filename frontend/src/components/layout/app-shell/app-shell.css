@@ -295,12 +295,12 @@
   .dash-panel { padding: 14px; }
   .dash-map .live-map-canvas { height: 48svh; min-height: 280px; }
 
-  :is([data-page="cases"], [data-page="case-reviews"], [data-page="reviews"], [data-page="videos"], [data-page="notifications"], [data-page="settings"], [data-page="superadmin-users"], [data-page="superadmin-departments"]) .dash-top {
+  :is([data-page="cases"], [data-page="case-reviews"], [data-page="reviews"], [data-page="videos"], [data-page="notifications"], [data-page="settings"], [data-page="superadmin-users"], [data-page="superadmin-departments"], [data-page="ai-status"]) .dash-top {
     --mobile-header-controls-height: 44px;
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     grid-template-rows: var(--mobile-header-controls-height);
   }
-  :is([data-page="cases"], [data-page="case-reviews"], [data-page="reviews"], [data-page="videos"], [data-page="notifications"], [data-page="settings"], [data-page="superadmin-users"], [data-page="superadmin-departments"]) .dash-map-back {
+  :is([data-page="cases"], [data-page="case-reviews"], [data-page="reviews"], [data-page="videos"], [data-page="notifications"], [data-page="settings"], [data-page="superadmin-users"], [data-page="superadmin-departments"], [data-page="ai-status"]) .dash-map-back {
     display: grid;
     place-items: center;
     justify-self: start;
@@ -308,21 +308,22 @@
     height: var(--mobile-header-controls-height);
     border-radius: 8px;
   }
-  :is([data-page="cases"], [data-page="case-reviews"], [data-page="reviews"], [data-page="videos"], [data-page="notifications"], [data-page="settings"], [data-page="superadmin-users"], [data-page="superadmin-departments"]) .dash-top-actions {
+  :is([data-page="cases"], [data-page="case-reviews"], [data-page="reviews"], [data-page="videos"], [data-page="notifications"], [data-page="settings"], [data-page="superadmin-users"], [data-page="superadmin-departments"], [data-page="ai-status"]) .dash-top-actions {
     grid-column: 3;
   }
-  :is([data-page="cases"], [data-page="case-reviews"], [data-page="reviews"], [data-page="videos"], [data-page="notifications"], [data-page="settings"], [data-page="superadmin-users"], [data-page="superadmin-departments"]) .dash-account summary {
+  :is([data-page="cases"], [data-page="case-reviews"], [data-page="reviews"], [data-page="videos"], [data-page="notifications"], [data-page="settings"], [data-page="superadmin-users"], [data-page="superadmin-departments"], [data-page="ai-status"]) .dash-account summary {
     justify-content: center;
     width: var(--mobile-header-controls-height);
   }
-  :is([data-page="cases"], [data-page="case-reviews"], [data-page="reviews"], [data-page="videos"], [data-page="notifications"], [data-page="settings"], [data-page="superadmin-users"], [data-page="superadmin-departments"]) .dash-account summary::after { display: none; }
-  :is([data-page="cases"], [data-page="case-reviews"], [data-page="reviews"], [data-page="videos"], [data-page="notifications"], [data-page="settings"], [data-page="superadmin-users"], [data-page="superadmin-departments"]) .dash-account-identity {
+  :is([data-page="cases"], [data-page="case-reviews"], [data-page="reviews"], [data-page="videos"], [data-page="notifications"], [data-page="settings"], [data-page="superadmin-users"], [data-page="superadmin-departments"], [data-page="ai-status"]) .dash-account summary::after { display: none; }
+  :is([data-page="cases"], [data-page="case-reviews"], [data-page="reviews"], [data-page="videos"], [data-page="notifications"], [data-page="settings"], [data-page="superadmin-users"], [data-page="superadmin-departments"], [data-page="ai-status"]) .dash-account-identity {
     position: absolute;
     width: 1px;
     height: 1px;
     clip-path: inset(50%);
     overflow: hidden;
   }
+  [data-page="ai-status"] .dash-map-back { border-radius: 50%; }
   :is([data-page="cases"], [data-page="videos"], [data-page="notifications"]) .dash-search {
     min-block-size: 44px;
   }

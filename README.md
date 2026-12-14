@@ -91,7 +91,7 @@ Go จะเสิร์ฟหน้าเว็บและ `/api/...` จา�
 |---|---|---|
 | GET | `/api/health` | – |
 | GET | `/api/risk-reports` | RiskReports (ยังคืนข้อมูลว่าง) |
-| GET | `/api/live-map` | LiveMap หลังล็อกอิน (คืนข้อมูลจำลอง และส่งเส้นทางรถเฉพาะ Admin/Superadmin) |
+| GET | `/api/live-map` | LiveMap หลังล็อกอิน (คืนจุดเสี่ยงที่ยืนยันแล้วจากฐานข้อมูล) |
 
 รายละเอียดเพิ่มเติม: [frontend/README.md](frontend/README.md), [backend/README.md](backend/README.md)
 

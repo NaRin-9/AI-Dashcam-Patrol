@@ -150,7 +150,7 @@ export default function RiskDetails({ riskCase, onClose, loading = false, onStat
           {riskCase.resolutionNote && <div><dt>หมายเหตุ</dt><dd>{riskCase.resolutionNote}</dd></div>}
           {riskCase.reviewNote && <div><dt>ผลตรวจรับ</dt><dd>{riskCase.reviewNote}</dd></div>}
           {riskCase.reviewedAt && <div><dt>ตรวจรับเมื่อ</dt><dd>{captureTime.format(new Date(riskCase.reviewedAt))}{riskCase.reviewedBy && ` โดย ${riskCase.reviewedBy}`}</dd></div>}
-          <div><dt>{riskCase.coordinateSource === 'camera_estimate' ? 'พิกัดประมาณจากตำแหน่งรถ' : 'พิกัด'}</dt><dd>{hasCoordinates ? `${latitude.toFixed(6)}, ${longitude.toFixed(6)}` : 'ยังไม่มีข้อมูล'}</dd></div>
+          <div><dt>{riskCase.coordinateSource === 'camera_estimate' ? 'พิกัดประมาณ' : 'พิกัด'}</dt><dd>{hasCoordinates ? `${latitude.toFixed(6)}, ${longitude.toFixed(6)}` : 'ยังไม่มีข้อมูล'}</dd></div>
         </dl>
         {riskCase.hasResolutionPhoto && (
           <div className="risk-details-evidence">

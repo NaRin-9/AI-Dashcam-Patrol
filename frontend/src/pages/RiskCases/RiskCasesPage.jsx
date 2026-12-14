@@ -17,7 +17,6 @@ const missingStatusLabel = 'ยังไม่มีข้อมูล'
 const statusValue = (item) => item.reviewStatus ? `review:${item.reviewStatus}` : item.status ?? item.statusLabel ?? missingStatusValue
 const caseDayKey = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok' })
 const emptyFilters = () => ({ risk: [], status: [], date: 'all', from: '', to: '' })
-
 function getDayKey(timestamp) {
   return timestamp ? caseDayKey.format(new Date(timestamp)) : ''
 }
@@ -37,8 +36,6 @@ export default function RiskCasesPage() {
       .catch(() => { if (!request.signal.aborted) setResult({ data: null, error: true }) })
     return () => request.abort()
   }, [])
-  const [query, setQuery] = useState('')
-  const term = query.trim().toLowerCase()
   const [searchParams, setSearchParams] = useSearchParams()
   const [filters, setFilters] = useState(() => ({
     ...emptyFilters(),
@@ -73,9 +70,6 @@ export default function RiskCasesPage() {
     const from = normalizeDate(filters.from)
     const to = normalizeDate(filters.to)
     const cases = (data.cases ?? []).filter((item) => {
-      const matchesSearch = item.id.toLowerCase().includes(term) ||
-        item.poleId?.toLowerCase().includes(term)
-      if (!matchesSearch) return false
       if (filters.risk.length && !filters.risk.includes(item.riskLevel)) return false
       const status = statusValue(item)
       if (filters.status.length && !filters.status.includes(status)) return false
@@ -86,7 +80,7 @@ export default function RiskCasesPage() {
       return true
     }).sort((a, b) => Date.parse(b.capturedAt) - Date.parse(a.capturedAt))
     return { cases }
-  }, [data, filters, term])
+  }, [data, filters])
   const cases = filteredData?.cases ?? []
 
   function closeDetails() {
@@ -151,8 +145,6 @@ export default function RiskCasesPage() {
     <AppShell
       activePage="cases"
       title="รายการจุดเสี่ยง"
-      query={query}
-      onQueryChange={setQuery}
     >
       <div className="dash-grid risk-list-grid">
         <section className="dash-panel risk-list" aria-label="รายการจุดเสี่ยง">
@@ -174,7 +166,7 @@ export default function RiskCasesPage() {
           {error && <p className="dash-empty" role="alert">โหลดรายการจุดเสี่ยงไม่สำเร็จ <UiButton unstyled onClick={() => window.location.reload()}>ลองอีกครั้ง</UiButton></p>}
           {!error && !data && <p className="dash-empty" role="status">กำลังโหลดจุดเสี่ยง…</p>}
           {linkedCaseMissing && <p className="dash-empty" role="status">ไม่พบจุดเสี่ยงจากการแจ้งเตือนนี้</p>}
-          {data && !cases.length && <p className="dash-empty" role="status">{term || hasFilters ? 'ไม่พบจุดเสี่ยงที่ตรงกับการค้นหา' : 'ยังไม่มีจุดเสี่ยงที่ยืนยันแล้ว'}</p>}
+          {data && !cases.length && <p className="dash-empty" role="status">{hasFilters ? 'ไม่พบจุดเสี่ยงที่ตรงกับตัวกรอง' : 'ยังไม่มีจุดเสี่ยงที่ยืนยันแล้ว'}</p>}
           {openedCase && <RiskDetails riskCase={openedCase} onClose={closeDetails} onStatusChange={isUser ? updateStatus : undefined} />}
         </section>
       </div>

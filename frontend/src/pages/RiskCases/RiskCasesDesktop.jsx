@@ -1,4 +1,5 @@
 import { captureTime, getCaseStatusLabel, riskLabels } from '@/utils/risk-case-format'
+import { groupCasesByDate } from './risk-case-date-groups'
 
 export default function RiskCasesDesktop({ cases, data, filter, onSelect }) {
   return (
@@ -21,7 +22,9 @@ export default function RiskCasesDesktop({ cases, data, filter, onSelect }) {
             </tr>
           </thead>
           <tbody>
-            {cases.map((item) => {
+            {groupCasesByDate(cases).flatMap((group) => [
+              <tr key={`date-${group.key}`} className="risk-date-row"><th colSpan={6} scope="colgroup"><span>{group.label}</span><small>{group.items.length} จุด</small></th></tr>,
+              ...group.items.map((item) => {
               const [longitude, latitude] = item.confirmedLocation ?? []
               const hasCoordinates = Number.isFinite(latitude) && Number.isFinite(longitude)
               const riskLabel = riskLabels[item.riskLevel] || 'จุดเสี่ยง'
@@ -47,7 +50,8 @@ export default function RiskCasesDesktop({ cases, data, filter, onSelect }) {
                   </td>
                 </tr>
               )
-            })}
+              }),
+            ])}
           </tbody>
         </table>
       </div>}

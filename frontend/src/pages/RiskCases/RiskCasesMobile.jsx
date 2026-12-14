@@ -1,6 +1,7 @@
 
 import UiButton from '@/components/ui/Button'
 import { captureTime, getCaseStatusLabel, riskLabels } from '@/utils/risk-case-format'
+import { groupCasesByDate } from './risk-case-date-groups'
 
 export default function RiskCasesMobile({ cases, data, filter, onSelect, countLabel = 'จุด' }) {
   return (
@@ -14,7 +15,9 @@ export default function RiskCasesMobile({ cases, data, filter, onSelect, countLa
       </div>
 
       {cases.length > 0 && <ul className="risk-mobile-items">
-        {cases.map((item) => {
+        {groupCasesByDate(cases).flatMap((group) => [
+          <li key={`date-${group.key}`} className="risk-date-divider"><span>{group.label}</span><small>{group.items.length} จุด</small></li>,
+          ...group.items.map((item) => {
           const [longitude, latitude] = item.confirmedLocation
           return (
             <li key={item.id}>
@@ -33,7 +36,8 @@ export default function RiskCasesMobile({ cases, data, filter, onSelect, countLa
               </UiButton>
             </li>
           )
-        })}
+          }),
+        ])}
       </ul>}
     </div>
   )
