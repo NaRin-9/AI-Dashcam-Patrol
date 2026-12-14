@@ -1,4 +1,4 @@
-package routes
+package middleware
 
 import (
 	"net/http"
@@ -12,7 +12,7 @@ func newCORSRouter(origin string) (*gin.Engine, *bool) {
 	gin.SetMode(gin.TestMode)
 	called := false
 	r := gin.New()
-	r.Use(corsMiddleware(origin))
+	r.Use(CORSMiddleware(origin))
 	r.Any("/x", func(c *gin.Context) {
 		called = true
 		c.Status(http.StatusOK)
