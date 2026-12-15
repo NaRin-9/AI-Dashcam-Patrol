@@ -170,13 +170,13 @@ func (ctrl *UserController) AdminCreateUser(c *gin.Context) {
 
 	var req user.AdminCreateUserRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "ข้อมูลผู้ใช้ไม่ถูกต้อง"})
 		return
 	}
 
 	newUser, err := ctrl.userService.AdminCreateUser(c.Request.Context(), currentUser, req)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		replyUserAdminError(c, err)
 		return
 	}
 	c.JSON(http.StatusCreated, gin.H{"user": newUser})
@@ -200,13 +200,13 @@ func (ctrl *UserController) AdminUpdateUser(c *gin.Context) {
 
 	var req user.UpdateUserRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "ข้อมูลผู้ใช้ไม่ถูกต้อง"})
 		return
 	}
 
 	user, err := ctrl.userService.AdminUpdateUser(c.Request.Context(), currentUser, targetID, req)
 	if err != nil {
-		c.JSON(http.StatusForbidden, gin.H{"error": err.Error()})
+		replyUserAdminError(c, err)
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"user": user})
@@ -219,13 +219,13 @@ func (ctrl *UserController) AdminChangeRole(c *gin.Context) {
 
 	var req user.AdminChangeRoleRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "ข้อมูลสิทธิ์ไม่ถูกต้อง"})
 		return
 	}
 
 	user, err := ctrl.userService.AdminChangeRole(c.Request.Context(), currentUser, targetID, req)
 	if err != nil {
-		c.JSON(http.StatusForbidden, gin.H{"error": err.Error()})
+		replyUserAdminError(c, err)
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"user": user})
@@ -237,10 +237,26 @@ func (ctrl *UserController) AdminDeleteUser(c *gin.Context) {
 	targetID := c.Param("id")
 
 	if err := ctrl.userService.AdminDeleteUser(c.Request.Context(), currentUser, targetID); err != nil {
-		c.JSON(http.StatusForbidden, gin.H{"error": err.Error()})
+		replyUserAdminError(c, err)
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"message": "user deactivated"})
+}
+
+func replyUserAdminError(c *gin.Context, err error) {
+	switch {
+	case errors.Is(err, services.ErrSuperadminRequired):
+		c.JSON(http.StatusForbidden, gin.H{"error": err.Error()})
+	case errors.Is(err, services.ErrUserNotFound):
+		c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+	case errors.Is(err, services.ErrUsernameTaken), errors.Is(err, services.ErrEmailInUse):
+		c.JSON(http.StatusConflict, gin.H{"error": err.Error()})
+	case errors.Is(err, services.ErrInvalidRole), errors.Is(err, services.ErrLastSuperadmin):
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+	default:
+		_ = c.Error(err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "จัดการข้อมูลผู้ใช้ไม่สำเร็จ"})
+	}
 }
 
 // ListRoles ดึงรายการ role ทั้งหมด (admin+): GET /api/roles
