@@ -197,7 +197,7 @@ export async function uploadVideo(file, onProgress, { signal, displayName } = {}
       request.onerror = () => reject(new Error('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาลองอีกครั้ง'))
       request.onabort = () => reject(signal?.aborted
         ? signal.reason
-        : new Error('การอัปโหลดหยุดตอบสนอง กรุณาตรวจรายการวิดีโอก่อนลองอีกครั้ง'))
+        : Object.assign(new Error('การอัปโหลดหยุดตอบสนอง กรุณาตรวจรายการวิดีโอก่อนลองอีกครั้ง'), { code: 'UPLOAD_IDLE_TIMEOUT' }))
       const abort = () => request.abort()
       request.onloadend = () => {
         clearTimeout(idleTimer)
