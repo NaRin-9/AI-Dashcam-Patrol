@@ -59,9 +59,12 @@ frontend (`npm run dev`) ส่งคำขอ `/api/...` มาที่พอ�
 | GET | `/api/live-map` | คืนหมุดจำลอง ส่วน Admin และ Superadmin ได้เส้นทางรถจำลองด้วย | ล็อกอิน |
 | GET | `/api/risk-reports` | รายงานช่วงเสาที่มีความเสี่ยง ตอนนี้คืนรายการว่าง | ล็อกอิน |
 | GET | `/api/videos` | ดูรายการวิดีโอของบัญชีที่ล็อกอิน | ล็อกอิน |
-| POST | `/api/videos` | อัปโหลด MP4 หรือ MOV แล้วบันทึกสถานะเริ่มต้นเป็น `queued` | ล็อกอิน |
+| POST | `/api/videos` | อัปโหลด MP4 หรือ MOV ขนาดไม่เกิน 1 GB แล้วบันทึกสถานะเริ่มต้นเป็น `queued`; ตอบ `413` เมื่อเกินขนาด และ `409` พร้อม `videoId` หากบัญชีนี้มีวิดีโอที่เนื้อหาเหมือนกันอยู่แล้ว | ล็อกอิน |
+
 | PUT | `/api/videos/:id` | เปลี่ยนชื่อวิดีโอของบัญชีที่ล็อกอิน | ล็อกอิน |
 | GET | `/api/admin/users` | ดูรายการบัญชีผู้ใช้ | Admin และ Superadmin |
+
+เทสการอัปโหลดกับ PostgreSQL จริง: ตั้งค่า `TEST_DATABASE_DSN` ให้ชี้ฐานข้อมูลทดสอบ แล้วรัน `go test ./internal/controllers -run TestUploadWithRealDatabase -v` (เทสจะข้ามเมื่อไม่ตั้งค่า)
 
 ดูเส้นทางทั้งหมดได้ที่ [routes.go](internal/routes/routes.go)
 
