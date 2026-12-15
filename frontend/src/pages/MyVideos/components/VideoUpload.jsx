@@ -8,13 +8,14 @@ import {
   Pencil,
   Check
 } from 'lucide-react'
-import { uploadVideo } from '@/services/api'
+import { apiGet, uploadVideo } from '@/services/api'
 import UploadProgress from './UploadProgress'
 import './video-upload.css'
 
 const formatSize = new Intl.NumberFormat('th-TH', {
   maximumFractionDigits: 1
 })
+const maxVideoBytes = 1024 ** 3
 
 function isValidName(name) {
   const value = name.trim()
@@ -26,19 +27,42 @@ function isValidName(name) {
   )
 }
 
-export default function VideoUpload({ onUploaded }) {
+// Check the container header, since a renamed text file can have an .mp4/.mov suffix.
+function hasVideoContainerHeader(file) {
+  return new Promise((resolve) => {
+    const reader = new FileReader()
+    reader.onload = () => {
+      const bytes = new Uint8Array(reader.result)
+      if (bytes.length < 8) { resolve(false); return }
+      const boxSize = new DataView(bytes.buffer).getUint32(0)
+      const boxType = String.fromCharCode(...bytes.slice(4, 8))
+      resolve((boxSize === 0 || boxSize === 1 || boxSize >= 8) &&
+        ['ftyp', 'moov', 'mdat', 'wide', 'free', 'skip'].includes(boxType))
+    }
+    reader.onerror = () => resolve(false)
+    reader.readAsArrayBuffer(file.slice(0, 8))
+  })
+}
+
+export default function VideoUpload({ onUploaded, userId }) {
   const dialog = useRef(null)
   const removeDialog = useRef(null)
   const nextId = useRef(0)
   const queue = useRef([])
   const activeUpload = useRef(null)
   const running = useRef(false)
+  const pendingKeys = useRef(new Set())
+  const selectionGeneration = useRef(0)
 
   const [items, setItems] = useState([])
   const [uploading, setUploading] = useState(false)
   const [dragging, setDragging] = useState(false)
   const [notice, setNotice] = useState('')
   const [fileToRemove, setFileToRemove] = useState(null)
+  const [duplicateNotice, setDuplicateNotice] = useState(null)
+  const [uncertainNotice, setUncertainNotice] = useState(null)
+  const [noticeVideoId, setNoticeVideoId] = useState(null)
+  const [closeConfirm, setCloseConfirm] = useState(false)
   const [editing, setEditing] = useState(null)
 
   const ready = items.filter(
@@ -54,15 +78,41 @@ export default function VideoUpload({ onUploaded }) {
   ).length
 
   const hasUnsavedFiles = items.some(
-    (item) => item.status !== 'saved'
+    (item) => item.status !== 'saved' && item.status !== 'existing'
   )
 
+  function showDuplicateNotice(message, videoId) {
+    setDuplicateNotice((current) => current ? `${current} · ${message}` : message)
+    if (videoId) setNoticeVideoId(videoId)
+    if (!removeDialog.current.open) removeDialog.current.showModal()
+  }
+
+  async function reconcileUncertainUpload(file, displayName) {
+    try {
+      const { videos = [] } = await apiGet('/videos')
+      const candidate = videos.find((video) => video.name === displayName && video.sizeBytes === file.size && video.uploadedBy === userId)
+      if (candidate) {
+        setNoticeVideoId(candidate.id)
+        setUncertainNotice(`พบวิดีโอชื่อ “${displayName}” ขนาดตรงกันในรายการล่าสุด โปรดเปิดตรวจว่าเป็นไฟล์เดียวกันก่อนลองอีกครั้ง`)
+        if (!removeDialog.current.open) removeDialog.current.showModal()
+        onUploaded?.()
+        return candidate
+      }
+    } catch {
+      // Keep the upload retryable when the list cannot be checked.
+    }
+    return null
+  }
+
   // เพิ่มไฟล์วิดีโอ
-  function addFiles(files) {
+  async function addFiles(files) {
     if (running.current) return
+
+    const generation = selectionGeneration.current
 
     const accepted = []
     const rejected = []
+    const oversized = []
     const duplicated = []
 
     const keys = new Set(
@@ -72,6 +122,10 @@ export default function VideoUpload({ onUploaded }) {
     )
 
     for (const file of files) {
+      if (file.size > maxVideoBytes) {
+        oversized.push(file.name)
+        continue
+      }
       if (
         !/\.(mp4|mov)$/i.test(file.name) ||
         file.size <= 0
@@ -83,12 +137,24 @@ export default function VideoUpload({ onUploaded }) {
       const key =
         `${file.name}:${file.size}:${file.lastModified}`
 
-      if (keys.has(key)) {
+      if (keys.has(key) || pendingKeys.current.has(key)) {
         duplicated.push(file.name)
         continue
       }
 
       keys.add(key)
+      pendingKeys.current.add(key)
+
+      try {
+        if (!await hasVideoContainerHeader(file)) {
+          rejected.push(file.name)
+          continue
+        }
+      } finally {
+        pendingKeys.current.delete(key)
+      }
+
+      if (generation !== selectionGeneration.current || running.current) return
 
       accepted.push({
         id: nextId.current++,
@@ -100,6 +166,7 @@ export default function VideoUpload({ onUploaded }) {
       })
     }
 
+    if (generation !== selectionGeneration.current) return
     setItems((current) => [...current, ...accepted])
 
     const messages = []
@@ -110,10 +177,10 @@ export default function VideoUpload({ onUploaded }) {
       )
     }
 
+    if (oversized.length) messages.push(`ไฟล์เกิน 1 GB: ${oversized.join(', ')}`)
+
     if (duplicated.length) {
-      messages.push(
-        `ไฟล์ซ้ำ: ${duplicated.join(', ')}`
-      )
+      showDuplicateNotice(`ไฟล์ซ้ำ: ${duplicated.join(', ')}`)
     }
 
     setNotice(messages.join(' · '))
@@ -194,6 +261,7 @@ export default function VideoUpload({ onUploaded }) {
             displayName: item.displayName.trim(),
             status: 'queued',
             progress: 0,
+            existingVideoId: null,
             error: ''
           }
           : item
@@ -224,6 +292,7 @@ export default function VideoUpload({ onUploaded }) {
         update(id, {
           status: 'uploading',
           progress: 0,
+          existingVideoId: null,
           error: ''
         })
 
@@ -252,6 +321,12 @@ export default function VideoUpload({ onUploaded }) {
         } catch (error) {
           if (controller.signal.aborted) {
             shouldRefresh = true
+          } else if (error?.status === 409) {
+            update(id, { status: 'existing', progress: 100, error: '', existingVideoId: error?.body?.videoId })
+            showDuplicateNotice(`${displayName}: ${error.message || 'วิดีโอนี้เคยอัปโหลดแล้ว'}`, error?.body?.videoId)
+          } else if (error?.code === 'UPLOAD_IDLE_TIMEOUT' || active.progress >= 100) {
+            const candidate = await reconcileUncertainUpload(file, displayName)
+            update(id, { status: candidate ? 'uncertain' : 'failed', existingVideoId: candidate?.id, error: candidate ? '' : 'ไม่สามารถยืนยันผลการอัปโหลดได้ กรุณาตรวจรายการวิดีโอก่อนลองอีกครั้ง' })
           } else {
             update(id, {
               status: 'failed',
@@ -301,24 +376,32 @@ export default function VideoUpload({ onUploaded }) {
   function closeDialog() {
     if (running.current) return
 
-    if (
-      hasUnsavedFiles &&
-      !window.confirm(
-        'ยังมีวิดีโอที่อัปโหลดไม่สำเร็จ ต้องการปิดหน้าต่างหรือไม่?'
-      )
-    ) {
+    if (hasUnsavedFiles) {
+      setCloseConfirm(true)
+      removeDialog.current.showModal()
       return
     }
 
     dialog.current.close()
   }
 
+  function confirmCloseDialog() {
+    removeDialog.current.close()
+    dialog.current.close()
+  }
+
   // Reset Dialog
   function resetDialog() {
+    selectionGeneration.current += 1
+    pendingKeys.current.clear()
     setItems([])
     setNotice('')
     setDragging(false)
     setFileToRemove(null)
+    setDuplicateNotice(null)
+    setUncertainNotice(null)
+    setNoticeVideoId(null)
+    setCloseConfirm(false)
 
     queue.current = []
     activeUpload.current = null
@@ -595,8 +678,8 @@ export default function VideoUpload({ onUploaded }) {
 
                       {status === 'uploading' &&
                         progress >= 100 && (
-                          <small role="status">
-                            ส่งไฟล์ครบแล้ว กำลังรอเซิร์ฟเวอร์ยืนยัน
+                          <small role="status" className="video-upload-waiting">
+                            ส่งไฟล์ครบแล้ว · กำลังรอเซิร์ฟเวอร์ยืนยัน กรุณาอย่าปิดหน้านี้
                           </small>
                         )}
 
@@ -605,6 +688,9 @@ export default function VideoUpload({ onUploaded }) {
                           อัปโหลดไม่สำเร็จ
                         </small>
                       )}
+                      {status === 'existing' && <small>วิดีโอนี้อยู่ในรายการแล้ว</small>}
+                      {status === 'uncertain' && <small className="video-upload-waiting">อาจอัปโหลดสำเร็จแล้ว · ตรวจรายการก่อนลองอีกครั้ง</small>}
+                      {item.existingVideoId && <a href={`/my-videos?video=${encodeURIComponent(item.existingVideoId)}`}>เปิดวิดีโอในรายการ</a>}
                     </div>
 
                     {/* File Actions */}
@@ -633,16 +719,8 @@ export default function VideoUpload({ onUploaded }) {
                           progress >= 100
                         }
                         onClick={() => {
-                          if (status === 'uploading') {
-                            removeFile(id)
-                          } else {
-                            setFileToRemove({
-                              id,
-                              name: displayName || file.name
-                            })
-
-                            removeDialog.current.showModal()
-                          }
+                          setFileToRemove({ id, name: displayName || file.name, active: status === 'uploading' })
+                          removeDialog.current.showModal()
                         }}
                       >
                         {status === 'uploading' ? (
@@ -669,7 +747,7 @@ export default function VideoUpload({ onUploaded }) {
                             status={
                               status === 'failed'
                                 ? 'exception'
-                                : status === 'saved'
+                                : status === 'saved' || status === 'existing'
                                   ? 'success'
                                   : 'active'
                             }
@@ -689,7 +767,7 @@ export default function VideoUpload({ onUploaded }) {
                     )}
 
                     {/* Retry Single File */}
-                    {status === 'failed' && !uploading && (
+                    {(status === 'failed' || status === 'uncertain') && !uploading && (
                       <UiButton
                         unstyled
                         type="button"
@@ -697,7 +775,7 @@ export default function VideoUpload({ onUploaded }) {
                         disabled={!isValidName(displayName)}
                         onClick={() => retryFile(item)}
                       >
-                        ลองอีกครั้ง
+                        {status === 'uncertain' ? 'ตรวจสอบแล้ว ลองอีกครั้ง' : 'ลองอีกครั้ง'}
                       </UiButton>
                     )}
                   </li>
@@ -760,18 +838,26 @@ export default function VideoUpload({ onUploaded }) {
           ref={removeDialog}
           className="video-upload-confirm"
           aria-labelledby="video-upload-confirm-title"
-          onClose={() => setFileToRemove(null)}
+          onClose={() => { setFileToRemove(null); setDuplicateNotice(null); setUncertainNotice(null); setNoticeVideoId(null); setCloseConfirm(false) }}
         >
           <h3 id="video-upload-confirm-title">
-            เอาวิดีโอออกจากรายการ?
+            {duplicateNotice ? 'ไฟล์วิดีโอซ้ำ' : uncertainNotice ? 'ตรวจสอบผลการอัปโหลด' : closeConfirm ? 'ยกเลิกการอัปโหลด?' : fileToRemove?.active ? 'ยกเลิกอัปโหลดไฟล์นี้?' : 'เอาวิดีโอออกจากรายการ?'}
           </h3>
 
           <p>
-            ต้องการเอา “{fileToRemove?.name}”
-            ออกจากรายการอัปโหลดใช่ไหม?
+            {duplicateNotice || uncertainNotice || (closeConfirm
+              ? 'ยังมีวิดีโอที่ไม่ได้อัปโหลด ต้องการปิดหน้าต่างนี้หรือไม่?'
+              : fileToRemove?.active
+                ? <>ต้องการยกเลิกการอัปโหลด “{fileToRemove.name}” ใช่ไหม?</>
+                : <>ต้องการเอา “{fileToRemove?.name}” ออกจากรายการอัปโหลดใช่ไหม?</>)}
           </p>
 
+          {noticeVideoId && <a href={`/my-videos?video=${encodeURIComponent(noticeVideoId)}`}>เปิดวิดีโอในรายการ</a>}
+
           <div className="video-upload-footer">
+            {duplicateNotice || uncertainNotice ? (
+              <UiButton unstyled type="button" className="video-upload-retry" onClick={() => removeDialog.current.close()}>ตกลง</UiButton>
+            ) : <>
             <UiButton
               unstyled
               type="button"
@@ -785,10 +871,11 @@ export default function VideoUpload({ onUploaded }) {
               unstyled
               type="button"
               className="video-upload-confirm-remove"
-              onClick={confirmRemove}
+              onClick={closeConfirm ? confirmCloseDialog : confirmRemove}
             >
               ตกลง
             </UiButton>
+            </>}
           </div>
         </dialog>
       </dialog>
