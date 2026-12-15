@@ -322,27 +322,7 @@ func (ctrl *LiveMapController) GetResolutionPhoto(c *gin.Context) {
 		c.JSON(http.StatusNotFound, gin.H{"error": "ไม่พบภาพหลังดำเนินงาน"})
 		return
 	}
-	root, err := os.OpenRoot(ctrl.photoDir)
-	if err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "ไม่พบภาพหลังดำเนินงาน"})
-		return
-	}
-	defer root.Close()
-	file, err := root.Open(key)
-	if err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "ไม่พบภาพหลังดำเนินงาน"})
-		return
-	}
-	defer file.Close()
-	contentType := "image/jpeg"
-	if filepath.Ext(key) == ".png" {
-		contentType = "image/png"
-	} else if filepath.Ext(key) != ".jpg" {
-		c.JSON(http.StatusNotFound, gin.H{"error": "รูปแบบภาพไม่รองรับ"})
-		return
-	}
-	c.Header("Cache-Control", "no-store")
-	c.DataFromReader(http.StatusOK, -1, contentType, file, nil)
+	serveImageFile(c, ctrl.photoDir, key, "ไม่พบภาพหลังดำเนินงาน")
 }
 
 func (ctrl *LiveMapController) GetRiskCases(c *gin.Context) {

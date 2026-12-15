@@ -2,8 +2,6 @@
 package routes
 
 import (
-	"net/http"
-
 	"github.com/gin-gonic/gin"
 
 	"ai-dashcam-patrol/backend/internal/controllers"
@@ -33,7 +31,7 @@ func Setup(deps Dependencies) *gin.Engine {
 	r.Use(gin.LoggerWithConfig(gin.LoggerConfig{SkipQueryString: true}), gin.Recovery())
 
 	// CORS middleware รองรับ credentials สำหรับ cookies
-	r.Use(corsMiddleware(deps.AllowedOrigin))
+	r.Use(middleware.CORSMiddleware(deps.AllowedOrigin))
 
 	api := r.Group("/api")
 	{
@@ -140,21 +138,4 @@ func Setup(deps Dependencies) *gin.Engine {
 	}
 
 	return r
-}
-
-// corsMiddleware รองรับ credentials สำหรับ cookies และ origin ที่กำหนด
-func corsMiddleware(allowedOrigin string) gin.HandlerFunc {
-	return func(c *gin.Context) {
-		c.Header("Access-Control-Allow-Origin", allowedOrigin)
-		c.Header("Access-Control-Allow-Credentials", "true")
-		c.Header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
-		c.Header("Access-Control-Allow-Headers", "Content-Type, Authorization, Accept, Origin")
-
-		if c.Request.Method == http.MethodOptions {
-			c.AbortWithStatus(http.StatusNoContent)
-			return
-		}
-
-		c.Next()
-	}
 }

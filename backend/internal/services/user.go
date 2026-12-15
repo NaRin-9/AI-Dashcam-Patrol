@@ -44,7 +44,7 @@ func (s *UserService) GetByID(ctx context.Context, id string) (*user.User, error
 		&user.EmployeeCode, &user.JobTitle, &user.UtilityRegion, &user.Province, &user.OfficePhone, &user.MobilePhone)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return nil, fmt.Errorf("user not found")
+			return nil, ErrUserNotFound
 		}
 		return nil, fmt.Errorf("cannot query user: %w", err)
 	}
@@ -81,8 +81,16 @@ func (s *UserService) GetAll(ctx context.Context) ([]user.User, error) {
 	return users, rows.Err()
 }
 
-var ErrContactEmailInUse = errors.New("อีเมลนี้ถูกใช้งานแล้ว")
-var ErrCurrentPassword = errors.New("รหัสผ่านปัจจุบันไม่ถูกต้อง")
+var (
+	ErrContactEmailInUse  = errors.New("อีเมลนี้ถูกใช้งานแล้ว")
+	ErrCurrentPassword    = errors.New("รหัสผ่านปัจจุบันไม่ถูกต้อง")
+	ErrUserNotFound       = errors.New("ไม่พบผู้ใช้งาน")
+	ErrSuperadminRequired = errors.New("ต้องใช้สิทธิ์ superadmin สำหรับการจัดการบัญชี superadmin")
+	ErrInvalidRole        = errors.New("ไม่พบสิทธิ์ที่ระบุ")
+	ErrUsernameTaken      = errors.New("ชื่อผู้ใช้นี้ถูกใช้งานแล้ว")
+	ErrEmailInUse         = errors.New("อีเมลนี้ถูกใช้งานแล้ว")
+	ErrLastSuperadmin     = errors.New("ไม่สามารถลดสิทธิ์หรือปิดบัญชี superadmin คนสุดท้ายได้")
+)
 
 func (s *UserService) GetVideoUploadPreference(ctx context.Context, userID string) (bool, error) {
 	var enabled bool
@@ -180,7 +188,13 @@ func (s *UserService) AdminCreateUser(ctx context.Context, adminUser user.User, 
 	var roleName string
 	err := s.db.QueryRowContext(ctx, `SELECT name FROM roles WHERE id = $1`, req.RoleID).Scan(&roleName)
 	if err != nil {
-		return nil, fmt.Errorf("invalid role id: %d", req.RoleID)
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, ErrInvalidRole
+		}
+		return nil, fmt.Errorf("cannot query role: %w", err)
+	}
+	if roleName == "superadmin" && adminUser.RoleName != "superadmin" {
+		return nil, ErrSuperadminRequired
 	}
 
 	// ตรวจสอบ username ซ้ำ
@@ -190,7 +204,7 @@ func (s *UserService) AdminCreateUser(ctx context.Context, adminUser user.User, 
 		return nil, fmt.Errorf("cannot check username: %w", err)
 	}
 	if existingCount > 0 {
-		return nil, fmt.Errorf("username already taken")
+		return nil, ErrUsernameTaken
 	}
 
 	// ตรวจสอบ email ซ้ำ
@@ -199,7 +213,7 @@ func (s *UserService) AdminCreateUser(ctx context.Context, adminUser user.User, 
 		return nil, fmt.Errorf("cannot check email: %w", err)
 	}
 	if existingCount > 0 {
-		return nil, fmt.Errorf("email already in use")
+		return nil, ErrEmailInUse
 	}
 
 	// Hash password
@@ -229,13 +243,24 @@ func (s *UserService) AdminCreateUser(ctx context.Context, adminUser user.User, 
 
 // AdminUpdateUser admin/superadmin อัปเดตข้อมูล user (username, email, isActive)
 func (s *UserService) AdminUpdateUser(ctx context.Context, adminUser user.User, targetUserID string, req user.UpdateUserRequest) (*user.User, error) {
-	// ตรวจสอบ target user
-	_, err := s.GetByID(ctx, targetUserID)
+	target, err := s.GetByID(ctx, targetUserID)
 	if err != nil {
 		return nil, err
 	}
+	if target.RoleName == "superadmin" && adminUser.RoleName != "superadmin" {
+		return nil, ErrSuperadminRequired
+	}
 
-	return s.updateUser(ctx, targetUserID, req)
+	updated, err := s.updateUser(ctx, targetUserID, req)
+	if err != nil {
+		return nil, err
+	}
+	if req.IsActive != nil && !*req.IsActive {
+		if _, err := s.db.ExecContext(ctx, `DELETE FROM refresh_tokens WHERE user_id = $1`, targetUserID); err != nil {
+			return nil, fmt.Errorf("cannot revoke refresh tokens: %w", err)
+		}
+	}
+	return updated, nil
 }
 
 // AdminChangeRole เปลี่ยน role ของ user พร้อมตรวจสอบความปลอดภัย
@@ -249,7 +274,13 @@ func (s *UserService) AdminChangeRole(ctx context.Context, adminUser user.User, 
 	var newRoleName string
 	err = s.db.QueryRowContext(ctx, `SELECT name FROM roles WHERE id = $1`, req.RoleID).Scan(&newRoleName)
 	if err != nil {
-		return nil, fmt.Errorf("invalid role id")
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, ErrInvalidRole
+		}
+		return nil, fmt.Errorf("cannot query role: %w", err)
+	}
+	if (target.RoleName == "superadmin" || newRoleName == "superadmin") && adminUser.RoleName != "superadmin" {
+		return nil, ErrSuperadminRequired
 	}
 
 	// ป้องกันการ demote superadmin คนสุดท้าย
@@ -263,7 +294,7 @@ func (s *UserService) AdminChangeRole(ctx context.Context, adminUser user.User, 
 			return nil, err
 		}
 		if count == 0 {
-			return nil, fmt.Errorf("cannot demote the last active superadmin")
+			return nil, ErrLastSuperadmin
 		}
 	}
 
@@ -284,6 +315,9 @@ func (s *UserService) AdminDeleteUser(ctx context.Context, adminUser user.User, 
 	if err != nil {
 		return err
 	}
+	if target.RoleName == "superadmin" && adminUser.RoleName != "superadmin" {
+		return ErrSuperadminRequired
+	}
 
 	// ป้องกันลบ superadmin คนสุดท้าย
 	if target.RoleName == "superadmin" {
@@ -296,14 +330,17 @@ func (s *UserService) AdminDeleteUser(ctx context.Context, adminUser user.User, 
 			return err
 		}
 		if count == 0 {
-			return fmt.Errorf("cannot delete the last active superadmin")
+			return ErrLastSuperadmin
 		}
 	}
 
-	_, err = s.db.ExecContext(ctx,
+	if _, err = s.db.ExecContext(ctx,
 		`UPDATE users SET is_active = false, updated_at = NOW() WHERE id = $1`,
 		targetUserID,
-	)
+	); err != nil {
+		return err
+	}
+	_, err = s.db.ExecContext(ctx, `DELETE FROM refresh_tokens WHERE user_id = $1`, targetUserID)
 	return err
 }
 

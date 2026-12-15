@@ -49,7 +49,7 @@ func (ctrl *NotificationsController) List(c *gin.Context) {
 		videoQuery += ` AND v.uploaded_by = $1`
 		args = append(args, user.ID)
 	}
-	videoQuery += ` ORDER BY v.created_at DESC`
+	videoQuery += ` ORDER BY v.created_at DESC LIMIT 100`
 	rows, err := ctrl.db.QueryContext(c.Request.Context(), videoQuery, args...)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "โหลดการแจ้งเตือนไม่สำเร็จ"})
@@ -102,7 +102,7 @@ func (ctrl *NotificationsController) List(c *gin.Context) {
 		rows, err = ctrl.db.QueryContext(c.Request.Context(), `SELECT r.detection_id, rc.case_code, d.risk_level, v.original_name, r.reviewed_at
 			FROM detection_reviews r JOIN detections d ON d.id = r.detection_id JOIN video_uploads v ON v.id = d.video_id
 			JOIN risk_cases rc ON rc.id = d.risk_case_id
-			WHERE r.decision = 'confirmed' ORDER BY r.reviewed_at DESC`)
+			WHERE r.decision = 'confirmed' ORDER BY r.reviewed_at DESC LIMIT 100`)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "โหลดการแจ้งเตือนไม่สำเร็จ"})
 			return
@@ -136,6 +136,7 @@ func (ctrl *NotificationsController) List(c *gin.Context) {
 			query += ` AND status_updated_by = $1 AND review_status IN ('pending', 'approved', 'rework')`
 			args = append(args, user.ID)
 		}
+		query += ` ORDER BY COALESCE(reviewed_at, status_updated_at, created_at) DESC LIMIT 100`
 		rows, err = ctrl.db.QueryContext(c.Request.Context(), query, args...)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "โหลดการแจ้งเตือนไม่สำเร็จ"})
