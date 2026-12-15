@@ -180,6 +180,7 @@ func Migrate(db *sql.DB) error {
 			device TEXT,
 			video_id UUID REFERENCES video_uploads(id) ON DELETE SET NULL
 		)`,
+		`ALTER TABLE ai_worker_status ADD COLUMN IF NOT EXISTS progress JSONB`,
 		`CREATE INDEX IF NOT EXISTS idx_video_uploads_patrol_run ON video_uploads(patrol_run_id)`,
 		`CREATE INDEX IF NOT EXISTS idx_detections_video ON detections(video_id)`,
 		`CREATE INDEX IF NOT EXISTS idx_detections_risk_case ON detections(risk_case_id)`,

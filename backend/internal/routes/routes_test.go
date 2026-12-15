@@ -156,6 +156,8 @@ func TestReviewsRoutes_AdminOnly(t *testing.T) {
 	}{
 		{"admin", http.MethodGet, "/api/reviews/invalid/frame", http.StatusBadRequest},
 		{"user", http.MethodGet, "/api/ai/status", http.StatusForbidden},
+		{"user", http.MethodGet, "/api/ai/status/stream", http.StatusForbidden},
+		{"superadmin", http.MethodGet, "/api/ai/status/stream", http.StatusForbidden},
 		{"superadmin", http.MethodGet, "/api/ai/status", http.StatusForbidden},
 		{"admin", http.MethodPost, "/api/reviews/invalid/decision", http.StatusBadRequest},
 		{"superadmin", http.MethodGet, "/api/reviews", http.StatusForbidden},

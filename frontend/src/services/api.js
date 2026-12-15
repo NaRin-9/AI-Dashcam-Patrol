@@ -231,3 +231,29 @@ export const authApi = {
   logout: () => apiPost('/auth/logout'),
   me: () => apiGet('/auth/me'),
 }
+
+export async function consumeStream(path, signal, onEvent) {
+  const response = await apiStream(path, { signal })
+  if (!response.body) throw new Error('SSE stream is unavailable')
+  const reader = response.body.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
+
+  while (!signal.aborted) {
+    const { value, done } = await reader.read()
+    if (done) break
+    buffer += decoder.decode(value, { stream: true })
+    const frames = buffer.split(/\r?\n\r?\n/)
+    buffer = frames.pop() || ''
+    for (const frame of frames) {
+      const lines = frame.split(/\r?\n/)
+      const event = { id: '', type: 'message', data: [] }
+      for (const line of lines) {
+        if (line.startsWith('id:')) event.id = line.slice(3).trim()
+        if (line.startsWith('event:')) event.type = line.slice(6).trim()
+        if (line.startsWith('data:')) event.data.push(line.slice(5).trim())
+      }
+      if (event.data.length) onEvent({ ...event, data: event.data.join('\n') })
+    }
+  }
+}

@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { useAuth } from './AuthContext'
-import { apiGet, apiPut, apiStream } from '@/services/api'
+import { apiGet, apiPut, consumeStream } from '@/services/api'
 import Toast from '@/components/ui/Toast'
 
 const NotificationContext = createContext(null)
@@ -24,32 +24,6 @@ function readIdsFor(userId) {
     return new Set(Array.isArray(value) ? value : [])
   } catch {
     return new Set()
-  }
-}
-
-async function consumeStream(signal, onEvent) {
-  const response = await apiStream('/notifications/stream', { signal })
-  if (!response.body) throw new Error('SSE stream is unavailable')
-  const reader = response.body.getReader()
-  const decoder = new TextDecoder()
-  let buffer = ''
-
-  while (!signal.aborted) {
-    const { value, done } = await reader.read()
-    if (done) break
-    buffer += decoder.decode(value, { stream: true })
-    const frames = buffer.split(/\r?\n\r?\n/)
-    buffer = frames.pop() || ''
-    for (const frame of frames) {
-      const lines = frame.split(/\r?\n/)
-      const event = { id: '', type: 'message', data: [] }
-      for (const line of lines) {
-        if (line.startsWith('id:')) event.id = line.slice(3).trim()
-        if (line.startsWith('event:')) event.type = line.slice(6).trim()
-        if (line.startsWith('data:')) event.data.push(line.slice(5).trim())
-      }
-      if (event.data.length) onEvent({ ...event, data: event.data.join('\n') })
-    }
   }
 }
 
@@ -150,7 +124,7 @@ export function NotificationProvider({ children }) {
       try {
         await refresh()
         if (!active) return
-        await consumeStream(controller.signal, handleEvent)
+        await consumeStream('/notifications/stream', controller.signal, handleEvent)
       } catch (error) {
         if (!active) return
         if (error?.status === 404) return

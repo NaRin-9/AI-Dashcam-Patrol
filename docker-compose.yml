@@ -11,6 +11,27 @@ services:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d dashcam_patrol"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  ai-worker:
+    image: narin7/dashcam-ai-worker:1.1.0-cpu
+    restart: on-failure:5
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: dashcam_patrol
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      VIDEO_UPLOAD_DIR: /data/videos
+    volumes:
+      - "${AI_VIDEO_DIR:-./backend/data/videos}:/data/videos"
 
 volumes:
   postgres_data:

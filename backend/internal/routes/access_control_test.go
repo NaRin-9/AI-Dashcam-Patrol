@@ -65,6 +65,7 @@ var authenticatedRoutes = []route{
 	{http.MethodGet, "/api/departments"},
 	{http.MethodGet, "/api/departments/1"},
 	{http.MethodGet, "/api/ai/status"},
+	{http.MethodGet, "/api/ai/status/stream"},
 	{http.MethodGet, "/api/videos"},
 	{http.MethodPost, "/api/videos"},
 	{http.MethodPut, "/api/videos/1"},
@@ -103,6 +104,7 @@ var adminManagementRoutes = []route{
 // Endpoints restricted to admin only (not superadmin).
 var adminOnlyRoutes = []route{
 	{http.MethodGet, "/api/ai/status"},
+	{http.MethodGet, "/api/ai/status/stream"},
 	{http.MethodGet, "/api/reviews"},
 	{http.MethodGet, "/api/reviews/1/frame"},
 	{http.MethodPost, "/api/reviews/1/decision"},

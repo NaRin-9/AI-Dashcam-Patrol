@@ -7,3 +7,8 @@
   .ai-status dl > div { flex-direction: column; gap: .25rem; }
   .ai-status dd { text-align: start; }
 }
+.ai-progress { padding: 0 0 1rem; }
+.ai-progress > div { display: flex; justify-content: space-between; gap: .5rem; flex-wrap: wrap; color: var(--dash-muted); }
+.ai-progress strong { color: var(--ui-accent); }
+.ai-progress progress { display: block; width: 100%; height: 1rem; margin: .4rem 0; accent-color: var(--ui-accent); }
+.ai-history { margin-top: 1.25rem; }
