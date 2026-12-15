@@ -129,7 +129,7 @@ export default function MyVideosPage() {
         <section className="dash-panel my-videos" aria-label="สถานะวิดีโอ" aria-busy={loading}>
           <header>
             <h2>{isAdmin ? 'สถานะการประมวลผลวิดีโอทั้งหมด' : 'สถานะการประมวลผล'}</h2>
-            <VideoUpload onUploaded={refresh} />
+            <VideoUpload onUploaded={refresh} userId={user?.id} />
           </header>
           {loading && <p className="dash-empty" role="status">กำลังโหลดสถานะวิดีโอ…</p>}
           {!loading && result.error && <p className="dash-empty" role="alert">โหลดรายการวิดีโอไม่สำเร็จ กรุณาลองโหลดหน้าใหม่</p>}

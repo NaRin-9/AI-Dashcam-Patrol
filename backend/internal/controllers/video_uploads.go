@@ -2,8 +2,10 @@ package controllers
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"database/sql"
 	"encoding/binary"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -25,6 +27,8 @@ type VideoUploadsController struct {
 	playbackKey []byte
 	hub         *services.NotificationHub
 }
+
+const maxVideoBytes int64 = 1 << 30 // 1 GiB
 
 func NewVideoUploadsController(db *sql.DB, dir, jwtSecret string, hub *services.NotificationHub) *VideoUploadsController {
 	return &VideoUploadsController{db: db, dir: dir, playbackKey: []byte("video-playback:" + jwtSecret), hub: hub}
@@ -135,6 +139,10 @@ func replyVideoListError(c *gin.Context, err error) {
 }
 
 func (ctrl *VideoUploadsController) Upload(c *gin.Context) {
+	if c.Request.ContentLength > maxVideoBytes+(1<<20) {
+		c.JSON(http.StatusRequestEntityTooLarge, gin.H{"error": "วิดีโอต้องมีขนาดไม่เกิน 1 GB"})
+		return
+	}
 	reader, err := c.Request.MultipartReader()
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "กรุณาแนบไฟล์วิดีโอ"})
@@ -176,7 +184,8 @@ func (ctrl *VideoUploadsController) Upload(c *gin.Context) {
 			_ = os.Remove(file.Name())
 		}
 	}()
-	size, err := io.Copy(file, io.MultiReader(bytes.NewReader(header), part))
+	contentHash := sha256.New()
+	size, err := copyVideoWithLimit(io.MultiWriter(file, contentHash), io.MultiReader(bytes.NewReader(header), part), maxVideoBytes)
 	closeErr := file.Close()
 	if err != nil {
 		var pathErr *os.PathError
@@ -189,6 +198,10 @@ func (ctrl *VideoUploadsController) Upload(c *gin.Context) {
 	}
 	if closeErr != nil {
 		replyUploadStorageError(c, closeErr)
+		return
+	}
+	if size > maxVideoBytes {
+		c.JSON(http.StatusRequestEntityTooLarge, gin.H{"error": "วิดีโอต้องมีขนาดไม่เกิน 1 GB"})
 		return
 	}
 	hasDisplayName := false
@@ -240,13 +253,97 @@ func (ctrl *VideoUploadsController) Upload(c *gin.Context) {
 	}
 
 	user := middleware.GetCurrentUser(c)
-	var id, status string
-	err = ctrl.db.QueryRowContext(c.Request.Context(),
-		`INSERT INTO video_uploads (uploaded_by, original_name, storage_key, size_bytes)
-		 VALUES ($1, $2, $3, $4) RETURNING id, status`,
-		user.ID, displayName, filepath.Base(file.Name()), size,
-	).Scan(&id, &status)
+	tx, err := ctrl.db.BeginTx(c.Request.Context(), nil)
 	if err != nil {
+		replyUploadStorageError(c, err)
+		return
+	}
+	defer tx.Rollback()
+	// Serialize uploads from this account so concurrent requests cannot both pass the duplicate check.
+	if _, err = tx.ExecContext(c.Request.Context(), `SELECT pg_advisory_xact_lock(hashtext($1))`, user.ID); err != nil {
+		replyUploadStorageError(c, err)
+		return
+	}
+	newHash := hex.EncodeToString(contentHash.Sum(nil))
+	var existingID string
+	err = tx.QueryRowContext(c.Request.Context(),
+		`SELECT id FROM video_uploads WHERE uploaded_by = $1 AND content_hash = $2 AND deleted_at IS NULL LIMIT 1`,
+		user.ID, newHash).Scan(&existingID)
+	if err == nil {
+		c.JSON(http.StatusConflict, gin.H{"error": "วิดีโอนี้เคยอัปโหลดแล้ว", "videoId": existingID})
+		return
+	}
+	if !errors.Is(err, sql.ErrNoRows) {
+		replyUploadStorageError(c, err)
+		return
+	}
+	// Older uploads have no hash. Compare only candidates with the same size, then cache their hashes.
+	rows, err := tx.QueryContext(c.Request.Context(),
+		`SELECT id, storage_key FROM video_uploads WHERE uploaded_by = $1 AND size_bytes = $2 AND content_hash IS NULL AND deleted_at IS NULL`, user.ID, size)
+	if err != nil {
+		replyUploadStorageError(c, err)
+		return
+	}
+	type legacyVideo struct{ id, storageKey string }
+	legacy := []legacyVideo{}
+	for rows.Next() {
+		var candidate legacyVideo
+		if err = rows.Scan(&candidate.id, &candidate.storageKey); err != nil {
+			break
+		}
+		legacy = append(legacy, candidate)
+	}
+	if err == nil {
+		err = rows.Err()
+	}
+	rows.Close()
+	if err != nil {
+		replyUploadStorageError(c, err)
+		return
+	}
+	for _, candidate := range legacy {
+		existingHash, hashErr := hashStoredVideo(filepath.Join(ctrl.dir, candidate.storageKey))
+		if errors.Is(hashErr, os.ErrNotExist) {
+			continue
+		}
+		if hashErr != nil {
+			replyUploadStorageError(c, hashErr)
+			return
+		}
+		_, err = tx.ExecContext(c.Request.Context(),
+			`UPDATE video_uploads SET content_hash = $1 WHERE id = $2 AND NOT EXISTS (
+			 SELECT 1 FROM video_uploads WHERE uploaded_by = $3 AND content_hash = $1 AND deleted_at IS NULL)`,
+			existingHash, candidate.id, user.ID)
+		if err != nil {
+			replyUploadStorageError(c, err)
+			return
+		}
+		if existingHash == newHash {
+			if err = tx.Commit(); err != nil {
+				replyUploadStorageError(c, err)
+				return
+			}
+			c.JSON(http.StatusConflict, gin.H{"error": "วิดีโอนี้เคยอัปโหลดแล้ว", "videoId": candidate.id})
+			return
+		}
+	}
+	var id, status string
+	err = tx.QueryRowContext(c.Request.Context(),
+		`INSERT INTO video_uploads (uploaded_by, original_name, storage_key, size_bytes, content_hash)
+		 VALUES ($1, $2, $3, $4, $5)
+		 ON CONFLICT (uploaded_by, content_hash) WHERE deleted_at IS NULL AND content_hash IS NOT NULL DO NOTHING
+		 RETURNING id, status`,
+		user.ID, displayName, filepath.Base(file.Name()), size, newHash,
+	).Scan(&id, &status)
+	if errors.Is(err, sql.ErrNoRows) {
+		c.JSON(http.StatusConflict, gin.H{"error": "วิดีโอนี้เคยอัปโหลดแล้ว"})
+		return
+	}
+	if err != nil {
+		replyUploadStorageError(c, err)
+		return
+	}
+	if err = tx.Commit(); err != nil {
 		replyUploadStorageError(c, err)
 		return
 	}
@@ -284,6 +381,23 @@ func (ctrl *VideoUploadsController) Upload(c *gin.Context) {
 		}
 	}
 	c.JSON(http.StatusCreated, gin.H{"id": id, "name": displayName, "sizeBytes": size, "status": status})
+}
+
+func hashStoredVideo(path string) (string, error) {
+	file, err := os.Open(path)
+	if err != nil {
+		return "", err
+	}
+	defer file.Close()
+	hash := sha256.New()
+	if _, err = io.Copy(hash, file); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(hash.Sum(nil)), nil
+}
+
+func copyVideoWithLimit(dst io.Writer, src io.Reader, maxBytes int64) (int64, error) {
+	return io.Copy(dst, io.LimitReader(src, maxBytes+1))
 }
 
 // MP4 and QuickTime use box headers. Older MOV files may start with media or padding boxes.

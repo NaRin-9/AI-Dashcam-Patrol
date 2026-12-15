@@ -23,96 +23,38 @@ export function homePathForRole(role) {
   return role === 'superadmin' ? '/superadmin' : '/dashboard'
 }
 
+function protectedRoute(path, element, roles) {
+  return {
+    path,
+    element: <ProtectedRoute roles={roles}>{element}</ProtectedRoute>,
+  }
+}
+
+function settingRoute(path, section, roles) {
+  return protectedRoute(path, <SettingPage key={section} section={section} />, roles)
+}
+
 export const routes = [
   { path: '/', element: <Navigate to="/login" replace /> },
-  {
-    path: '/live-map',
-    element: (
-      <ProtectedRoute>
-        <LiveMapPage />
-      </ProtectedRoute>
-    ),
-  },
+  protectedRoute('/live-map', <LiveMapPage />),
+  protectedRoute('/dashboard', <DashboardPage />),
+  protectedRoute('/risk-cases', <RiskCasesPage />, ['user', 'superadmin']),
+  protectedRoute('/case-reviews', <CaseReviewsPage />, ['admin']),
+  protectedRoute('/ai-status', <AIStatusPage />, ['admin']),
+  protectedRoute('/reviews', <ReviewsPage />, ['admin']),
+  protectedRoute('/my-videos', <MyVideosPage />),
+  protectedRoute('/notifications', <NotificationsPage />, ['user', 'admin']),
+  protectedRoute('/profile', <ProfilePage />),
 
-  // Dashboard routes พร้อม Role-based route protection
-  {
-    path: '/dashboard',
-    element: (
-      <ProtectedRoute>
-        <DashboardPage />
-      </ProtectedRoute>
-    ),
-  },
-  {
-    path: '/risk-cases',
-    element: <ProtectedRoute roles={['user', 'superadmin']}><RiskCasesPage /></ProtectedRoute>,
-  },
-  {
-    path: '/case-reviews',
-    element: <ProtectedRoute roles={['admin']}><CaseReviewsPage /></ProtectedRoute>,
-  },
-  {
-    path: '/ai-status',
-    element: <ProtectedRoute roles={['admin']}><AIStatusPage /></ProtectedRoute>,
-  },
-  {
-    path: '/reviews',
-    element: <ProtectedRoute roles={['admin']}><ReviewsPage /></ProtectedRoute>,
-  },
-  {
-    path: '/my-videos',
-    element: (
-      <ProtectedRoute>
-        <MyVideosPage />
-      </ProtectedRoute>
-    ),
-  },
-  {
-    path: '/notifications',
-    element: (
-      <ProtectedRoute roles={['user', 'admin']}>
-        <NotificationsPage />
-      </ProtectedRoute>
-    ),
-  },
-  {
-    path: '/profile',
-    element: <ProtectedRoute><ProfilePage /></ProtectedRoute>,
-  },
-  ...[
-    ['home', '/settings'],
-    ['appearance', '/settings/appearance'],
-    ['security', '/settings/security'],
-    ['notifications', '/settings/notifications'],
-    ['password', '/settings/security/password'],
-  ].map(([section, path]) => ({
-    path,
-    element: <ProtectedRoute roles={section === 'notifications' ? ['user', 'admin'] : undefined}><SettingPage key={section} section={section} /></ProtectedRoute>,
-  })),
-  {
-    path: '/superadmin',
-    element: (
-      <ProtectedRoute roles={['superadmin']}>
-        <SuperadminDashboardPage />
-      </ProtectedRoute>
-    ),
-  },
-  {
-    path: '/superadmin/users',
-    element: (
-      <ProtectedRoute roles={['superadmin']}>
-        <SuperadminUsersPage />
-      </ProtectedRoute>
-    ),
-  },
-  {
-    path: '/superadmin/departments',
-    element: (
-      <ProtectedRoute roles={['superadmin']}>
-        <SuperadminDepartmentsPage />
-      </ProtectedRoute>
-    ),
-  },
+  settingRoute('/settings', 'home'),
+  settingRoute('/settings/appearance', 'appearance'),
+  settingRoute('/settings/security', 'security'),
+  settingRoute('/settings/notifications', 'notifications', ['user', 'admin']),
+  settingRoute('/settings/security/password', 'password'),
+
+  protectedRoute('/superadmin', <SuperadminDashboardPage />, ['superadmin']),
+  protectedRoute('/superadmin/users', <SuperadminUsersPage />, ['superadmin']),
+  protectedRoute('/superadmin/departments', <SuperadminDepartmentsPage />, ['superadmin']),
 
   { path: '/login', element: <LoginPage /> },
   { path: '/register', element: <RegisterPage /> },
