@@ -17,7 +17,16 @@ const OTP_LENGTH = 6;
 function formatResetError(err) {
   const message = (err?.message || '').toLowerCase();
   if (message.includes('user not found') || message.includes('invalid user')) {
-    return 'No account found matching that username and email.';
+    return 'No account found matching that email address.';
+  }
+  if (message.includes('too many invalid attempts')) {
+    return 'Too many invalid attempts. Please request a new verification code.';
+  }
+  if (message.includes('please wait before requesting')) {
+    return 'Please wait a moment before requesting a new verification code.';
+  }
+  if (message.includes('reset session expired') || message.includes('invalid reset token')) {
+    return 'Your reset session has expired. Please request a new verification code.';
   }
   if (message.includes('invalid otp') || message.includes('invalid code') || message.includes('expired')) {
     return 'The verification code is invalid or has expired.';
@@ -31,15 +40,15 @@ function formatResetError(err) {
 export default function ResetPasswordPage() {
   const navigate = useNavigate();
 
-  // step: 1 = Request OTP, 2 = Enter OTP & New Password
+  // step: 1 = Request OTP, 2 = Verify OTP, 3 = Set New Password
   const [step, setStep] = useState(1);
   const [values, setValues] = useState({
-    username: '',
     email: '',
     password: '',
     confirm: '',
   });
   const [otpDigits, setOtpDigits] = useState(Array(OTP_LENGTH).fill(''));
+  const [resetToken, setResetToken] = useState('');
   const otpRefs = useRef([]);
 
   const [errors, setErrors] = useState({});
@@ -101,13 +110,12 @@ export default function ResetPasswordPage() {
     otpRefs.current[focusIndex]?.focus();
   };
 
-  // Step 1: ขอส่งรหัส OTP
+  // Step 1: ขอส่งรหัส OTP ไปยังอีเมล
   const handleSendOtp = async (e) => {
     if (e) e.preventDefault();
     if (isSendingOtp || cooldown > 0) return;
 
     const next = {};
-    if (!values.username.trim()) next.username = 'Username is required';
     if (!/^\S+@\S+\.\S+$/.test(values.email.trim())) next.email = 'Enter a valid email address';
 
     setErrors(next);
@@ -118,10 +126,11 @@ export default function ResetPasswordPage() {
       setApiError('');
 
       await apiPost('/auth/forgot-password', {
-        username: values.username.trim(),
         email: values.email.trim(),
       });
 
+      setOtpDigits(Array(OTP_LENGTH).fill(''));
+      setResetToken('');
       setCooldown(60);
       setStep(2);
       setTimeout(() => otpRefs.current[0]?.focus(), 50);
@@ -132,15 +141,43 @@ export default function ResetPasswordPage() {
     }
   };
 
-  // Step 2: ยืนยัน OTP และตั้งรหัสผ่านใหม่
-  const handleResetSubmit = async (e) => {
+  // Step 2: ตรวจสอบรหัส OTP 6 หลัก
+  const handleVerifyOtp = async (e) => {
     e.preventDefault();
     if (isLoading) return;
 
     const otpCode = otpDigits.join('');
     const next = {};
-
     if (otpCode.length < OTP_LENGTH) next.otp = 'Please enter the 6-digit verification code';
+
+    setErrors(next);
+    if (Object.keys(next).length) return;
+
+    try {
+      setIsLoading(true);
+      setApiError('');
+
+      const data = await apiPost('/auth/verify-otp', {
+        email: values.email.trim(),
+        otp: otpCode,
+      });
+
+      setResetToken(data?.resetToken || '');
+      setErrors({});
+      setStep(3);
+    } catch (err) {
+      setApiError(formatResetError(err));
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Step 3: ตั้งรหัสผ่านใหม่
+  const handleResetSubmit = async (e) => {
+    e.preventDefault();
+    if (isLoading) return;
+
+    const next = {};
     if (values.password.length < MIN_PASSWORD) {
       next.password = `Must be at least ${MIN_PASSWORD} characters`;
     }
@@ -156,9 +193,7 @@ export default function ResetPasswordPage() {
       setApiError('');
 
       await apiPost('/auth/reset-password', {
-        username: values.username.trim(),
-        email: values.email.trim(),
-        otp: otpCode,
+        resetToken,
         password: values.password,
       });
 
@@ -716,6 +751,8 @@ export default function ResetPasswordPage() {
                   className="back-btn"
                   onClick={() => {
                     setStep(1);
+                    setResetToken('');
+                    setOtpDigits(Array(OTP_LENGTH).fill(''));
                     setApiError('');
                     setErrors({});
                   }}
@@ -724,7 +761,7 @@ export default function ResetPasswordPage() {
                   <span>Change email</span>
                 </button>
               )}
-              <span className="step-pill">Step {step} of 2</span>
+              <span className="step-pill">Step {step} of 3</span>
             </div>
           )}
 
@@ -738,17 +775,23 @@ export default function ResetPasswordPage() {
                 ? 'Password updated'
                 : step === 1
                 ? 'Reset your password'
-                : 'Check your email'}
+                : step === 2
+                ? 'Check your email'
+                : 'Set new password'}
             </h1>
 
             <p className="card-subtitle">
               {isSuccess ? (
                 'Your password has been changed successfully. You can now sign in with your new credentials.'
               ) : step === 1 ? (
-                'Enter your username and registered email address to receive a 6-digit verification code.'
-              ) : (
+                'Enter your registered email address to receive a 6-digit verification code.'
+              ) : step === 2 ? (
                 <>
                   We sent a 6-digit code to <strong>{values.email}</strong>
+                </>
+              ) : (
+                <>
+                  Create a new password for <strong>{values.email}</strong>
                 </>
               )}
             </p>
@@ -771,23 +814,6 @@ export default function ResetPasswordPage() {
           ) : step === 1 ? (
             <form onSubmit={handleSendOtp} noValidate>
               <div className="field-group">
-                <label htmlFor="username" className="field-label">
-                  Username
-                </label>
-                <input
-                  id="username"
-                  name="username"
-                  type="text"
-                  autoComplete="username"
-                  placeholder="Enter your username"
-                  value={values.username}
-                  onChange={onChange}
-                  className={`glass-input ${errors.username ? 'has-error' : ''}`}
-                />
-                {errors.username && <span className="field-error">{errors.username}</span>}
-              </div>
-
-              <div className="field-group">
                 <label htmlFor="email" className="field-label">
                   Email address
                 </label>
@@ -809,8 +835,8 @@ export default function ResetPasswordPage() {
                 {isSendingOtp ? 'Sending code...' : 'Send verification code'}
               </button>
             </form>
-          ) : (
-            <form onSubmit={handleResetSubmit} noValidate>
+          ) : step === 2 ? (
+            <form onSubmit={handleVerifyOtp} noValidate>
               <div className="field-group">
                 <div className="field-label-row">
                   <label className="field-label">Verification code</label>
@@ -846,6 +872,14 @@ export default function ResetPasswordPage() {
                 </div>
                 {errors.otp && <span className="field-error">{errors.otp}</span>}
               </div>
+
+              <button type="submit" className="submit-btn" disabled={isLoading}>
+                {isLoading && <span className="btn-spinner" />}
+                {isLoading ? 'Verifying code...' : 'Verify code'}
+              </button>
+            </form>
+          ) : (
+            <form onSubmit={handleResetSubmit} noValidate>
 
               <div className="field-group">
                 <label htmlFor="password" className="field-label">

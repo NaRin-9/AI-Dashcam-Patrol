@@ -178,6 +178,19 @@ func Migrate(db *sql.DB) error {
 		`CREATE INDEX IF NOT EXISTS idx_detections_video ON detections(video_id)`,
 		`CREATE INDEX IF NOT EXISTS idx_detections_risk_case ON detections(risk_case_id)`,
 		`CREATE INDEX IF NOT EXISTS idx_detection_reviews_detection ON detection_reviews(detection_id, reviewed_at DESC, id DESC)`,
+		`CREATE TABLE IF NOT EXISTS password_reset_otps (
+			id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+			user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+			otp_hash TEXT NOT NULL,
+			reset_token_hash TEXT,
+			attempts INTEGER NOT NULL DEFAULT 0,
+			expires_at TIMESTAMPTZ NOT NULL,
+			verified_at TIMESTAMPTZ,
+			used_at TIMESTAMPTZ,
+			created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+		)`,
+		`CREATE INDEX IF NOT EXISTS idx_password_reset_otps_user_created ON password_reset_otps(user_id, created_at DESC)`,
+		`CREATE INDEX IF NOT EXISTS idx_password_reset_otps_reset_token ON password_reset_otps(reset_token_hash) WHERE reset_token_hash IS NOT NULL`,
 	}
 
 	tx, err := db.Begin()
