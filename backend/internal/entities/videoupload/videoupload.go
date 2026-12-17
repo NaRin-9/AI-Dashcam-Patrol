@@ -11,7 +11,6 @@ type VideoUpload struct {
 	SizeBytes           int64      `json:"sizeBytes"`
 	Status              string     `json:"status"`
 	CreatedAt           time.Time  `json:"createdAt"`
-	PatrolRunID         *int       `json:"patrolRunId"`
 	ProcessingStartedAt *time.Time `json:"processingStartedAt"`
 	ProcessedAt         *time.Time `json:"processedAt"`
 	ProcessingError     *string    `json:"-"`
