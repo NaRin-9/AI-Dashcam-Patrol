@@ -177,7 +177,7 @@ export default function LoginPage() {
           border-radius: 12px;
           background: rgba(239, 68, 68, 0.18);
           border: 1px solid rgba(248, 113, 113, 0.45);
-          color: #fecaca;
+          color: #ac3636;
           font-size: 13px;
           text-align: center;
         }
