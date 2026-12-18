@@ -106,6 +106,36 @@
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
+.admin-password-field {
+  position: relative;
+}
+
+.admin-password-field input {
+  padding-right: 46px;
+}
+
+.admin-password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #4b5563;
+  cursor: pointer;
+}
+
+.admin-password-toggle:focus-visible {
+  outline: 2px solid #741270;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
 .admin-form-group textarea {
   resize: vertical;
   min-height: 84px;
@@ -192,12 +222,22 @@
 }
 
 @media (max-width: 520px) {
+  .admin-form-modal {
+    max-width: calc(100vw - 32px);
+  }
+
+  .admin-form-modal .ant-modal-content {
+    border-radius: 12px;
+  }
+
   .admin-form-grid {
     grid-template-columns: 1fr;
   }
 
   .admin-form-modal-body {
-    padding: 18px 16px;
+    padding: 14px 16px;
+    gap: 12px;
+    max-height: calc(100dvh - 10rem);
   }
 
   .admin-form-modal .ant-modal-header {

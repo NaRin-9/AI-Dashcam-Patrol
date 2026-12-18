@@ -1,6 +1,8 @@
 import UiButton from '@/components/ui/Button'
 import { Modal } from 'antd'
 import UserIcon from '@/components/ui/UserIcon'
+import { Eye, EyeOff } from 'lucide-react'
+import { useState } from 'react'
 import './AdminFormModal.css'
 
 /**
@@ -18,6 +20,7 @@ export default function UserFormModal({
   loading = false,
   error = null,
 }) {
+  const [showPassword, setShowPassword] = useState(false)
   const isEdit = mode === 'edit'
   const titleText = isEdit ? `แก้ไขข้อมูล: ${username}` : 'เพิ่มผู้ใช้งานใหม่'
   const submitLabel = isEdit ? 'บันทึกการแก้ไข' : 'บันทึกผู้ใช้'
@@ -113,15 +116,23 @@ export default function UserFormModal({
           {!isEdit && (
             <div className="admin-form-group">
               <label htmlFor="user-password">รหัสผ่าน (Password) * (อย่างน้อย 8 ตัวอักษร)</label>
-              <input
-                id="user-password"
-                type="password"
-                required
-                minLength={8}
-                placeholder="กำหนดรหัสผ่าน"
-                value={formData.password}
-                onChange={(e) => onChange({ ...formData, password: e.target.value })}
-              />
+              <div className="admin-password-field">
+                <input
+                  id="user-password"
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  minLength={8}
+                  placeholder="กำหนดรหัสผ่าน"
+                  value={formData.password}
+                  onChange={(e) => onChange({ ...formData, password: e.target.value })}
+                />
+                <button type="button" className="admin-password-toggle"
+                  aria-label={showPassword ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'}
+                  aria-pressed={showPassword}
+                  onClick={() => setShowPassword((visible) => !visible)}>
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
             </div>
           )}
 

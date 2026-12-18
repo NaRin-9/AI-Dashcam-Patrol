@@ -788,7 +788,7 @@ export default function ResetPasswordPage() {
                 'Enter your registered email address to receive a 6-digit verification code.'
               ) : step === 2 ? (
                 <>
-                  We sent a 6-digit code to <strong>{values.email}</strong>
+                  If an active account exists for this email, we’ll send a 6-digit code to <strong>{values.email}</strong>
                 </>
               ) : (
                 <>
