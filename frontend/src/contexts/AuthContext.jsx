@@ -50,13 +50,6 @@ export function AuthProvider({ children }) {
     return data
   }, [])
 
-  const register = useCallback(async (userData) => {
-    const data = await authApi.register(userData)
-    setAccessToken(data.accessToken)
-    setUser(data.user)
-    return data
-  }, [])
-
   const logout = useCallback(async () => {
     try {
       await authApi.logout()
@@ -77,6 +70,10 @@ export function AuthProvider({ children }) {
     return roles.includes(user?.role)
   }, [user])
 
+  const updateAccountEmail = useCallback((id, email) => {
+    setUser((current) => current?.id === id ? { ...current, email } : current)
+  }, [])
+
   const isAuthenticated = !!user
   const isUser = user?.role === 'user'
   const isAdmin = user?.role === 'admin'
@@ -94,8 +91,8 @@ export function AuthProvider({ children }) {
     isSuperadmin,
     isAdminOrAbove,
     login,
-    register,
     logout,
+    updateAccountEmail,
     hasRole,
     hasAnyRole,
   }

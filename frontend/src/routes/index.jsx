@@ -7,7 +7,6 @@ import AIStatusPage from '@/pages/AIStatus/AIStatusPage'
 import ReviewsPage from '@/pages/Reviews/ReviewsPage'
 import LiveMapPage from '@/pages/LiveMap'
 import LoginPage from '@/pages/Login'
-import RegisterPage from '@/pages/Register'
 import ResetPasswordPage from '@/pages/ResetPassword'
 import MyVideosPage from '@/pages/MyVideos'
 import NotificationsPage from '@/pages/Notifications'
@@ -57,6 +56,5 @@ export const routes = [
   protectedRoute('/superadmin/departments', <SuperadminDepartmentsPage />, ['superadmin']),
 
   { path: '/login', element: <LoginPage /> },
-  { path: '/register', element: <RegisterPage /> },
   { path: '/reset-password', element: <ResetPasswordPage /> },
 ]

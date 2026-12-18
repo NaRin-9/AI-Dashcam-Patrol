@@ -58,4 +58,21 @@ describe('groupCasesByDate', () => {
   it('returns no groups for no cases', () => {
     expect(groupCasesByDate([])).toEqual([])
   })
+
+  it('labels older dates in the Bangkok calendar', () => {
+    const older = riskCase('older', '2026-01-01T17:30:00.000Z')
+    const [group] = groupCasesByDate([older])
+    expect(group.key).toBe('2026-01-02')
+    expect(group.label).toBe(new Intl.DateTimeFormat('th-TH', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Bangkok' }).format(new Date(older.capturedAt)))
+    expect(group.items).toEqual([older])
+  })
+
+  it('keeps unknown groups separate when a dated case appears between them', () => {
+    const first = riskCase('first', null)
+    const dated = riskCase('dated', '2026-12-14T17:15:00.000Z')
+    const last = riskCase('last', 'invalid')
+    expect(groupCasesByDate([first, dated, last]).map(({ key, items }) => [key, items.map(({ id }) => id)])).toEqual([
+      ['unknown', ['first']], ['2026-12-15', ['dated']], ['unknown', ['last']],
+    ])
+  })
 })

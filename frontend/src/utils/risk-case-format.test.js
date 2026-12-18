@@ -15,6 +15,11 @@ describe('getRiskStatusLabel', () => {
     expect(getRiskStatusLabel(null)).toBe('ยังไม่มีข้อมูล')
     expect(getRiskStatusLabel(undefined)).toBe('ยังไม่มีข้อมูล')
   })
+
+  it('preserves an empty or numeric status according to the fallback rule', () => {
+    expect(getRiskStatusLabel('')).toBe('')
+    expect(getRiskStatusLabel(0)).toBe(0)
+  })
 })
 
 describe('getCaseStatusLabel', () => {
@@ -35,5 +40,10 @@ describe('getCaseStatusLabel', () => {
     expect(getCaseStatusLabel({ statusLabel: 'รอข้อมูลเพิ่มเติม' })).toBe('รอข้อมูลเพิ่มเติม')
     expect(getCaseStatusLabel({ status: null, statusLabel: 'open' })).toBe('รอดำเนินการ')
     expect(getCaseStatusLabel({})).toBe('ยังไม่มีข้อมูล')
+  })
+
+  it('prefers a present status over the legacy statusLabel', () => {
+    expect(getCaseStatusLabel({ status: 'open', statusLabel: 'resolved' })).toBe('รอดำเนินการ')
+    expect(getCaseStatusLabel({ reviewStatus: 'unknown', statusLabel: 'legacy' })).toBe('legacy')
   })
 })

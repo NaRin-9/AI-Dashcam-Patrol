@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
 import ProtectedRoute from '@/components/auth/ProtectedRoute'
 import { homePathForRole, routes } from './index'
@@ -21,6 +22,10 @@ describe('route configuration', () => {
       '/', '/dashboard', '/risk-cases', '/case-reviews', '/my-videos',
       '/notifications', '/settings', '/superadmin/users', '/login',
     ]))
+  })
+
+  it('does not expose a registration route', () => {
+    expect(routeAt('/register')).toBeUndefined()
   })
 
   it.each([
