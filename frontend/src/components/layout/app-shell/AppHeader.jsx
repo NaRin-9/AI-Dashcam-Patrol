@@ -55,8 +55,11 @@ const pageTitleKeys = {
 }
 
 const dashboardBackLink = { to: '/dashboard', label: 'backDashboard' }
+const superadminBackLink = { to: '/superadmin', label: 'backDashboard' }
 
-export default function AppHeader({ activePage, title, backLink = dashboardBackLink, onBack, backLabel, query, onQueryChange, searchAction }) {
+export default function AppHeader({ activePage, title, backLink, onBack, backLabel, query, onQueryChange, searchAction }) {
+  const { isSuperadmin } = useAuth()
+  const resolvedBackLink = backLink ?? (isSuperadmin ? superadminBackLink : dashboardBackLink)
   const searchLabel = ({ cases: 'ค้นหาจุดเสี่ยง', videos: 'ค้นหาวิดีโอ', notifications: 'ค้นหาการแจ้งเตือน', superadmin: 'ค้นหาระบบ', 'superadmin-users': 'ค้นหาผู้ใช้' }[activePage] ?? 'ค้นหาจุดเสี่ยง')
   const isMap = activePage === 'map'
   const hasSearch = Boolean(onQueryChange)
@@ -71,8 +74,8 @@ export default function AppHeader({ activePage, title, backLink = dashboardBackL
 
   return (
     <header className={`dash-top${onBack ? ' dash-top--has-back-action' : ''}`} data-search={hasSearch}>
-      {activePage !== 'overview' && (
-        <BackButton className={`dash-map-back${onBack ? ' dash-map-back--visible' : ''}`} to={onBack ? undefined : backLink.to} onClick={onBack} label={backLabel || 'กลับหน้าแดชบอร์ด'} />
+      {activePage !== 'overview' && activePage !== 'superadmin' && (
+        <BackButton className={`dash-map-back${onBack ? ' dash-map-back--visible' : ''}`} to={onBack ? undefined : resolvedBackLink.to} onClick={onBack} label={backLabel || 'กลับหน้าแดชบอร์ด'} />
       )}
       <h1 className="dash-page-title">{title}</h1>
       {hasSearch && <div className="dash-search" id={searchId} data-expanded={searchExpanded}>
