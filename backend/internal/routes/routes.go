@@ -40,6 +40,9 @@ func Setup(deps Dependencies) *gin.Engine {
 		api.POST("/auth/register", deps.AuthController.Register)
 		api.POST("/auth/login", deps.AuthController.Login)
 		api.POST("/auth/refresh", deps.AuthController.RefreshToken)
+		api.POST("/auth/forgot-password", deps.AuthController.ForgotPassword)
+		api.POST("/auth/verify-otp", deps.AuthController.VerifyOTP)
+		api.POST("/auth/reset-password", deps.AuthController.ResetPassword)
 		if deps.VideoUploadsController != nil {
 			api.GET("/videos/:id/content", deps.VideoUploadsController.ServeVideo)
 			api.HEAD("/videos/:id/content", deps.VideoUploadsController.ServeVideo)

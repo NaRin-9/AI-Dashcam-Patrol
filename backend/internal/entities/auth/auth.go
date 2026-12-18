@@ -36,3 +36,25 @@ type TokenClaims struct {
 	RoleName string `json:"role"`
 	jwt.RegisteredClaims
 }
+
+// ForgotPasswordRequest คำขอส่ง OTP ไปยังอีเมลสำหรับรีเซ็ตรหัสผ่าน
+type ForgotPasswordRequest struct {
+	Email string `json:"email" binding:"required,email"`
+}
+
+// VerifyOTPRequest คำขอตรวจสอบรหัส OTP 6 หลัก
+type VerifyOTPRequest struct {
+	Email string `json:"email" binding:"required,email"`
+	OTP   string `json:"otp" binding:"required,len=6"`
+}
+
+// VerifyOTPResponse ส่ง resetToken กลับหลังยืนยัน OTP ถูกต้อง
+type VerifyOTPResponse struct {
+	ResetToken string `json:"resetToken"`
+}
+
+// ResetPasswordRequest คำขอตั้งรหัสผ่านใหม่ด้วย resetToken
+type ResetPasswordRequest struct {
+	ResetToken string `json:"resetToken" binding:"required"`
+	Password   string `json:"password" binding:"required,min=8"`
+}

@@ -181,7 +181,13 @@ func TestPublicRoutes_NoTokenNeeded(t *testing.T) {
 	if rec := serve(r, http.MethodGet, "/api/health", ""); rec.Code != http.StatusOK {
 		t.Fatalf("health: got %d, want 200", rec.Code)
 	}
-	for _, path := range []string{"/api/auth/register", "/api/auth/login"} {
+	for _, path := range []string{
+		"/api/auth/register",
+		"/api/auth/login",
+		"/api/auth/forgot-password",
+		"/api/auth/verify-otp",
+		"/api/auth/reset-password",
+	} {
 		// Empty body fails binding before any service call; the point is it isn't 401.
 		if rec := serve(r, http.MethodPost, path, ""); rec.Code == http.StatusUnauthorized || rec.Code == http.StatusForbidden {
 			t.Fatalf("%s should be public, got %d", path, rec.Code)

@@ -3,11 +3,15 @@ package services
 
 import (
 	"context"
+	"crypto/rand"
 	"crypto/sha256"
+	"crypto/subtle"
 	"database/sql"
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"math/big"
+	"strings"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
@@ -23,9 +27,17 @@ import (
 
 // AuthService จัดการ authentication ทั้งหมด
 type AuthService struct {
-	db  *sql.DB
-	cfg *config.Config
+	db     *sql.DB
+	cfg    *config.Config
+	mailer MailSender
 }
+
+const (
+	otpValidityDuration        = 5 * time.Minute
+	resetTokenValidityDuration = 10 * time.Minute
+	otpResendCooldown          = 60 * time.Second
+	maxOTPAttempts             = 5
+)
 
 var (
 	ErrInvalidCredentials  = errors.New("ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง")
@@ -34,11 +46,21 @@ var (
 	ErrRefreshTokenExpired = errors.New("refresh token หมดอายุ")
 	ErrUserAlreadyExists   = errors.New("ชื่อผู้ใช้หรืออีเมลนี้ถูกใช้งานแล้ว")
 	ErrInvalidDepartment   = errors.New("ไม่พบแผนกที่ระบุ")
+	ErrInvalidOTP          = errors.New("invalid otp")
+	ErrOTPExpired          = errors.New("otp expired")
+	ErrOTPTooSoon          = errors.New("please wait before requesting a new verification code")
+	ErrTooManyOTPAttempts  = errors.New("too many invalid attempts, please request a new code")
+	ErrInvalidResetToken   = errors.New("invalid reset token")
+	ErrResetTokenExpired   = errors.New("reset session expired, please verify otp again")
 )
 
 // NewAuthService สร้าง AuthService ใหม่
-func NewAuthService(db *sql.DB, cfg *config.Config) *AuthService {
-	return &AuthService{db: db, cfg: cfg}
+func NewAuthService(db *sql.DB, cfg *config.Config, mailer ...MailSender) *AuthService {
+	var m MailSender = NewSMTPMailer(cfg)
+	if len(mailer) > 0 && mailer[0] != nil {
+		m = mailer[0]
+	}
+	return &AuthService{db: db, cfg: cfg, mailer: m}
 }
 
 // RefreshCookieMaxAge คืนค่าอายุ cookie (วินาที) จาก JWT_REFRESH_EXPIRY
@@ -226,4 +248,245 @@ func (s *AuthService) GenerateRefreshToken() string {
 func (s *AuthService) HashToken(token string) string {
 	h := sha256.Sum256([]byte(token))
 	return hex.EncodeToString(h[:])
+}
+
+// ForgotPassword สร้าง OTP 6 หลักและส่งไปยังอีเมลของผู้ใช้
+func (s *AuthService) ForgotPassword(ctx context.Context, email string) error {
+	cleanEmail := strings.TrimSpace(email)
+
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("begin forgot password tx: %w", err)
+	}
+	defer tx.Rollback()
+
+	// ล็อกแถวผู้ใช้ใน transaction เพื่อกันการขอ OTP ซ้ำซ้อนพร้อมกัน
+	var userID, userEmail string
+	var isActive bool
+	err = tx.QueryRowContext(ctx,
+		`SELECT id, email, is_active FROM users WHERE LOWER(email) = LOWER($1) FOR UPDATE`,
+		cleanEmail,
+	).Scan(&userID, &userEmail, &isActive)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return ErrUserNotFound
+		}
+		return fmt.Errorf("cannot query user by email: %w", err)
+	}
+	if !isActive {
+		return ErrAccountDeactivated
+	}
+
+	var lastCreatedAt time.Time
+	err = tx.QueryRowContext(ctx,
+		`SELECT created_at FROM password_reset_otps
+		 WHERE user_id = $1 AND used_at IS NULL
+		 ORDER BY created_at DESC LIMIT 1`,
+		userID,
+	).Scan(&lastCreatedAt)
+	if err == nil && time.Since(lastCreatedAt) < otpResendCooldown {
+		return ErrOTPTooSoon
+	}
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return fmt.Errorf("cannot check otp cooldown: %w", err)
+	}
+
+	otp, err := generateOTPCode()
+	if err != nil {
+		return fmt.Errorf("cannot generate otp: %w", err)
+	}
+	otpHash := s.HashToken(otp)
+	expiresAt := time.Now().Add(otpValidityDuration)
+
+	// ลบแถว OTP เก่าที่ใช้แล้วหรือหมดอายุแล้วเพื่อไม่ให้ตารางโตไม่สิ้นสุด
+	if _, err := tx.ExecContext(ctx,
+		`DELETE FROM password_reset_otps WHERE user_id = $1 AND (used_at IS NOT NULL OR expires_at < NOW())`,
+		userID,
+	); err != nil {
+		return fmt.Errorf("cleanup old otps: %w", err)
+	}
+
+	if _, err := tx.ExecContext(ctx,
+		`UPDATE password_reset_otps SET used_at = NOW() WHERE user_id = $1 AND used_at IS NULL`,
+		userID,
+	); err != nil {
+		return fmt.Errorf("invalidate old otps: %w", err)
+	}
+
+	var otpID string
+	if err := tx.QueryRowContext(ctx,
+		`INSERT INTO password_reset_otps (user_id, otp_hash, expires_at)
+		 VALUES ($1, $2, $3) RETURNING id`,
+		userID, otpHash, expiresAt,
+	).Scan(&otpID); err != nil {
+		return fmt.Errorf("insert otp: %w", err)
+	}
+
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("commit otp: %w", err)
+	}
+
+	if err := s.mailer.SendPasswordResetOTP(userEmail, otp); err != nil {
+		// ถ้าส่งเมลไม่สำเร็จ ให้ยกเลิก OTP ที่เพิ่งสร้างเพื่อให้ผู้ใช้ลองใหม่ได้ทันที
+		_, _ = s.db.ExecContext(ctx, `DELETE FROM password_reset_otps WHERE id = $1`, otpID)
+		return fmt.Errorf("cannot send otp email: %w", err)
+	}
+
+	return nil
+}
+
+// VerifyResetOTP ตรวจสอบ OTP 6 หลัก แล้วคืนค่า resetToken สำหรับขั้นตอนตั้งรหัสผ่านใหม่
+func (s *AuthService) VerifyResetOTP(ctx context.Context, email, otp string) (string, error) {
+	cleanEmail := strings.TrimSpace(email)
+	var userID string
+	var isActive bool
+	err := s.db.QueryRowContext(ctx,
+		`SELECT id, is_active FROM users WHERE LOWER(email) = LOWER($1)`,
+		cleanEmail,
+	).Scan(&userID, &isActive)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return "", ErrInvalidOTP
+		}
+		return "", fmt.Errorf("cannot query user by email: %w", err)
+	}
+	if !isActive {
+		return "", ErrAccountDeactivated
+	}
+
+	var otpID, otpHash string
+	var attempts int
+	var expiresAt time.Time
+	err = s.db.QueryRowContext(ctx,
+		`SELECT id, otp_hash, attempts, expires_at
+		 FROM password_reset_otps
+		 WHERE user_id = $1 AND used_at IS NULL AND verified_at IS NULL
+		 ORDER BY created_at DESC LIMIT 1`,
+		userID,
+	).Scan(&otpID, &otpHash, &attempts, &expiresAt)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return "", ErrInvalidOTP
+		}
+		return "", fmt.Errorf("cannot query otp: %w", err)
+	}
+
+	if time.Now().After(expiresAt) {
+		return "", ErrOTPExpired
+	}
+	if attempts >= maxOTPAttempts {
+		_, _ = s.db.ExecContext(ctx, `UPDATE password_reset_otps SET used_at = NOW() WHERE id = $1`, otpID)
+		return "", ErrTooManyOTPAttempts
+	}
+
+	candidateHash := s.HashToken(strings.TrimSpace(otp))
+	if subtle.ConstantTimeCompare([]byte(candidateHash), []byte(otpHash)) != 1 {
+		nextAttempts := attempts + 1
+		if nextAttempts >= maxOTPAttempts {
+			_, _ = s.db.ExecContext(ctx,
+				`UPDATE password_reset_otps SET attempts = $1, used_at = NOW() WHERE id = $2`,
+				nextAttempts, otpID,
+			)
+			return "", ErrTooManyOTPAttempts
+		}
+		_, _ = s.db.ExecContext(ctx,
+			`UPDATE password_reset_otps SET attempts = $1 WHERE id = $2`,
+			nextAttempts, otpID,
+		)
+		return "", ErrInvalidOTP
+	}
+
+	resetToken := uuid.New().String()
+	resetTokenHash := s.HashToken(resetToken)
+	resetExpiresAt := time.Now().Add(resetTokenValidityDuration)
+
+	res, err := s.db.ExecContext(ctx,
+		`UPDATE password_reset_otps
+		 SET verified_at = NOW(), reset_token_hash = $1, expires_at = $2
+		 WHERE id = $3 AND verified_at IS NULL AND used_at IS NULL`,
+		resetTokenHash, resetExpiresAt, otpID,
+	)
+	if err != nil {
+		return "", fmt.Errorf("cannot mark otp verified: %w", err)
+	}
+	if affected, _ := res.RowsAffected(); affected == 0 {
+		return "", ErrInvalidOTP
+	}
+
+	return resetToken, nil
+}
+
+// ResetPassword ตั้งรหัสผ่านใหม่โดยใช้ resetToken ที่ผ่านการยืนยัน OTP แล้ว
+func (s *AuthService) ResetPassword(ctx context.Context, resetToken, newPassword string) error {
+	tokenHash := s.HashToken(strings.TrimSpace(resetToken))
+
+	var otpID, userID string
+	var expiresAt time.Time
+	var isActive bool
+	err := s.db.QueryRowContext(ctx,
+		`SELECT p.id, p.user_id, p.expires_at, u.is_active
+		 FROM password_reset_otps p
+		 JOIN users u ON p.user_id = u.id
+		 WHERE p.reset_token_hash = $1 AND p.verified_at IS NOT NULL AND p.used_at IS NULL`,
+		tokenHash,
+	).Scan(&otpID, &userID, &expiresAt, &isActive)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return ErrInvalidResetToken
+		}
+		return fmt.Errorf("cannot query reset token: %w", err)
+	}
+	if !isActive {
+		return ErrAccountDeactivated
+	}
+	if time.Now().After(expiresAt) {
+		return ErrResetTokenExpired
+	}
+
+	newHash, err := bcrypt.GenerateFromPassword([]byte(newPassword), bcrypt.DefaultCost)
+	if err != nil {
+		return fmt.Errorf("cannot hash password: %w", err)
+	}
+
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("begin reset password tx: %w", err)
+	}
+	defer tx.Rollback()
+
+	res, err := tx.ExecContext(ctx,
+		`UPDATE password_reset_otps SET used_at = NOW() WHERE id = $1 AND used_at IS NULL`,
+		otpID,
+	)
+	if err != nil {
+		return fmt.Errorf("mark reset token used: %w", err)
+	}
+	if affected, _ := res.RowsAffected(); affected == 0 {
+		return ErrInvalidResetToken
+	}
+
+	if _, err := tx.ExecContext(ctx,
+		`UPDATE users SET password_hash = $1, updated_at = NOW() WHERE id = $2`,
+		string(newHash), userID,
+	); err != nil {
+		return fmt.Errorf("update user password: %w", err)
+	}
+
+	// ยกเลิก refresh token เก่าทั้งหมดหลังรีเซ็ตรหัสผ่าน
+	if _, err := tx.ExecContext(ctx,
+		`DELETE FROM refresh_tokens WHERE user_id = $1`,
+		userID,
+	); err != nil {
+		return fmt.Errorf("revoke refresh tokens: %w", err)
+	}
+
+	return tx.Commit()
+}
+
+func generateOTPCode() (string, error) {
+	n, err := rand.Int(rand.Reader, big.NewInt(1000000))
+	if err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("%06d", n.Int64()), nil
 }

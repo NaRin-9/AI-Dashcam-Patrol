@@ -25,6 +25,13 @@ type Config struct {
 	// Server
 	Port          string
 	AllowedOrigin string
+
+	// SMTP (ส่งอีเมล OTP รีเซ็ตรหัสผ่าน)
+	SMTPHost     string
+	SMTPPort     string
+	SMTPUser     string
+	SMTPPassword string
+	SMTPFrom     string
 }
 
 // Load อ่านค่าจาก environment variable แล้วส่งคืน Config
@@ -58,6 +65,12 @@ func Load() (*Config, error) {
 
 		Port:          getenv("PORT", "8000"),
 		AllowedOrigin: getenv("ALLOWED_ORIGIN", "http://localhost:5173"),
+
+		SMTPHost:     os.Getenv("SMTP_HOST"),
+		SMTPPort:     getenv("SMTP_PORT", "587"),
+		SMTPUser:     os.Getenv("SMTP_USER"),
+		SMTPPassword: os.Getenv("SMTP_PASSWORD"),
+		SMTPFrom:     getenv("SMTP_FROM", os.Getenv("SMTP_USER")),
 	}, nil
 }
 

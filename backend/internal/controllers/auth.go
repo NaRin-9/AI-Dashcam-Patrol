@@ -133,6 +133,86 @@ func (ctrl *AuthController) GetMe(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"user": user})
 }
 
+// ForgotPassword ส่ง OTP ไปยังอีเมลสำหรับรีเซ็ตรหัสผ่าน: POST /api/auth/forgot-password
+func (ctrl *AuthController) ForgotPassword(c *gin.Context) {
+	var req auth.ForgotPasswordRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "please enter a valid email address"})
+		return
+	}
+
+	if err := ctrl.authService.ForgotPassword(c.Request.Context(), req.Email); err != nil {
+		switch {
+		case errors.Is(err, services.ErrUserNotFound), errors.Is(err, services.ErrAccountDeactivated):
+			// คืน 200 เสมอเพื่อไม่ให้บุคคลภายนอกเช็คได้ว่าอีเมลใดมีบัญชีในระบบ
+			c.JSON(http.StatusOK, gin.H{"message": "if an active account exists for this email, a verification code has been sent"})
+		case errors.Is(err, services.ErrOTPTooSoon):
+			c.JSON(http.StatusTooManyRequests, gin.H{"error": err.Error()})
+		default:
+			_ = c.Error(err)
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to send verification code"})
+		}
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"message": "verification code sent"})
+}
+
+// VerifyOTP ตรวจสอบรหัส OTP 6 หลัก: POST /api/auth/verify-otp
+func (ctrl *AuthController) VerifyOTP(c *gin.Context) {
+	var req auth.VerifyOTPRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "please enter a valid email and 6-digit verification code"})
+		return
+	}
+
+	resetToken, err := ctrl.authService.VerifyResetOTP(c.Request.Context(), req.Email, req.OTP)
+	if err != nil {
+		switch {
+		case errors.Is(err, services.ErrAccountDeactivated):
+			c.JSON(http.StatusForbidden, gin.H{"error": "account is deactivated"})
+		case errors.Is(err, services.ErrInvalidOTP),
+			errors.Is(err, services.ErrOTPExpired),
+			errors.Is(err, services.ErrTooManyOTPAttempts):
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		default:
+			_ = c.Error(err)
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to verify otp"})
+		}
+		return
+	}
+
+	c.JSON(http.StatusOK, auth.VerifyOTPResponse{ResetToken: resetToken})
+}
+
+// ResetPassword ตั้งรหัสผ่านใหม่ด้วย resetToken: POST /api/auth/reset-password
+func (ctrl *AuthController) ResetPassword(c *gin.Context) {
+	var req auth.ResetPasswordRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "password must be at least 8 characters"})
+		return
+	}
+	if len(req.Password) > 72 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "password must be at most 72 bytes"})
+		return
+	}
+
+	if err := ctrl.authService.ResetPassword(c.Request.Context(), req.ResetToken, req.Password); err != nil {
+		switch {
+		case errors.Is(err, services.ErrAccountDeactivated):
+			c.JSON(http.StatusForbidden, gin.H{"error": "account is deactivated"})
+		case errors.Is(err, services.ErrInvalidResetToken), errors.Is(err, services.ErrResetTokenExpired):
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		default:
+			_ = c.Error(err)
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to reset password"})
+		}
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"message": "password reset successfully"})
+}
+
 func (ctrl *AuthController) refreshCookieMaxAge() int {
 	if ctrl.authService != nil {
 		return ctrl.authService.RefreshCookieMaxAge()
