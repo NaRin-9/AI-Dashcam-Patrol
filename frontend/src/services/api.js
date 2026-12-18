@@ -59,8 +59,8 @@ async function apiFetch(path, options = {}) {
     credentials: 'include', // สำคัญสำหรับ cookie (refresh token)
   })
 
-  // ข้ามการ refresh token ถ้าเป็น auth endpoint (login, register, refresh)
-  const isAuthEndpoint = path.includes('/auth/login') || path.includes('/auth/register') || path.includes('/auth/refresh')
+  // ข้ามการ refresh token ถ้าเป็น auth endpoint (login, refresh)
+  const isAuthEndpoint = path.includes('/auth/login') || path.includes('/auth/refresh')
 
   // ถ้าได้ 401 และไม่ใช่ auth endpoint ให้ลอง refresh token
   if (res.status === 401 && !isAuthEndpoint) {
@@ -226,7 +226,6 @@ export async function uploadVideo(file, onProgress, { signal, displayName } = {}
 // Auth-specific API calls
 export const authApi = {
   login: (data) => apiPost('/auth/login', data),
-  register: (data) => apiPost('/auth/register', data),
   refresh: () => apiPost('/auth/refresh'),
   logout: () => apiPost('/auth/logout'),
   me: () => apiGet('/auth/me'),

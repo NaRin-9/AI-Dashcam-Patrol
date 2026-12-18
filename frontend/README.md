@@ -6,6 +6,7 @@
 npm install
 npm run dev      # เปิดเว็บสำหรับพัฒนา http://localhost:5173
 npm run build    # สร้างไฟล์เว็บใน dist/ สำหรับเสิร์ฟผ่าน HTTP
+npx vitest run   # run unit test
 ```
 
 ## โครงสร้าง

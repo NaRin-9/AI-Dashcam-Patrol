@@ -35,3 +35,9 @@ it('loads history on page and result changes only, and recovers when the last pa
   await screen.findByText('updated.mp4')
   expect(apiGet.mock.calls.map(([path]) => path)).toEqual([1, 2, 2, 1].map(page => `/ai/history?page=${page}`))
 })
+
+it('shows a retry state when the stream disconnects', async () => {
+  consumeStream.mockRejectedValue(new Error('offline'))
+  render(<AIStatusPage />)
+  expect(await screen.findByRole('alert')).toHaveProperty('textContent', 'กำลังเชื่อมต่อสถานะ AI อีกครั้ง…')
+})

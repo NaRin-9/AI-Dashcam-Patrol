@@ -7,6 +7,12 @@ beforeEach(() => { clearAccessToken(); globalThis.fetch = vi.fn() })
 afterEach(() => { clearAccessToken(); vi.restoreAllMocks(); vi.useRealTimers() })
 
 describe('JSON requests', () => {
+  it('passes an abort signal to fetch', async () => {
+    const controller = new AbortController()
+    fetch.mockResolvedValue(response(200, { ok: true }))
+    await apiGet('/items', { signal: controller.signal })
+    expect(fetch).toHaveBeenCalledWith('/api/items', expect.objectContaining({ signal: controller.signal }))
+  })
   it('sends bearer token and refresh cookie for GET and POST', async () => {
     setAccessToken('access')
     fetch.mockResolvedValue(response(200, { ok: true }))

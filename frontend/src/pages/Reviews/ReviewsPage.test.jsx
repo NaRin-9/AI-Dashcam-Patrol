@@ -61,3 +61,11 @@ it('does not restore a reviewed frame when an older list response arrives late',
   await act(async () => { pending.resolve({ items: [first, second] }) })
   expect(screen.queryByText(/เฟรม #1/)).toBeNull()
 })
+
+it('sends the rejected decision for the selected frame', async () => {
+  apiGet.mockResolvedValue({ items: [second] })
+  apiPost.mockResolvedValue({})
+  fireEvent.click(screen.getByText('ไม่ใช่จุดเสี่ยง'))
+  await screen.findByText('1 รายการ')
+  expect(apiPost).toHaveBeenCalledWith('/reviews/1/decision', { decision: 'rejected', note: '' })
+})
