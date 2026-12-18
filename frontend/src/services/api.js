@@ -232,9 +232,11 @@ export const authApi = {
   me: () => apiGet('/auth/me'),
 }
 
-export async function consumeStream(path, signal, onEvent) {
+export async function consumeStream(path, signal, onEvent, onOpen) {
   const response = await apiStream(path, { signal })
   if (!response.body) throw new Error('SSE stream is unavailable')
+  if (signal.aborted) return
+  onOpen?.()
   const reader = response.body.getReader()
   const decoder = new TextDecoder()
   let buffer = ''

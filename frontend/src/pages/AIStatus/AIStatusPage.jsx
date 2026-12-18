@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Pagination } from 'antd'
 import AppShell from '@/components/layout/app-shell/AppShell'
 import { apiGet, consumeStream } from '@/services/api'
 import Icon from '@/components/ui/UserIcon'
@@ -42,45 +43,54 @@ function VideoProgress({ progress }) {
   )
 }
 
-function ProcessingHistory({ videoId, completedVideo }) {
-  const [videos, setVideos] = useState(null)
+function historyTime(video) {
+  return video.failedAt ?? video.processedAt ?? video.createdAt
+}
+
+function ProcessingHistory({ historyTotal, latestHistoryId }) {
+  const [page, setPage] = useState(1)
+  const [history, setHistory] = useState(null)
+  const videos = history?.videos
   const [failed, setFailed] = useState(false)
 
   useEffect(() => {
     const request = new AbortController()
-    apiGet('/videos', { signal: request.signal })
-      .then(({ videos }) => {
+    apiGet(`/ai/history?page=${page}`, { signal: request.signal })
+      .then(result => {
         if (request.signal.aborted) return
-        setVideos(videos
-          .filter(video => video.status === 'processed' || video.status === 'failed')
-          .sort((a, b) => Date.parse(b.processedAt ?? b.createdAt) - Date.parse(a.processedAt ?? a.createdAt)))
+        const lastPage = Math.max(1, Math.ceil(result.total / result.pageSize))
+        if (page > lastPage) {
+          setPage(lastPage)
+          return
+        }
+        setHistory(result)
         setFailed(false)
       })
       .catch(() => {
         if (!request.signal.aborted) setFailed(true)
       })
     return () => request.abort()
-  }, [videoId, completedVideo])
+  }, [page, historyTotal, latestHistoryId])
 
   return (
     <section className="dash-panel ai-history" aria-labelledby="ai-history-title">
       <header>
         <h2 id="ai-history-title">ประวัติการประมวลผล</h2>
-        {videos && <small>{videos.length.toLocaleString('th-TH')} คลิป</small>}
+        {history && <small>{history.total.toLocaleString('th-TH')} คลิป</small>}
       </header>
       {failed ? <p role="alert">โหลดประวัติไม่สำเร็จ กรุณาโหลดหน้าใหม่</p>
         : !videos ? <p role="status">กำลังโหลดประวัติ…</p>
         : !videos.length ? <p className="dash-empty">ยังไม่มีประวัติการประมวลผล</p>
         : <ul className="my-videos-list">
           {videos.map(video => {
-            const timestamp = video.processedAt ?? video.createdAt
+            const timestamp = historyTime(video)
             return (
               <li key={video.id}>
                 <span className="my-videos-icon"><Icon name="video" /></span>
                 <div className="my-videos-file">
                   <strong>{video.name}</strong>
                   <small>
-                    {video.processedAt ? 'ประมวลผลเสร็จ' : 'อัปโหลดเมื่อ'}{' '}
+                    {video.failedAt ? 'ล้มเหลวเมื่อ' : video.processedAt ? 'ประมวลผลเสร็จ' : 'อัปโหลดเมื่อ'}{' '}
                     <time dateTime={timestamp}>{captureTime.format(new Date(timestamp))}</time>
                   </small>
                 </div>
@@ -93,6 +103,9 @@ function ProcessingHistory({ videoId, completedVideo }) {
             )
           })}
         </ul>}
+      {history && <Pagination align="center" hideOnSinglePage showSizeChanger={false}
+        current={page} total={history.total} pageSize={history.pageSize}
+        onChange={next => { setHistory(null); setPage(next) }} />}
     </section>
   )
 }
@@ -145,7 +158,7 @@ export default function AIStatusPage() {
             </dl>
           </>}
       </section>
-      {status && <ProcessingHistory videoId={status.videoId} completedVideo={status.completedVideo} />}
+      {status && <ProcessingHistory historyTotal={status.historyTotal} latestHistoryId={status.latestHistoryId} />}
     </AppShell>
   )
 }

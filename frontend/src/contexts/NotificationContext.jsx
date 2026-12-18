@@ -33,6 +33,7 @@ export function NotificationProvider({ children }) {
   const [unreadCount, setUnreadCount] = useState(0)
   const [toast, setToast] = useState(null)
   const knownIds = useRef(null)
+  const pendingRefresh = useRef(null)
   const [preferences, setPreferences] = useState(null)
   const [preferencesVersion, setPreferencesVersion] = useState(0)
   const preferencesRef = useRef(null)
@@ -77,13 +78,17 @@ export function NotificationProvider({ children }) {
 
   const refresh = useCallback(async () => {
     if (!isAuthenticated) return
+    pendingRefresh.current?.abort()
+    const request = new AbortController()
+    pendingRefresh.current = request
     let videosResult
     try {
-      videosResult = await apiGet('/notifications')
+      videosResult = await apiGet('/notifications', { signal: request.signal })
     } catch {
       return
     }
 
+    if (request.signal.aborted) return
     const items = videosResult.items ?? []
     const ids = new Set(items.map((item) => item.id))
     const readIds = readIdsFor(userId)
@@ -109,7 +114,7 @@ export function NotificationProvider({ children }) {
     const id = event.id || notification.id
     if (typeof id !== 'string' || knownIds.current?.has(id)) return
     refresh()
-    window.dispatchEvent(new Event('notification-updated'))
+    window.dispatchEvent(new CustomEvent('notification-updated', { detail: id }))
   }, [refresh])
 
   useEffect(() => {
@@ -122,11 +127,15 @@ export function NotificationProvider({ children }) {
     let active = true
     const connect = async () => {
       try {
-        await refresh()
-        if (!active) return
-        await consumeStream('/notifications/stream', controller.signal, handleEvent)
+        await consumeStream('/notifications/stream', controller.signal, handleEvent, () => {
+          if (!active) return
+          // The server subscribes before flushing headers. Catch up after that point.
+          refresh()
+          window.dispatchEvent(new CustomEvent('notification-updated'))
+        })
       } catch (error) {
         if (!active) return
+        if (!knownIds.current) refresh()
         if (error?.status === 404) return
       }
       if (active && !controller.signal.aborted) reconnectTimer = window.setTimeout(connect, 3000)
@@ -139,6 +148,7 @@ export function NotificationProvider({ children }) {
     window.addEventListener('focus', syncOnFocus)
     return () => {
       active = false
+      pendingRefresh.current?.abort()
       controller.abort()
       window.clearTimeout(reconnectTimer)
       window.removeEventListener('storage', syncReadState)

@@ -22,10 +22,11 @@ import (
 )
 
 type VideoUploadsController struct {
-	db          *sql.DB
-	dir         string
-	playbackKey []byte
-	hub         *services.NotificationHub
+	streamStatus aiStatusCache
+	db           *sql.DB
+	dir          string
+	playbackKey  []byte
+	hub          *services.NotificationHub
 }
 
 const maxVideoBytes int64 = 1 << 30 // 1 GiB
@@ -36,7 +37,7 @@ func NewVideoUploadsController(db *sql.DB, dir, jwtSecret string, hub *services.
 
 func (ctrl *VideoUploadsController) ListVisible(c *gin.Context) {
 	user := middleware.GetCurrentUser(c)
-	query := `SELECT v.id, v.original_name, v.size_bytes, v.status, v.created_at, v.processed_at,
+	query := `SELECT v.id, v.original_name, v.size_bytes, v.status, v.created_at, v.processed_at, v.failed_at,
 		COALESCE(v.uploaded_by::text, ''), COALESCE(u.username, '')
 		FROM video_uploads v
 		LEFT JOIN users u ON u.id = v.uploaded_by
@@ -61,7 +62,7 @@ func (ctrl *VideoUploadsController) ListVisible(c *gin.Context) {
 	videos := make([]videoupload.Summary, 0)
 	for rows.Next() {
 		var video videoupload.Summary
-		if err := rows.Scan(&video.ID, &video.Name, &video.SizeBytes, &video.Status, &video.CreatedAt, &video.ProcessedAt, &video.UploadedBy, &video.UploaderName); err != nil {
+		if err := rows.Scan(&video.ID, &video.Name, &video.SizeBytes, &video.Status, &video.CreatedAt, &video.ProcessedAt, &video.FailedAt, &video.UploadedBy, &video.UploaderName); err != nil {
 			replyVideoListError(c, err)
 			return
 		}

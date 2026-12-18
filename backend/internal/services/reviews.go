@@ -39,7 +39,8 @@ func (s *ReviewService) ListPending(ctx context.Context) ([]detectionreview.Pend
 		       COALESCE((SELECT json_agg(json_build_object('id', e.id, 'tag', e.tag, 'offsetMs', e.frame_offset_ms) ORDER BY e.frame_offset_ms,e.id)
 		                 FROM detection_evidence e WHERE e.detection_id=d.id),'[]')
 		FROM detections d JOIN video_uploads v ON v.id = d.video_id
-		WHERE NOT EXISTS (SELECT 1 FROM detection_reviews r WHERE r.detection_id = d.id AND r.decision IS NOT NULL)
+		WHERE v.deleted_at IS NULL
+		  AND NOT EXISTS (SELECT 1 FROM detection_reviews r WHERE r.detection_id = d.id AND r.decision IS NOT NULL)
 		ORDER BY d.created_at DESC, d.id DESC`)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrReviewListQuery, err)
@@ -67,15 +68,13 @@ func (s *ReviewService) ListPending(ctx context.Context) ([]detectionreview.Pend
 // GetFrameStorageKey ดึง path ของไฟล์ภาพเฟรมจากฐานข้อมูล
 func (s *ReviewService) GetFrameStorageKey(ctx context.Context, detectionID int64, evidenceID string) (string, error) {
 	var key string
-	if evidenceID != "" {
-		err := s.db.QueryRowContext(ctx, `SELECT frame_storage_key FROM detection_evidence WHERE detection_id=$1 AND id=$2`, detectionID, evidenceID).Scan(&key)
-		return key, err
-	}
-	err := s.db.QueryRowContext(ctx, `SELECT frame_storage_key FROM detections WHERE id = $1`, detectionID).Scan(&key)
-	if err != nil {
-		return "", err
-	}
-	return key, nil
+	err := s.db.QueryRowContext(ctx, `
+		SELECT CASE WHEN $2 = '' THEN d.frame_storage_key ELSE e.frame_storage_key END
+		FROM detections d JOIN video_uploads v ON v.id = d.video_id
+		LEFT JOIN detection_evidence e ON e.detection_id = d.id AND e.id = NULLIF($2, '')::bigint
+		WHERE d.id = $1 AND v.deleted_at IS NULL AND ($2 = '' OR e.id IS NOT NULL)`,
+		detectionID, evidenceID).Scan(&key)
+	return key, err
 }
 
 type ReviewDecision struct {
@@ -96,7 +95,9 @@ func (s *ReviewService) Decide(ctx context.Context, detectionID int64, reviewerI
 
 	var level string
 	var latitude, longitude sql.NullFloat64
-	err = tx.QueryRowContext(ctx, `SELECT risk_level, camera_latitude, camera_longitude FROM detections WHERE id = $1 FOR UPDATE`, detectionID).Scan(&level, &latitude, &longitude)
+	err = tx.QueryRowContext(ctx, `SELECT d.risk_level, d.camera_latitude, d.camera_longitude
+		FROM detections d JOIN video_uploads v ON v.id = d.video_id
+		WHERE d.id = $1 AND v.deleted_at IS NULL FOR UPDATE OF d FOR SHARE OF v`, detectionID).Scan(&level, &latitude, &longitude)
 	if errors.Is(err, sql.ErrNoRows) {
 		return ErrReviewDetectionNotFound
 	}

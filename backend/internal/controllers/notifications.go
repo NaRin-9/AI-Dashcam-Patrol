@@ -4,10 +4,13 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"log"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/lib/pq"
 
 	"ai-dashcam-patrol/backend/internal/middleware"
 	"ai-dashcam-patrol/backend/internal/services"
@@ -39,7 +42,8 @@ func (ctrl *NotificationsController) List(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{"items": items})
 		return
 	}
-	videoQuery := `SELECT v.id, v.original_name, v.status, v.created_at, v.processed_at,
+	videoQuery := `SELECT v.id, v.original_name, v.status, v.created_at, COALESCE(v.failed_at, v.processed_at),
+		v.processing_started_at,
 		EXISTS (
 			SELECT 1 FROM detections d WHERE d.video_id = v.id
 			AND NOT EXISTS (SELECT 1 FROM detection_reviews r WHERE r.detection_id = d.id AND r.decision IS NOT NULL))
@@ -58,20 +62,23 @@ func (ctrl *NotificationsController) List(c *gin.Context) {
 	for rows.Next() {
 		var id, name, status string
 		var created time.Time
-		var processed sql.NullTime
+		var processed, started sql.NullTime
 		var pendingReview bool
-		if err = rows.Scan(&id, &name, &status, &created, &processed, &pendingReview); err != nil {
+		if err = rows.Scan(&id, &name, &status, &created, &processed, &started, &pendingReview); err != nil {
 			break
 		}
+		path := "/my-videos?video=" + id
+		uploadTitle := "อัปโหลดวิดีโอแล้ว"
 		if user.RoleName == "admin" {
-			items = append(items, notificationItem{"video:" + id + ":queued", "queued", "มีวิดีโอใหม่เข้ามา", name + " · รอประมวลผล", created, "/my-videos?video=" + id})
-		} else {
-			items = append(items, notificationItem{"video:" + id + ":queued", "queued", "อัปโหลดวิดีโอแล้ว", name + " · รอประมวลผล", created, "/my-videos?video=" + id})
+			uploadTitle = "มีวิดีโอใหม่เข้ามา"
 		}
-		if status == "processing" {
+		items = append(items, notificationItem{"video:" + id + ":queued", "queued", uploadTitle, name, created, path})
+		if started.Valid || status == "processing" {
 			at := created
-			path := "/my-videos?video=" + id
-			items = append(items, notificationItem{"video:" + id + ":processing", "processing", "กำลังประมวลผลวิดีโอ", name, at, path})
+			if started.Valid {
+				at = started.Time
+			}
+			items = append(items, notificationItem{"video:" + id + ":processing", "processing", "เริ่มประมวลผลวิดีโอ", name, at, path})
 		}
 		if status == "processed" || status == "failed" {
 			at := created
@@ -79,7 +86,6 @@ func (ctrl *NotificationsController) List(c *gin.Context) {
 				at = processed.Time
 			}
 			title := "ประมวลผลวิดีโอเสร็จแล้ว"
-			path := "/my-videos?video=" + id
 			if user.RoleName == "admin" && status == "processed" && pendingReview {
 				title = "ประมวลผลเสร็จแล้ว · ตรวจสอบเฟรมที่ตรวจจับ"
 				path = "/reviews"
@@ -99,7 +105,7 @@ func (ctrl *NotificationsController) List(c *gin.Context) {
 		return
 	}
 	if user.RoleName == "user" {
-		rows, err = ctrl.db.QueryContext(c.Request.Context(), `SELECT r.detection_id, rc.case_code, d.risk_level, v.original_name, r.reviewed_at
+		rows, err = ctrl.db.QueryContext(c.Request.Context(), `SELECT r.detection_id, rc.case_code, rc.risk_level, v.original_name, r.reviewed_at
 			FROM detection_reviews r JOIN detections d ON d.id = r.detection_id JOIN video_uploads v ON v.id = d.video_id
 			JOIN risk_cases rc ON rc.id = d.risk_case_id
 			WHERE r.decision = 'confirmed' ORDER BY r.reviewed_at DESC LIMIT 100`)
@@ -184,6 +190,50 @@ func (ctrl *NotificationsController) List(c *gin.Context) {
 	}
 	c.Header("Cache-Control", "no-store")
 	c.JSON(http.StatusOK, gin.H{"items": items})
+}
+
+// The Python worker writes to PostgreSQL directly. LISTEN receives committed changes only.
+func (ctrl *NotificationsController) ListenVideoStatus(dsn string) (*pq.Listener, error) {
+	listener := pq.NewListener(dsn, time.Second, 30*time.Second, nil)
+	if err := listener.Listen("video_status"); err != nil {
+		listener.Close()
+		return nil, err
+	}
+	go func() {
+		for event := range listener.Notify {
+			if event == nil {
+				continue
+			}
+			videoID, status, ok := strings.Cut(event.Extra, ":")
+			if !ok {
+				continue
+			}
+			if err := ctrl.publishVideoStatus(videoID, status); err != nil {
+				log.Printf("video notification: %v", err)
+			}
+		}
+	}()
+	return listener, nil
+}
+
+func (ctrl *NotificationsController) publishVideoStatus(videoID, status string) error {
+	rows, err := ctrl.db.Query(`SELECT u.id FROM users u JOIN roles r ON r.id=u.role_id
+		JOIN video_uploads v ON v.id=$1
+		WHERE u.is_active AND (r.name='admin' OR (r.name='user' AND u.id=v.uploaded_by))
+		AND (v.deleted_at IS NULL OR $2='deleted')`, videoID, status)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	id := "video:" + videoID + ":" + status
+	for rows.Next() {
+		var recipient string
+		if err := rows.Scan(&recipient); err != nil {
+			return err
+		}
+		ctrl.hub.Publish(recipient, services.NotificationEvent{ID: id, Type: "notification", Data: gin.H{"id": id}})
+	}
+	return rows.Err()
 }
 
 // Stream เปิด connection สำหรับรับการแจ้งเตือนใหม่แบบ Server-Sent Events

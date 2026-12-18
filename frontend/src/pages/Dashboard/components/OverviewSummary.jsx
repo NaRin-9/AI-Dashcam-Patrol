@@ -17,10 +17,11 @@ export default function OverviewSummary({ cases, videos = null, riskCasesLink = 
   const pendingVideos = videos
     ? videos.filter((video) => video.status === 'queued' || video.status === 'processing').length
     : 0
+  const failedVideos = videos?.filter(video => video.status === 'failed').length ?? 0
   const videoNote = videos === null
     ? 'ดูสถานะการประมวลผล'
-    : pendingVideos > 0
-      ? `รอ/กำลังประมวลผล ${pendingVideos} ไฟล์`
+    : pendingVideos || failedVideos
+      ? [pendingVideos && `รอ/กำลังประมวลผล ${pendingVideos} ไฟล์`, failedVideos && `ล้มเหลว ${failedVideos} ไฟล์`].filter(Boolean).join(' · ')
       : videos.length > 0
         ? 'ประมวลผลครบแล้ว'
         : 'ยังไม่มีวิดีโอที่อัปโหลด'

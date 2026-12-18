@@ -73,7 +73,7 @@ export default function MyVideosPage() {
   function confirmRemove(video) {
     showConfirm({
       title: 'ลบวิดีโอออกจากรายการ?',
-      content: <>“{video.name}” จะถูกนำออกจากรายการวิดีโอของคุณ ข้อมูลตรวจจับเดิมจะยังถูกเก็บไว้</>,
+      content: <>“{video.name}” และเฟรมรอตรวจจะถูกซ่อนทันที เมื่อครบ 60 วัน ระบบจะลบวิดีโอต้นฉบับและภาพที่ไม่ได้ยืนยัน โดยเก็บภาพหลักฐานของเคสที่ยืนยันแล้วและรูปหลังแก้ไขไว้</>,
       okText: 'ลบออกจากรายการ',
       errorMessage: 'ลบวิดีโอไม่สำเร็จ',
       onConfirm: async () => {

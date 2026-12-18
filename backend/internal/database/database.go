@@ -11,14 +11,16 @@ import (
 	"ai-dashcam-patrol/backend/internal/config"
 )
 
-// Connect สร้างการเชื่อมต่อไปยัง PostgreSQL
-func Connect(cfg *config.Config) (*sql.DB, error) {
-	dsn := fmt.Sprintf(
+func DSN(cfg *config.Config) string {
+	return fmt.Sprintf(
 		"host=%s port=%s user=%s password=%s dbname=%s sslmode=%s",
 		cfg.DBHost, cfg.DBPort, cfg.DBUser, cfg.DBPassword, cfg.DBName, cfg.DBSSLMode,
 	)
+}
 
-	db, err := sql.Open("postgres", dsn)
+// Connect สร้างการเชื่อมต่อไปยัง PostgreSQL
+func Connect(cfg *config.Config) (*sql.DB, error) {
+	db, err := sql.Open("postgres", DSN(cfg))
 	if err != nil {
 		return nil, fmt.Errorf("cannot open database: %w", err)
 	}
@@ -175,6 +177,21 @@ func Migrate(db *sql.DB) error {
 			video_id UUID REFERENCES video_uploads(id) ON DELETE SET NULL
 		)`,
 		`ALTER TABLE ai_worker_status ADD COLUMN IF NOT EXISTS progress JSONB`,
+		`ALTER TABLE video_uploads ADD COLUMN IF NOT EXISTS failed_at TIMESTAMPTZ`,
+		`ALTER TABLE video_uploads ADD COLUMN IF NOT EXISTS files_cleaned_at TIMESTAMPTZ`,
+		`CREATE OR REPLACE FUNCTION notify_video_status() RETURNS trigger LANGUAGE plpgsql AS $$
+		BEGIN
+			IF OLD.deleted_at IS NULL AND NEW.deleted_at IS NOT NULL THEN
+				PERFORM pg_notify('video_status', NEW.id::text || ':deleted');
+			ELSIF NEW.deleted_at IS NULL AND NEW.status IS DISTINCT FROM OLD.status
+				AND NEW.status IN ('processing', 'processed', 'failed') THEN
+				NEW.failed_at := CASE WHEN NEW.status = 'failed' THEN now() END;
+				PERFORM pg_notify('video_status', NEW.id::text || ':' || NEW.status);
+			END IF;
+			RETURN NEW;
+		END $$`,
+		`CREATE OR REPLACE TRIGGER video_status_changed BEFORE UPDATE OF status, deleted_at ON video_uploads
+			FOR EACH ROW EXECUTE FUNCTION notify_video_status()`,
 		`CREATE INDEX IF NOT EXISTS idx_detections_video ON detections(video_id)`,
 		`CREATE INDEX IF NOT EXISTS idx_detections_risk_case ON detections(risk_case_id)`,
 		`CREATE INDEX IF NOT EXISTS idx_detection_reviews_detection ON detection_reviews(detection_id, reviewed_at DESC, id DESC)`,

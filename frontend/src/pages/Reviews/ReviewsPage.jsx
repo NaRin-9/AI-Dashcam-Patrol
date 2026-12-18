@@ -19,11 +19,28 @@ export default function ReviewsPage() {
   const [error, setError] = useState('')
 
   useEffect(() => {
-    const request = new AbortController()
-    apiGet('/reviews', { signal: request.signal })
-      .then(({ items }) => { if (!request.signal.aborted) setItems(items) })
-      .catch(() => { if (!request.signal.aborted) setError('โหลดรายการรอตรวจไม่สำเร็จ') })
-    return () => request.abort()
+    let request
+    function loadReviews(event) {
+      if (event?.detail && !/^video:[^:]+:(processed|deleted)$/.test(event.detail)) return
+      request?.abort()
+      request = new AbortController()
+      const { signal } = request
+      apiGet('/reviews', { signal })
+        .then(({ items }) => {
+          if (signal.aborted) return
+          setItems(items)
+          setSelected(current => items.some(item => item.id === current?.id) ? current : null)
+        })
+        .catch(() => { if (!signal.aborted) setError('โหลดรายการรอตรวจไม่สำเร็จ') })
+    }
+    loadReviews()
+    window.addEventListener('reviews-updated', loadReviews)
+    window.addEventListener('notification-updated', loadReviews)
+    return () => {
+      request.abort()
+      window.removeEventListener('reviews-updated', loadReviews)
+      window.removeEventListener('notification-updated', loadReviews)
+    }
   }, [])
 
   useEffect(() => {
@@ -65,6 +82,7 @@ export default function ReviewsPage() {
   }
 
   function openFrame(item, event) {
+    if (busy) return
     setFrameUrl(null)
     setSelected(item)
     setPhoto(item.evidence?.[0]?.id ?? null)
@@ -79,6 +97,7 @@ export default function ReviewsPage() {
   }
 
   function closeDetail(event) {
+    if (busy) return
     setSelected(null)
     setNote('')
     setError('')
@@ -98,7 +117,7 @@ export default function ReviewsPage() {
           <ul className="reviews-list">
             {items?.map((item) => (
               <li key={item.id}>
-                <UiButton unstyled type="button" className={selected?.id === item.id ? 'selected' : ''} onClick={(event) => openFrame(item, event)}>
+                <UiButton unstyled type="button" disabled={busy} className={selected?.id === item.id ? 'selected' : ''} onClick={(event) => openFrame(item, event)}>
                   <strong>เฟรม #{item.id} {item.side === 'left' ? 'ฝั่งซ้าย' : item.side === 'right' ? 'ฝั่งขวา' : ''}</strong>
                   <span>{item.videoName} · {Math.floor(item.frameOffsetMs / 1000)} วินาที</span>
                   <small>ความเสี่ยง {item.riskLevel === 'pending' ? 'รอประเมิน' : riskLabels[item.riskLevel] ?? item.riskLevel} · {item.confidence == null ? 'ไม่ระบุความมั่นใจ' : `${Math.round(item.confidence * 100)}%`}</small>
@@ -109,14 +128,14 @@ export default function ReviewsPage() {
           {selected && <div className="reviews-detail">
             <div className="reviews-detail-header">
               <h3>ตรวจสอบเฟรม #{selected.id}</h3>
-              <UiButton unstyled type="button" className="reviews-detail-close" aria-label="ปิดรายละเอียดเฟรม" onClick={closeDetail}>×</UiButton>
+              <UiButton unstyled type="button" disabled={busy} className="reviews-detail-close" aria-label="ปิดรายละเอียดเฟรม" onClick={closeDetail}>×</UiButton>
             </div>
             {selected.evidence?.length > 0 && <div className="reviews-actions">{selected.evidence.map((e) => (
-              <UiButton unstyled type="button" key={e.id} aria-pressed={photo === e.id} onClick={() => setPhoto(e.id)}>{e.tag === 'wire' ? 'ซ้อนแนวสาย' : 'ซ้อนเสา'} · {(e.offsetMs / 1000).toFixed(1)} วิ</UiButton>
+              <UiButton unstyled type="button" key={e.id} disabled={busy} aria-pressed={photo === e.id} onClick={() => setPhoto(e.id)}>{e.tag === 'wire' ? 'ซ้อนแนวสาย' : 'ซ้อนเสา'} · {(e.offsetMs / 1000).toFixed(1)} วิ</UiButton>
             ))}</div>}
             {frameUrl ? <img src={frameUrl} alt={`เฟรมจาก ${selected.videoName}`} /> : <div className="reviews-frame-placeholder" role="img" aria-label="ยังไม่มีภาพเฟรม">{selected.hasFrame ? 'กำลังโหลดภาพ…' : 'ยังไม่มีภาพเฟรม'}</div>}
             <p>
-              วิดีโอ {selected.videoName} · เวลา {Math.floor(selected.frameOffsetMs / 1000)} วินาที
+              วิดีโอ {selected.videoName} · เวลา {((selected.evidence?.find(e => e.id === photo)?.offsetMs ?? selected.frameOffsetMs) / 1000).toFixed(1)} วินาที
             </p>
             <p>
               {selected.latitude == null ? 'ยังไม่มีพิกัด' : `พิกัด ${selected.latitude}, ${selected.longitude}`}

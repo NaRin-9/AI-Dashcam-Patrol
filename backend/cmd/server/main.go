@@ -65,6 +65,11 @@ func main() {
 	reviewsController := controllers.NewReviewsController(reviewService, db, videoUploadDir(), notificationHub)
 	liveMapController := controllers.NewLiveMapController(db, filepath.Join(videoUploadDir(), "risk-case-photos"), notificationHub)
 	notificationsController := controllers.NewNotificationsController(db, notificationHub)
+	listener, err := notificationsController.ListenVideoStatus(database.DSN(cfg))
+	if err != nil {
+		log.Fatalf("cannot listen for video status: %v", err)
+	}
+	defer listener.Close()
 
 	// กำหนด Routes และ Engine
 	router := routes.Setup(routes.Dependencies{
@@ -95,6 +100,7 @@ func main() {
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 
+	go services.RunVideoCleanup(db, videoUploadDir())
 	log.Printf("backend listening on http://localhost:%s", cfg.Port)
 	if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 		log.Fatal(err)

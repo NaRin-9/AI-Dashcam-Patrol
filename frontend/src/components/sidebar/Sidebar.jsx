@@ -136,10 +136,13 @@ export default function Sidebar({ activePage, className = '' }) {
 
   useEffect(() => {
     if (!isAdmin || hasSideRail) return undefined
-    let active = true
+    let request
     function refreshReviews() {
-      apiGet('/reviews')
-        .then(({ items }) => { if (active) setPendingReviews(items?.length ?? 0) })
+      request?.abort()
+      request = new AbortController()
+      const { signal } = request
+      apiGet('/reviews', { signal })
+        .then(({ items }) => { if (!signal.aborted) setPendingReviews(items?.length ?? 0) })
         .catch(() => {})
     }
     refreshReviews()
@@ -147,7 +150,7 @@ export default function Sidebar({ activePage, className = '' }) {
     window.addEventListener('notification-updated', refreshReviews)
     window.addEventListener('focus', refreshReviews)
     return () => {
-      active = false
+      request.abort()
       window.removeEventListener('reviews-updated', refreshReviews)
       window.removeEventListener('notification-updated', refreshReviews)
       window.removeEventListener('focus', refreshReviews)

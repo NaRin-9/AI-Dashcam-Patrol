@@ -13,6 +13,7 @@ type VideoUpload struct {
 	CreatedAt           time.Time  `json:"createdAt"`
 	ProcessingStartedAt *time.Time `json:"processingStartedAt"`
 	ProcessedAt         *time.Time `json:"processedAt"`
+	FailedAt            *time.Time `json:"failedAt"`
 	ProcessingError     *string    `json:"-"`
 }
 
@@ -26,4 +27,5 @@ type Summary struct {
 	Status       string     `json:"status"`
 	CreatedAt    time.Time  `json:"createdAt"`
 	ProcessedAt  *time.Time `json:"processedAt"`
+	FailedAt     *time.Time `json:"failedAt"`
 }

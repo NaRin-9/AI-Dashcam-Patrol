@@ -14,7 +14,7 @@ const videoStatusText = {
   queued: { label: 'วิดีโอใหม่', detail: 'อัปโหลดวิดีโอใหม่แล้ว', priority: 'อัปโหลดแล้ว' },
   processed: { label: 'ประมวลผลเสร็จ', detail: 'วิเคราะห์วิดีโอเสร็จสิ้นแล้ว', priority: 'เสร็จแล้ว' },
   failed: { label: 'ประมวลผลไม่สำเร็จ', detail: 'ระบบประมวลผลวิดีโอไม่สำเร็จ กรุณาตรวจสอบไฟล์', priority: 'ต้องตรวจสอบ' },
-  processing: { label: 'กำลังประมวลผล' },
+  processing: { label: 'เริ่มประมวลผล' },
   confirmed: { label: 'ยืนยันจุดเสี่ยง' },
   pending: { label: 'งานรอตรวจรับ' },
   approved: { label: 'ตรวจรับงานแล้ว' },
@@ -90,21 +90,24 @@ export default function NotificationsPage() {
   }, [storageKey])
 
   useEffect(() => {
-    const request = new AbortController()
+    let request
     function loadVideos() {
-      apiGet('/notifications', { signal: request.signal })
+      request?.abort()
+      request = new AbortController()
+      const { signal } = request
+      apiGet('/notifications', { signal })
         .then(({ items }) => {
-          if (!request.signal.aborted) setVideoState({ items: items ?? [], loaded: true, error: false })
+          if (!signal.aborted) setVideoState({ items: items ?? [], loaded: true, error: false })
         })
         .catch(() => {
-          if (!request.signal.aborted) setVideoState((current) => ({ ...current, loaded: true, error: true }))
+          if (!signal.aborted) setVideoState((current) => ({ ...current, loaded: true, error: true }))
         })
     }
     loadVideos()
     window.addEventListener('notification-updated', loadVideos)
     window.addEventListener('focus', loadVideos)
     return () => { request.abort(); window.removeEventListener('notification-updated', loadVideos); window.removeEventListener('focus', loadVideos) }
-  }, [])
+  }, [storageKey])
 
   const persistReadIds = useCallback((nextSet) => {
     setReadIds(nextSet)
@@ -118,11 +121,15 @@ export default function NotificationsPage() {
 
   const notifications = useMemo(() => {
     return videoState.items.map((event) => {
+      const isCase = ['confirmed', 'pending', 'approved', 'rework'].includes(event.kind)
       return {
         id: event.id,
-        category: event.kind === 'confirmed' ? 'risk' : 'video',
+        category: isCase ? 'risk' : 'video',
         severity: event.kind,
-        icon: event.kind === 'confirmed' ? 'list' : 'video',
+        icon: isCase ? 'list' : 'video',
+        destination: event.path.startsWith('/case-reviews') ? 'งานรอตรวจรับ'
+          : event.path === '/reviews' ? 'รายการรอตรวจสอบ'
+          : isCase ? 'รายการจุดเสี่ยง' : 'รายการวิดีโอ',
         title: event.title,
         subtitle: event.message,
         timestamp: event.timestamp,
@@ -288,7 +295,7 @@ export default function NotificationsPage() {
                       )}
                     </div>
                   </div>
-                  <Link className="notifications-item-open" to={item.path} aria-label={`เปิด${item.category === 'risk' ? 'รายการจุดเสี่ยง' : item.path === '/reviews' ? 'รายการรอตรวจสอบ' : 'รายการวิดีโอ'} · ${item.subtitle}`} onClick={() => markAsRead(item.id)} />
+                  <Link className="notifications-item-open" to={item.path} aria-label={`เปิด${item.destination} · ${item.subtitle}`} onClick={() => markAsRead(item.id)} />
                   {isUnread && <UiButton unstyled type="button" className="notifications-read-btn" onClick={() => markAsRead(item.id)}>ทำเครื่องหมายว่าอ่าน</UiButton>}
                 </li>
               )
