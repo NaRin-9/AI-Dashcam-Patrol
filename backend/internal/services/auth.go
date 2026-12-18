@@ -33,7 +33,7 @@ type AuthService struct {
 }
 
 const (
-	otpValidityDuration        = 10 * time.Minute
+	otpValidityDuration        = 5 * time.Minute
 	resetTokenValidityDuration = 10 * time.Minute
 	otpResendCooldown          = 60 * time.Second
 	maxOTPAttempts             = 5
@@ -253,10 +253,18 @@ func (s *AuthService) HashToken(token string) string {
 // ForgotPassword สร้าง OTP 6 หลักและส่งไปยังอีเมลของผู้ใช้
 func (s *AuthService) ForgotPassword(ctx context.Context, email string) error {
 	cleanEmail := strings.TrimSpace(email)
+
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("begin forgot password tx: %w", err)
+	}
+	defer tx.Rollback()
+
+	// ล็อกแถวผู้ใช้ใน transaction เพื่อกันการขอ OTP ซ้ำซ้อนพร้อมกัน
 	var userID, userEmail string
 	var isActive bool
-	err := s.db.QueryRowContext(ctx,
-		`SELECT id, email, is_active FROM users WHERE LOWER(email) = LOWER($1)`,
+	err = tx.QueryRowContext(ctx,
+		`SELECT id, email, is_active FROM users WHERE LOWER(email) = LOWER($1) FOR UPDATE`,
 		cleanEmail,
 	).Scan(&userID, &userEmail, &isActive)
 	if err != nil {
@@ -270,7 +278,7 @@ func (s *AuthService) ForgotPassword(ctx context.Context, email string) error {
 	}
 
 	var lastCreatedAt time.Time
-	err = s.db.QueryRowContext(ctx,
+	err = tx.QueryRowContext(ctx,
 		`SELECT created_at FROM password_reset_otps
 		 WHERE user_id = $1 AND used_at IS NULL
 		 ORDER BY created_at DESC LIMIT 1`,
@@ -290,11 +298,13 @@ func (s *AuthService) ForgotPassword(ctx context.Context, email string) error {
 	otpHash := s.HashToken(otp)
 	expiresAt := time.Now().Add(otpValidityDuration)
 
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return fmt.Errorf("begin forgot password tx: %w", err)
+	// ลบแถว OTP เก่าที่ใช้แล้วหรือหมดอายุแล้วเพื่อไม่ให้ตารางโตไม่สิ้นสุด
+	if _, err := tx.ExecContext(ctx,
+		`DELETE FROM password_reset_otps WHERE user_id = $1 AND (used_at IS NOT NULL OR expires_at < NOW())`,
+		userID,
+	); err != nil {
+		return fmt.Errorf("cleanup old otps: %w", err)
 	}
-	defer tx.Rollback()
 
 	if _, err := tx.ExecContext(ctx,
 		`UPDATE password_reset_otps SET used_at = NOW() WHERE user_id = $1 AND used_at IS NULL`,

@@ -2,15 +2,19 @@
 package services
 
 import (
+	"crypto/tls"
 	"fmt"
 	"log"
 	"net"
 	"net/mail"
 	"net/smtp"
 	"strings"
+	"time"
 
 	"ai-dashcam-patrol/backend/internal/config"
 )
+
+const smtpTimeout = 10 * time.Second
 
 // MailSender ส่งอีเมลที่ระบบต้องใช้ (แยกเป็น interface เพื่อให้ง่ายต่อการทดสอบ)
 type MailSender interface {
@@ -70,7 +74,7 @@ func (m *SMTPMailer) SendPasswordResetOTP(toEmail, otp string) error {
 	subject := "Password Reset Verification Code (OTP)"
 	body := fmt.Sprintf(
 		"Your verification code for AI Dashcam Patrol is: %s\r\n\r\n"+
-			"This code will expire in 10 minutes. If you did not request a password reset, please ignore this email.\r\n",
+			"This code will expire in 5 minutes. If you did not request a password reset, please ignore this email.\r\n",
 		otp,
 	)
 
@@ -86,10 +90,56 @@ func (m *SMTPMailer) SendPasswordResetOTP(toEmail, otp string) error {
 
 	addr := net.JoinHostPort(m.host, port)
 	auth := smtp.PlainAuth("", m.user, m.password, m.host)
-	if err := smtp.SendMail(addr, auth, envelopeFrom, []string{cleanTo}, []byte(msg)); err != nil {
+	if err := sendMailWithTimeout(addr, m.host, auth, envelopeFrom, cleanTo, []byte(msg), smtpTimeout); err != nil {
 		return fmt.Errorf("send otp email: %w", err)
 	}
 	return nil
+}
+
+func sendMailWithTimeout(addr, host string, auth smtp.Auth, from, to string, msg []byte, timeout time.Duration) error {
+	conn, err := net.DialTimeout("tcp", addr, timeout)
+	if err != nil {
+		return err
+	}
+	_ = conn.SetDeadline(time.Now().Add(timeout))
+
+	client, err := smtp.NewClient(conn, host)
+	if err != nil {
+		_ = conn.Close()
+		return err
+	}
+	defer client.Close()
+
+	if ok, _ := client.Extension("STARTTLS"); ok {
+		if err := client.StartTLS(&tls.Config{ServerName: host, MinVersion: tls.VersionTLS12}); err != nil {
+			return err
+		}
+	}
+	if auth != nil {
+		if ok, _ := client.Extension("AUTH"); ok {
+			if err := client.Auth(auth); err != nil {
+				return err
+			}
+		}
+	}
+	if err := client.Mail(from); err != nil {
+		return err
+	}
+	if err := client.Rcpt(to); err != nil {
+		return err
+	}
+	w, err := client.Data()
+	if err != nil {
+		return err
+	}
+	if _, err := w.Write(msg); err != nil {
+		_ = w.Close()
+		return err
+	}
+	if err := w.Close(); err != nil {
+		return err
+	}
+	return client.Quit()
 }
 
 func sanitizeHeader(v string) string {

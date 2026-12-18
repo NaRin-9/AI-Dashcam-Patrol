@@ -751,6 +751,7 @@ export default function ResetPasswordPage() {
                   className="back-btn"
                   onClick={() => {
                     setStep(1);
+                    setCooldown(0);
                     setResetToken('');
                     setOtpDigits(Array(OTP_LENGTH).fill(''));
                     setApiError('');
