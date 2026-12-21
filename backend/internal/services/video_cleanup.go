@@ -27,6 +27,11 @@ func RunVideoCleanup(db *sql.DB, dir string) {
 var videoKey = regexp.MustCompile(`^video-[0-9]+\.(mp4|mov)$`)
 var frameKey = regexp.MustCompile(`^[a-zA-Z0-9_-]+/[a-zA-Z0-9_-]+\.jpg$`)
 
+// CleanExpiredVideos removes files for videos deleted past the retention window.
+func CleanExpiredVideos(db *sql.DB, dir string) error {
+	return cleanExpiredVideos(db, dir)
+}
+
 func cleanExpiredVideos(db *sql.DB, dir string) error {
 	root, err := os.OpenRoot(dir)
 	if errors.Is(err, os.ErrNotExist) {
