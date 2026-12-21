@@ -106,12 +106,13 @@ func TestUploadWithRealDatabase(t *testing.T) {
 	if err := db.QueryRow(`SELECT count(*) FROM video_uploads WHERE uploaded_by = $1 AND content_hash IS NOT NULL`, userID).Scan(&hashed); err != nil || hashed != 2 {
 		t.Fatalf("expected two hashed rows, got %d: %v", hashed, err)
 	}
-	legacyPath := filepath.Join(ctrl.dir, "legacy.mp4")
+	legacyKey := "legacy-" + uuid.NewString() + ".mp4"
+	legacyPath := filepath.Join(ctrl.dir, legacyKey)
 	if err := os.WriteFile(legacyPath, video('C'), 0600); err != nil {
 		t.Fatal(err)
 	}
 	var legacyID string
-	if err := db.QueryRow(`INSERT INTO video_uploads (uploaded_by, original_name, storage_key, size_bytes) VALUES ($1, $2, $3, $4) RETURNING id`, userID, "legacy.mp4", "legacy.mp4", len(video('C'))).Scan(&legacyID); err != nil {
+	if err := db.QueryRow(`INSERT INTO video_uploads (uploaded_by, original_name, storage_key, size_bytes) VALUES ($1, $2, $3, $4) RETURNING id`, userID, "legacy.mp4", legacyKey, len(video('C'))).Scan(&legacyID); err != nil {
 		t.Fatal(err)
 	}
 	legacyDuplicate := upload("legacy-renamed.mp4", video('C'))
