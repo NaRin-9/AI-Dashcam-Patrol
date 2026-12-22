@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { apiGet, apiPost, apiStream, uploadVideo, getVideoPlaybackUrl, setAccessToken, clearAccessToken } from './api'
+import { apiGet, apiPost, apiStream, consumeStream, uploadVideo, getVideoPlaybackUrl, setAccessToken, clearAccessToken } from './api'
 
 const response = (status, body = {}) => ({ status, ok: status >= 200 && status < 300, json: vi.fn().mockResolvedValue(body) })
 
@@ -28,6 +28,44 @@ describe('JSON requests', () => {
     await expect(call()).resolves.toEqual({ ok: true })
     expect(fetch).toHaveBeenNthCalledWith(2, '/api/auth/refresh', expect.objectContaining({ method: 'POST', credentials: 'include' }))
     expect(fetch.mock.calls[2][1].headers.Authorization).toBe('Bearer new')
+  })
+
+  it('deduplicates concurrent 401 token refresh requests into a single /auth/refresh call', async () => {
+    setAccessToken('expired')
+    let resolveRefresh
+    const refreshGate = new Promise((resolve) => { resolveRefresh = resolve })
+
+    fetch.mockImplementation((url, options) => {
+      if (url === '/api/auth/refresh') {
+        return refreshGate
+      }
+      if (options?.headers?.Authorization === 'Bearer expired') {
+        return Promise.resolve(response(401, { error: 'token expired' }))
+      }
+      if (options?.headers?.Authorization === 'Bearer fresh-token') {
+        return Promise.resolve(response(200, { url }))
+      }
+      return Promise.resolve(response(500))
+    })
+
+    const reqA = apiGet('/videos')
+    const reqB = apiGet('/notifications')
+    const reqC = apiPost('/reviews/1/decision', { decision: 'rejected' })
+
+    await vi.waitFor(() => {
+      const refreshCalls = fetch.mock.calls.filter(([url]) => url === '/api/auth/refresh')
+      expect(refreshCalls).toHaveLength(1)
+    })
+
+    resolveRefresh(response(200, { accessToken: 'fresh-token' }))
+    await expect(Promise.all([reqA, reqB, reqC])).resolves.toEqual([
+      { url: '/api/videos' },
+      { url: '/api/notifications' },
+      { url: '/api/reviews/1/decision' },
+    ])
+
+    const refreshCalls = fetch.mock.calls.filter(([url]) => url === '/api/auth/refresh')
+    expect(refreshCalls).toHaveLength(1)
   })
 
   it('reports an expired session when refresh fails', async () => {
@@ -59,6 +97,48 @@ describe('stream and playback', () => {
     fetch.mockResolvedValue(response(200, { token: 'a+b/ c?' }))
     await expect(getVideoPlaybackUrl('id/one ?')).resolves.toBe('/api/videos/id%2Fone%20%3F/content?token=a%2Bb%2F%20c%3F')
     expect(fetch.mock.calls[0][0]).toBe('/api/videos/id%2Fone%20%3F/playback')
+  })
+
+  it('consumeStream reassembles split chunks, skips comment heartbeats, joins multi-line data and stops on abort', async () => {
+    const encoder = new TextEncoder()
+    const chunks = [
+      ': ping heartbeat\n\n',
+      'id: evt-1\nevent: notification\ndata: {"part":',
+      '"assembled"}\n\nid: evt-2\ndata: line-one\ndata: line-two\r\n\r\n',
+    ]
+    let index = 0
+    const body = {
+      getReader: () => ({
+        read: async () => index < chunks.length
+          ? { value: encoder.encode(chunks[index++]), done: false }
+          : { value: undefined, done: true },
+      }),
+    }
+    fetch.mockResolvedValue({ status: 200, ok: true, body })
+    const controller = new AbortController()
+    const onOpen = vi.fn()
+    const events = []
+    await consumeStream('/notifications/stream', controller.signal, (evt) => events.push(evt), onOpen)
+    expect(onOpen).toHaveBeenCalledOnce()
+    expect(events).toEqual([
+      { id: 'evt-1', type: 'notification', data: '{"part":"assembled"}' },
+      { id: 'evt-2', type: 'message', data: 'line-one\nline-two' },
+    ])
+  })
+
+  it('consumeStream throws when response body is missing and skips reading when signal is already aborted', async () => {
+    const controller = new AbortController()
+    fetch.mockResolvedValueOnce({ status: 200, ok: true, body: null })
+    await expect(consumeStream('/notifications/stream', controller.signal, vi.fn())).rejects.toThrow('SSE stream is unavailable')
+
+    const aborted = new AbortController()
+    aborted.abort()
+    const getReader = vi.fn()
+    const onOpen = vi.fn()
+    fetch.mockResolvedValueOnce({ status: 200, ok: true, body: { getReader } })
+    await consumeStream('/notifications/stream', aborted.signal, vi.fn(), onOpen)
+    expect(onOpen).not.toHaveBeenCalled()
+    expect(getReader).not.toHaveBeenCalled()
   })
 })
 

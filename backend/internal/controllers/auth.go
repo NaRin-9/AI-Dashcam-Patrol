@@ -34,6 +34,10 @@ func (ctrl *AuthController) Register(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
+	if len(req.Password) > 72 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "รหัสผ่านต้องมีขนาดไม่เกิน 72 ไบต์"})
+		return
+	}
 
 	user, err := ctrl.authService.Register(c.Request.Context(), req)
 	if err != nil {

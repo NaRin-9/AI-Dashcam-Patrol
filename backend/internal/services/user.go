@@ -3,7 +3,9 @@ package services
 
 import (
 	"context"
+	"crypto/sha256"
 	"database/sql"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"strings"
@@ -51,7 +53,7 @@ func (s *UserService) GetByID(ctx context.Context, id string) (*user.User, error
 	return &user, nil
 }
 
-// GetAll ดึงข้อมูล user ทั้งหมดพร้อม role name และ department (สำหรับ admin)
+// GetAll ดึงข้อมูล user ทั้งหมดพร้อม role name และ department (รวมทั้ง active และ inactive สำหรับหน้าจัดการผู้ใช้และสถิติระบบ)
 func (s *UserService) GetAll(ctx context.Context) ([]user.User, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT u.id, u.username, u.email, COALESCE(u.first_name, ''), COALESCE(u.last_name, ''),
@@ -60,7 +62,6 @@ func (s *UserService) GetAll(ctx context.Context) ([]user.User, error) {
 		 FROM users u
 		 JOIN roles r ON u.role_id = r.id
 		 LEFT JOIN departments d ON u.department_id = d.id
-		 WHERE u.is_active = true
 		 ORDER BY u.created_at DESC`,
 	)
 	if err != nil {
@@ -84,6 +85,7 @@ func (s *UserService) GetAll(ctx context.Context) ([]user.User, error) {
 var (
 	ErrContactEmailInUse  = errors.New("อีเมลนี้ถูกใช้งานแล้ว")
 	ErrCurrentPassword    = errors.New("รหัสผ่านปัจจุบันไม่ถูกต้อง")
+	ErrPasswordTooLong    = errors.New("รหัสผ่านต้องมีขนาดไม่เกิน 72 ไบต์")
 	ErrUserNotFound       = errors.New("ไม่พบผู้ใช้งาน")
 	ErrSuperadminRequired = errors.New("ต้องใช้สิทธิ์ superadmin สำหรับการจัดการบัญชี superadmin")
 	ErrInvalidRole        = errors.New("ไม่พบสิทธิ์ที่ระบุ")
@@ -151,8 +153,12 @@ func (s *UserService) UpdateProfile(ctx context.Context, userID string, req user
 	return s.GetByID(ctx, updatedID)
 }
 
-// ChangePassword ตรวจสอบรหัสเก่าแล้วเปลี่ยนรหัสใหม่
-func (s *UserService) ChangePassword(ctx context.Context, userID string, req user.ChangePasswordRequest) error {
+// ChangePassword ตรวจสอบรหัสเก่าแล้วเปลี่ยนรหัสใหม่ พร้อมเพิกถอน refresh token อื่นทั้งหมด
+func (s *UserService) ChangePassword(ctx context.Context, userID string, req user.ChangePasswordRequest, keepRefreshToken ...string) error {
+	if len(req.NewPassword) > 72 {
+		return ErrPasswordTooLong
+	}
+
 	var currentHash string
 	err := s.db.QueryRowContext(ctx,
 		`SELECT password_hash FROM users WHERE id = $1`, userID,
@@ -179,11 +185,28 @@ func (s *UserService) ChangePassword(ctx context.Context, userID string, req use
 	if errors.Is(err, sql.ErrNoRows) {
 		return ErrCurrentPassword
 	}
+	if err != nil {
+		return err
+	}
+
+	if len(keepRefreshToken) > 0 && keepRefreshToken[0] != "" {
+		sum := sha256.Sum256([]byte(keepRefreshToken[0]))
+		keepHash := hex.EncodeToString(sum[:])
+		_, err = s.db.ExecContext(ctx, `DELETE FROM refresh_tokens WHERE user_id = $1 AND token_hash <> $2`, userID, keepHash)
+	} else {
+		_, err = s.db.ExecContext(ctx, `DELETE FROM refresh_tokens WHERE user_id = $1`, userID)
+	}
 	return err
 }
 
 // AdminCreateUser สร้างผู้ใช้งานใหม่โดย admin หรือ superadmin
 func (s *UserService) AdminCreateUser(ctx context.Context, adminUser user.User, req user.AdminCreateUserRequest) (*user.User, error) {
+	req.Username = strings.TrimSpace(req.Username)
+	req.Email = strings.ToLower(strings.TrimSpace(req.Email))
+	if len(req.Password) > 72 {
+		return nil, ErrPasswordTooLong
+	}
+
 	// ตรวจสอบว่า roleId ถูกต้องหรือไม่
 	var roleName string
 	err := s.db.QueryRowContext(ctx, `SELECT name FROM roles WHERE id = $1`, req.RoleID).Scan(&roleName)
@@ -197,9 +220,9 @@ func (s *UserService) AdminCreateUser(ctx context.Context, adminUser user.User, 
 		return nil, ErrSuperadminRequired
 	}
 
-	// ตรวจสอบ username ซ้ำ
+	// ตรวจสอบ username ซ้ำแบบ case-insensitive (รวมถึงไม่ซ้ำกับ email ของผู้อื่น)
 	var existingCount int
-	err = s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM users WHERE username = $1`, req.Username).Scan(&existingCount)
+	err = s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM users WHERE LOWER(username) = LOWER($1) OR LOWER(email) = LOWER($1)`, req.Username).Scan(&existingCount)
 	if err != nil {
 		return nil, fmt.Errorf("cannot check username: %w", err)
 	}
@@ -207,8 +230,8 @@ func (s *UserService) AdminCreateUser(ctx context.Context, adminUser user.User, 
 		return nil, ErrUsernameTaken
 	}
 
-	// ตรวจสอบ email ซ้ำ
-	err = s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM users WHERE email = $1`, req.Email).Scan(&existingCount)
+	// ตรวจสอบ email ซ้ำแบบ case-insensitive (รวมถึงไม่ซ้ำกับ username ของผู้อื่น)
+	err = s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM users WHERE LOWER(email) = LOWER($1) OR LOWER(username) = LOWER($1)`, req.Email).Scan(&existingCount)
 	if err != nil {
 		return nil, fmt.Errorf("cannot check email: %w", err)
 	}
@@ -235,6 +258,18 @@ func (s *UserService) AdminCreateUser(ctx context.Context, adminUser user.User, 
 		req.Username, req.Email, req.FirstName, req.LastName, deptID, string(hash), req.RoleID,
 	).Scan(&newUserID)
 	if err != nil {
+		var pgErr *pq.Error
+		if errors.As(err, &pgErr) {
+			switch pgErr.Code {
+			case "23505":
+				if strings.Contains(pgErr.Constraint, "email") {
+					return nil, ErrEmailInUse
+				}
+				return nil, ErrUsernameTaken
+			case "23503":
+				return nil, ErrInvalidDepartment
+			}
+		}
 		return nil, fmt.Errorf("cannot create user: %w", err)
 	}
 
@@ -249,6 +284,18 @@ func (s *UserService) AdminUpdateUser(ctx context.Context, adminUser user.User, 
 	}
 	if target.RoleName == "superadmin" && adminUser.RoleName != "superadmin" {
 		return nil, ErrSuperadminRequired
+	}
+	if target.RoleName == "superadmin" && req.IsActive != nil && !*req.IsActive {
+		var count int
+		if err := s.db.QueryRowContext(ctx,
+			`SELECT COUNT(*) FROM users WHERE role_id = 3 AND is_active = true AND id != $1`,
+			targetUserID,
+		).Scan(&count); err != nil {
+			return nil, err
+		}
+		if count == 0 {
+			return nil, ErrLastSuperadmin
+		}
 	}
 
 	updated, err := s.updateUser(ctx, targetUserID, req)
@@ -304,6 +351,12 @@ func (s *UserService) AdminChangeRole(ctx context.Context, adminUser user.User, 
 	)
 	if err != nil {
 		return nil, fmt.Errorf("cannot change role: %w", err)
+	}
+
+	if target.RoleID != req.RoleID {
+		if _, err := s.db.ExecContext(ctx, `DELETE FROM refresh_tokens WHERE user_id = $1`, targetUserID); err != nil {
+			return nil, fmt.Errorf("cannot revoke refresh tokens: %w", err)
+		}
 	}
 
 	return s.GetByID(ctx, targetUserID)
@@ -365,6 +418,35 @@ func (s *UserService) GetRoles(ctx context.Context) ([]role.Role, error) {
 
 // updateUser internal helper สำหรับอัปเดตข้อมูล user
 func (s *UserService) updateUser(ctx context.Context, userID string, req user.UpdateUserRequest) (*user.User, error) {
+	if req.Username != nil {
+		trimmed := strings.TrimSpace(*req.Username)
+		req.Username = &trimmed
+		var conflict int
+		if err := s.db.QueryRowContext(ctx,
+			`SELECT COUNT(*) FROM users WHERE id <> $1 AND (LOWER(username) = LOWER($2) OR LOWER(email) = LOWER($2))`,
+			userID, trimmed,
+		).Scan(&conflict); err != nil {
+			return nil, fmt.Errorf("cannot check username: %w", err)
+		}
+		if conflict > 0 {
+			return nil, ErrUsernameTaken
+		}
+	}
+	if req.Email != nil {
+		normalized := strings.ToLower(strings.TrimSpace(*req.Email))
+		req.Email = &normalized
+		var conflict int
+		if err := s.db.QueryRowContext(ctx,
+			`SELECT COUNT(*) FROM users WHERE id <> $1 AND (LOWER(email) = LOWER($2) OR LOWER(username) = LOWER($2))`,
+			userID, normalized,
+		).Scan(&conflict); err != nil {
+			return nil, fmt.Errorf("cannot check email: %w", err)
+		}
+		if conflict > 0 {
+			return nil, ErrEmailInUse
+		}
+	}
+
 	// สร้าง query แบบ dynamic ตามฟิลด์ที่ส่งมา
 	query := `UPDATE users SET updated_at = NOW()`
 	args := []any{}
@@ -410,6 +492,18 @@ func (s *UserService) updateUser(ctx context.Context, userID string, req user.Up
 
 	_, err := s.db.ExecContext(ctx, query, args...)
 	if err != nil {
+		var pgErr *pq.Error
+		if errors.As(err, &pgErr) {
+			switch pgErr.Code {
+			case "23505":
+				if strings.Contains(pgErr.Constraint, "email") {
+					return nil, ErrEmailInUse
+				}
+				return nil, ErrUsernameTaken
+			case "23503":
+				return nil, ErrInvalidDepartment
+			}
+		}
 		return nil, fmt.Errorf("cannot update user: %w", err)
 	}
 

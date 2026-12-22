@@ -4,7 +4,6 @@ import (
 	"database/sql"
 	"encoding/json"
 	"net/http/httptest"
-	"os"
 	"strings"
 	"testing"
 	"time"
@@ -17,10 +16,7 @@ import (
 )
 
 func TestVideoStatusAndDeletedReviews(t *testing.T) {
-	dsn := os.Getenv("TEST_DATABASE_DSN")
-	if dsn == "" {
-		t.Skip("set TEST_DATABASE_DSN for PostgreSQL tests")
-	}
+	dsn := database.LockedTestDatabaseDSN(t)
 	db, err := sql.Open("postgres", dsn)
 	if err != nil {
 		t.Fatal(err)
@@ -112,10 +108,7 @@ func TestVideoStatusAndDeletedReviews(t *testing.T) {
 }
 
 func TestNotificationLevelAndProcessingTime(t *testing.T) {
-	dsn := os.Getenv("TEST_DATABASE_DSN")
-	if dsn == "" {
-		t.Skip("set TEST_DATABASE_DSN for PostgreSQL tests")
-	}
+	dsn := database.LockedTestDatabaseDSN(t)
 	db, err := sql.Open("postgres", dsn)
 	if err != nil {
 		t.Fatal(err)

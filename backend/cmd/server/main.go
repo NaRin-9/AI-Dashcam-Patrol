@@ -49,6 +49,14 @@ func main() {
 		}
 	}
 
+	// Only seed demo accounts when explicitly enabled for the local dev database.
+	if password := os.Getenv("DEV_DEMO_PASSWORD"); password != "" && cfg.DBName == "dashcam_patrol" &&
+		(cfg.DBHost == "localhost" || cfg.DBHost == "127.0.0.1" || cfg.DBHost == "::1") && os.Getenv("GIN_MODE") != "release" {
+		if err := database.SeedDemoAccounts(db, password); err != nil {
+			log.Fatalf("failed to seed development accounts: %v", err)
+		}
+	}
+
 	// สร้าง Service instances
 	authService := services.NewAuthService(db, cfg)
 	userService := services.NewUserService(db)

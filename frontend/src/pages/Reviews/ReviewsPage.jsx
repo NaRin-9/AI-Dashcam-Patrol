@@ -62,13 +62,24 @@ export default function ReviewsPage() {
     }
   }, [selected, photo])
 
+  const trimmedLat = latitude.trim()
+  const trimmedLng = longitude.trim()
+  const parsedLat = trimmedLat === '' ? Number.NaN : Number(trimmedLat)
+  const parsedLng = trimmedLng === '' ? Number.NaN : Number(trimmedLng)
+  const hasValidCoordinates = Number.isFinite(parsedLat) && parsedLat >= -90 && parsedLat <= 90 &&
+    Number.isFinite(parsedLng) && parsedLng >= -180 && parsedLng <= 180
+
   async function decide(decision) {
     if (!selected || busy) return
+    if (decision === 'confirmed' && !hasValidCoordinates) {
+      setError('พิกัดไม่ถูกต้อง กรุณาระบุละติจูด (-90 ถึง 90) และลองจิจูด (-180 ถึง 180)')
+      return
+    }
     setBusy(true)
     setError('')
     try {
       const payload = { decision, note }
-      if (decision === 'confirmed') Object.assign(payload, { riskLevel: level, latitude: Number(latitude), longitude: Number(longitude) })
+      if (decision === 'confirmed') Object.assign(payload, { riskLevel: level, latitude: parsedLat, longitude: parsedLng })
       await apiPost(`/reviews/${selected.id}/decision`, payload)
       setItems((current) => current.filter((item) => item.id !== selected.id))
       window.dispatchEvent(new Event('reviews-updated'))
@@ -147,10 +158,12 @@ export default function ReviewsPage() {
             <label>ลองจิจูดของจุดบนแผนที่<Input type="number" step="any" value={longitude} onChange={(e) => setLongitude(e.target.value)} /></label>
             <label>หมายเหตุ <Input.TextArea value={note} onChange={(event) => setNote(event.target.value)} /></label>
             <div className="reviews-actions">
-              <UiButton unstyled type="button" disabled={busy || !level || !latitude || !longitude} onClick={() => decide('confirmed')}>ยืนยันจุดเสี่ยง</UiButton>
+              <UiButton unstyled type="button" disabled={busy || !level || !hasValidCoordinates} onClick={() => decide('confirmed')}>ยืนยันจุดเสี่ยง</UiButton>
               <UiButton unstyled type="button" disabled={busy} onClick={() => decide('rejected')}>ไม่ใช่จุดเสี่ยง</UiButton>
             </div>
-            {(!latitude || !longitude) && <p>ต้องมีพิกัดก่อนยืนยันจุดเสี่ยง</p>}
+            {(!trimmedLat || !trimmedLng)
+              ? <p>ต้องมีพิกัดก่อนยืนยันจุดเสี่ยง</p>
+              : !hasValidCoordinates && <p>พิกัดไม่ถูกต้อง (ละติจูด -90 ถึง 90, ลองจิจูด -180 ถึง 180)</p>}
           </div>}
         </div>
       </section>

@@ -2,7 +2,6 @@ package routes_test
 
 import (
 	"database/sql"
-	"os"
 	"testing"
 
 	"ai-dashcam-patrol/backend/internal/database"
@@ -10,10 +9,7 @@ import (
 )
 
 func TestMigrationTwiceOnEmptySchema(t *testing.T) {
-	dsn := os.Getenv("TEST_DATABASE_DSN")
-	if dsn == "" {
-		t.Skip("set TEST_DATABASE_DSN to run PostgreSQL integration tests")
-	}
+	dsn := database.LockedTestDatabaseDSN(t)
 	db, err := sql.Open("postgres", dsn)
 	if err != nil {
 		t.Fatal(err)

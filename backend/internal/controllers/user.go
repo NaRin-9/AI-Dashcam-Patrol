@@ -142,7 +142,8 @@ func (ctrl *UserController) ChangePassword(c *gin.Context) {
 		return
 	}
 
-	if err := ctrl.userService.ChangePassword(c.Request.Context(), currentUser.ID, req); err != nil {
+	keepRefreshToken, _ := c.Cookie("refresh_token")
+	if err := ctrl.userService.ChangePassword(c.Request.Context(), currentUser.ID, req, keepRefreshToken); err != nil {
 		if errors.Is(err, services.ErrCurrentPassword) {
 			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 			return
@@ -171,6 +172,10 @@ func (ctrl *UserController) AdminCreateUser(c *gin.Context) {
 	var req user.AdminCreateUserRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "ข้อมูลผู้ใช้ไม่ถูกต้อง"})
+		return
+	}
+	if len(req.Password) > 72 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "รหัสผ่านต้องมีขนาดไม่เกิน 72 ไบต์"})
 		return
 	}
 
@@ -251,7 +256,7 @@ func replyUserAdminError(c *gin.Context, err error) {
 		c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
 	case errors.Is(err, services.ErrUsernameTaken), errors.Is(err, services.ErrEmailInUse):
 		c.JSON(http.StatusConflict, gin.H{"error": err.Error()})
-	case errors.Is(err, services.ErrInvalidRole), errors.Is(err, services.ErrLastSuperadmin):
+	case errors.Is(err, services.ErrInvalidRole), errors.Is(err, services.ErrLastSuperadmin), errors.Is(err, services.ErrInvalidDepartment), errors.Is(err, services.ErrPasswordTooLong):
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 	default:
 		_ = c.Error(err)

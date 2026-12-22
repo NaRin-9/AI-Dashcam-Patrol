@@ -9,6 +9,13 @@ npm run build    # สร้างไฟล์เว็บใน dist/ สำห
 npx vitest run   # run unit test
 ```
 
+# run e2e test
+cd .\frontend\
+npx playwright test e2e --headed --workers=1
+หรือ
+npm run test:e2e
+
+
 ## โครงสร้าง
 
 ```

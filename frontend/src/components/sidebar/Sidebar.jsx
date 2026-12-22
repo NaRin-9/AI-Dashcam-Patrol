@@ -292,7 +292,7 @@ export default function Sidebar({ activePage, className = '' }) {
               title={railLabel}
               onClick={toggleExpanded}
             >
-              <UserIcon name={expanded ? 'sidebarCollapse' : 'sidebarExpand'} size={18} />
+              <UserIcon name={railExpanded ? 'sidebarCollapse' : 'sidebarExpand'} size={18} />
             </UiButton>
           </header>
         )}

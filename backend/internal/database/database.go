@@ -208,6 +208,8 @@ func Migrate(db *sql.DB) error {
 		)`,
 		`CREATE INDEX IF NOT EXISTS idx_password_reset_otps_user_created ON password_reset_otps(user_id, created_at DESC)`,
 		`CREATE INDEX IF NOT EXISTS idx_password_reset_otps_reset_token ON password_reset_otps(reset_token_hash) WHERE reset_token_hash IS NOT NULL`,
+		`CREATE INDEX IF NOT EXISTS idx_users_lower_username ON users (LOWER(username))`,
+		`CREATE INDEX IF NOT EXISTS idx_users_lower_email ON users (LOWER(email))`,
 	}
 
 	tx, err := db.Begin()

@@ -9,10 +9,10 @@ API ของ AI Dashcam Patrol ใช้ Go, Gin และ PostgreSQL สำห
 ต้องมี Go 1.26 ขึ้นไป และตั้งค่าฐานข้อมูลก่อน
 
 # run integration test
-$env:TEST_DATABASE_DSN = "host=localhost port=5432 user=postgres password=postgres dbname=dashcam_patrol_test sslmode=disable"
-
 cd backend
 go test -v -count=1 ./internal/...
+หรือ
+go test -race -count=1 ./... 
 
 
 ```bash

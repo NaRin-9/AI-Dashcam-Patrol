@@ -7,12 +7,12 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"strings"
 	"testing"
 	"time"
 
 	"ai-dashcam-patrol/backend/internal/controllers"
+	"ai-dashcam-patrol/backend/internal/database"
 	"github.com/google/uuid"
 )
 
@@ -108,7 +108,7 @@ func TestPostgresVideoNotificationSSE(t *testing.T) {
 		t.Fatal(err)
 	}
 	router, hub := newTestRouter(t, db, t.TempDir())
-	listener, err := controllers.NewNotificationsController(db, hub).ListenVideoStatus(os.Getenv("TEST_DATABASE_DSN"))
+	listener, err := controllers.NewNotificationsController(db, hub).ListenVideoStatus(database.TestDatabaseDSN(t))
 	if err != nil {
 		t.Fatal(err)
 	}

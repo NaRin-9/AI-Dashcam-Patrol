@@ -5,8 +5,16 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strings"
+
+	"github.com/lib/pq"
 
 	"ai-dashcam-patrol/backend/internal/entities/department"
+)
+
+var (
+	ErrDepartmentNotFound = errors.New("ไม่พบแผนกที่ระบุ")
+	ErrDepartmentNameInUse = errors.New("ชื่อแผนกนี้ถูกใช้งานแล้ว")
 )
 
 // DepartmentService จัดการข้อมูลแผนก
@@ -45,21 +53,21 @@ func (s *DepartmentService) List(ctx context.Context) ([]department.Department, 
 	return list, rows.Err()
 }
 
-// GetByID ดึงข้อมูลแผนกตาม ID
+// GetByID ดึงข้อมูลแผนกตาม ID พร้อมนับเฉพาะผู้ใช้งานที่ยังเปิดใช้งานอยู่ให้ตรงกับ List
 func (s *DepartmentService) GetByID(ctx context.Context, id int) (*department.Department, error) {
 	var dept department.Department
 	err := s.db.QueryRowContext(ctx,
 		`SELECT d.id, d.name, COALESCE(d.description, ''), d.created_at, d.updated_at,
 		        COUNT(u.id) AS user_count
 		 FROM departments d
-		 LEFT JOIN users u ON u.department_id = d.id
+		 LEFT JOIN users u ON u.department_id = d.id AND u.is_active = true
 		 WHERE d.id = $1
 		 GROUP BY d.id, d.name, d.description, d.created_at, d.updated_at`,
 		id,
 	).Scan(&dept.ID, &dept.Name, &dept.Description, &dept.CreatedAt, &dept.UpdatedAt, &dept.UserCount)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return nil, fmt.Errorf("department not found")
+			return nil, ErrDepartmentNotFound
 		}
 		return nil, fmt.Errorf("cannot query department: %w", err)
 	}
@@ -68,6 +76,7 @@ func (s *DepartmentService) GetByID(ctx context.Context, id int) (*department.De
 
 // Create สร้างแผนกใหม่
 func (s *DepartmentService) Create(ctx context.Context, req department.CreateDepartmentRequest) (*department.Department, error) {
+	req.Name = strings.TrimSpace(req.Name)
 	var id int
 	err := s.db.QueryRowContext(ctx,
 		`INSERT INTO departments (name, description, created_at, updated_at)
@@ -76,6 +85,10 @@ func (s *DepartmentService) Create(ctx context.Context, req department.CreateDep
 		req.Name, req.Description,
 	).Scan(&id)
 	if err != nil {
+		var pgErr *pq.Error
+		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+			return nil, ErrDepartmentNameInUse
+		}
 		return nil, fmt.Errorf("cannot create department: %w", err)
 	}
 
@@ -93,8 +106,9 @@ func (s *DepartmentService) Update(ctx context.Context, id int, req department.U
 	argIdx := 1
 
 	if req.Name != nil {
+		trimmed := strings.TrimSpace(*req.Name)
 		query += fmt.Sprintf(`, name = $%d`, argIdx)
-		args = append(args, *req.Name)
+		args = append(args, trimmed)
 		argIdx++
 	}
 	if req.Description != nil {
@@ -108,6 +122,10 @@ func (s *DepartmentService) Update(ctx context.Context, id int, req department.U
 
 	_, err := s.db.ExecContext(ctx, query, args...)
 	if err != nil {
+		var pgErr *pq.Error
+		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+			return nil, ErrDepartmentNameInUse
+		}
 		return nil, fmt.Errorf("cannot update department: %w", err)
 	}
 
@@ -122,7 +140,7 @@ func (s *DepartmentService) Delete(ctx context.Context, id int) error {
 	}
 	rows, _ := res.RowsAffected()
 	if rows == 0 {
-		return fmt.Errorf("department not found")
+		return ErrDepartmentNotFound
 	}
 	return nil
 }
