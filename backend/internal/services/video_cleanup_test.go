@@ -6,13 +6,12 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"ai-dashcam-patrol/backend/internal/database"
 )
 
 func TestVideoCleanup(t *testing.T) {
-	dsn := os.Getenv("TEST_DATABASE_DSN")
-	if dsn == "" {
-		t.Skip("set TEST_DATABASE_DSN for PostgreSQL tests")
-	}
+	dsn := database.LockedTestDatabaseDSN(t)
 	db, err := sql.Open("postgres", dsn)
 	if err != nil {
 		t.Fatal(err)

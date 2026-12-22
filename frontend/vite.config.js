@@ -11,7 +11,11 @@ export default defineConfig({
   server: {
     // เมื่อมี backend: คำขอ /api จะถูกส่งต่อไปที่ backend (แก้พอร์ตตาม backend จริง)
     host: '0.0.0.0',
-    proxy: { '/api': 'http://localhost:8000' },
+    proxy: { '/api': process.env.VITE_PROXY_TARGET || 'http://localhost:8000' },
     port: 3000,
+  },
+  test: {
+    environment: 'jsdom',
+    exclude: ['e2e/**', 'node_modules/**', 'dist/**'],
   },
 })

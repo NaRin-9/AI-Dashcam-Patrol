@@ -70,6 +70,22 @@ func (s *AuthService) RefreshCookieMaxAge() int {
 
 // Register ลงทะเบียนผู้ใช้ใหม่ ด้วย role เริ่มต้นเป็น user (role_id=1)
 func (s *AuthService) Register(ctx context.Context, req auth.RegisterRequest) (*user.User, error) {
+	req.Username = strings.TrimSpace(req.Username)
+	req.Email = strings.ToLower(strings.TrimSpace(req.Email))
+	if len(req.Password) > 72 {
+		return nil, ErrPasswordTooLong
+	}
+
+	var existing int
+	if err := s.db.QueryRowContext(ctx,
+		`SELECT COUNT(*) FROM users WHERE LOWER(username) = LOWER($1) OR LOWER(email) = LOWER($1) OR LOWER(username) = LOWER($2) OR LOWER(email) = LOWER($2)`,
+		req.Username, req.Email,
+	).Scan(&existing); err != nil {
+		return nil, fmt.Errorf("cannot check existing user: %w", err)
+	}
+	if existing > 0 {
+		return nil, ErrUserAlreadyExists
+	}
 
 	hash, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
 	if err != nil {
@@ -354,14 +370,20 @@ func (s *AuthService) VerifyResetOTP(ctx context.Context, email, otp string) (st
 		return "", ErrAccountDeactivated
 	}
 
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return "", fmt.Errorf("begin verify otp tx: %w", err)
+	}
+	defer tx.Rollback()
+
 	var otpID, otpHash string
 	var attempts int
 	var expiresAt time.Time
-	err = s.db.QueryRowContext(ctx,
+	err = tx.QueryRowContext(ctx,
 		`SELECT id, otp_hash, attempts, expires_at
 		 FROM password_reset_otps
 		 WHERE user_id = $1 AND used_at IS NULL AND verified_at IS NULL
-		 ORDER BY created_at DESC LIMIT 1`,
+		 ORDER BY created_at DESC LIMIT 1 FOR UPDATE`,
 		userID,
 	).Scan(&otpID, &otpHash, &attempts, &expiresAt)
 	if err != nil {
@@ -375,7 +397,8 @@ func (s *AuthService) VerifyResetOTP(ctx context.Context, email, otp string) (st
 		return "", ErrOTPExpired
 	}
 	if attempts >= maxOTPAttempts {
-		_, _ = s.db.ExecContext(ctx, `UPDATE password_reset_otps SET used_at = NOW() WHERE id = $1`, otpID)
+		_, _ = tx.ExecContext(ctx, `UPDATE password_reset_otps SET used_at = NOW() WHERE id = $1`, otpID)
+		_ = tx.Commit()
 		return "", ErrTooManyOTPAttempts
 	}
 
@@ -383,16 +406,18 @@ func (s *AuthService) VerifyResetOTP(ctx context.Context, email, otp string) (st
 	if subtle.ConstantTimeCompare([]byte(candidateHash), []byte(otpHash)) != 1 {
 		nextAttempts := attempts + 1
 		if nextAttempts >= maxOTPAttempts {
-			_, _ = s.db.ExecContext(ctx,
+			_, _ = tx.ExecContext(ctx,
 				`UPDATE password_reset_otps SET attempts = $1, used_at = NOW() WHERE id = $2`,
 				nextAttempts, otpID,
 			)
+			_ = tx.Commit()
 			return "", ErrTooManyOTPAttempts
 		}
-		_, _ = s.db.ExecContext(ctx,
+		_, _ = tx.ExecContext(ctx,
 			`UPDATE password_reset_otps SET attempts = $1 WHERE id = $2`,
 			nextAttempts, otpID,
 		)
+		_ = tx.Commit()
 		return "", ErrInvalidOTP
 	}
 
@@ -400,7 +425,7 @@ func (s *AuthService) VerifyResetOTP(ctx context.Context, email, otp string) (st
 	resetTokenHash := s.HashToken(resetToken)
 	resetExpiresAt := time.Now().Add(resetTokenValidityDuration)
 
-	res, err := s.db.ExecContext(ctx,
+	res, err := tx.ExecContext(ctx,
 		`UPDATE password_reset_otps
 		 SET verified_at = NOW(), reset_token_hash = $1, expires_at = $2
 		 WHERE id = $3 AND verified_at IS NULL AND used_at IS NULL`,
@@ -411,6 +436,9 @@ func (s *AuthService) VerifyResetOTP(ctx context.Context, email, otp string) (st
 	}
 	if affected, _ := res.RowsAffected(); affected == 0 {
 		return "", ErrInvalidOTP
+	}
+	if err := tx.Commit(); err != nil {
+		return "", fmt.Errorf("commit otp verification: %w", err)
 	}
 
 	return resetToken, nil

@@ -8,6 +8,7 @@ import (
 	"image/color"
 	"image/jpeg"
 	"net/http"
+	"strings"
 	"testing"
 
 	"ai-dashcam-patrol/backend/internal/entities/auth"
@@ -211,6 +212,36 @@ func TestAdminUserManagementCRUDThroughRouter(t *testing.T) {
 	var isActive bool
 	if err := db.QueryRow(`SELECT is_active FROM users WHERE id = $1`, targetID).Scan(&isActive); err != nil || isActive {
 		t.Fatalf("expected user deactivated (is_active=false), got %v err=%v", isActive, err)
+	}
+
+	// Deactivated user remains visible in /api/admin/users with isActive=false so admins can reactivate them.
+	listAfterDel := doJSONRequest(t, router, http.MethodGet, "/api/admin/users", nil, adminBearer)
+	if listAfterDel.Code != http.StatusOK {
+		t.Fatalf("GET /api/admin/users after deactivate: got %d body=%s", listAfterDel.Code, listAfterDel.Body.String())
+	}
+	if err := json.Unmarshal(listAfterDel.Body.Bytes(), &listBody); err != nil {
+		t.Fatalf("decode /api/admin/users after deactivate: %v", err)
+	}
+	foundInactive := false
+	for _, u := range listBody.Users {
+		if u.ID == targetID && !u.IsActive {
+			foundInactive = true
+			break
+		}
+	}
+	if !foundInactive {
+		t.Fatalf("deactivated user %s missing or still active in /api/admin/users", targetID)
+	}
+
+	// Case-insensitive duplicate username or email returns 409 Conflict instead of 500.
+	dupCaseRec := doJSONRequest(t, router, http.MethodPost, "/api/users", user.AdminCreateUserRequest{
+		Username: strings.ToUpper(newUsername),
+		Email:    "distinct_" + suffix + "@example.test",
+		Password: "ManagedPass123!",
+		RoleID:   userRoleID,
+	}, adminBearer)
+	if dupCaseRec.Code != http.StatusConflict {
+		t.Fatalf("case-insensitive duplicate username: got %d, want 409 body=%s", dupCaseRec.Code, dupCaseRec.Body.String())
 	}
 }
 

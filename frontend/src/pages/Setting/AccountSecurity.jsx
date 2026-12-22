@@ -81,7 +81,7 @@ export function ChangePassword() {
             />
           </label>
         ))}
-        {error && <Alert type="error" showIcon title={{ passwordShort: 'รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร', passwordLong: 'รหัสผ่านยาวเกินไป', passwordMismatch: 'รหัสผ่านไม่ตรงกัน', passwordError: 'เปลี่ยนรหัสผ่านไม่สำเร็จ' }[error]} />}
+        {error && <Alert type="error" showIcon title={{ passwordShort: 'รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร', passwordLong: 'รหัสผ่านยาวเกินไป', passwordMismatch: 'รหัสผ่านไม่ตรงกัน', passwordError: 'เปลี่ยนรหัสผ่านไม่สำเร็จ' }[error] ?? error} />}
         {saved && <p className="settings-success" role="status">บันทึกรหัสผ่านแล้ว</p>}
         <UiButton as={AntButton} type="primary" htmlType="submit" loading={saving}>เปลี่ยนรหัสผ่าน</UiButton>
       </form>

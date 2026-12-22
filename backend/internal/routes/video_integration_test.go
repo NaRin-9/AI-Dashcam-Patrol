@@ -153,6 +153,24 @@ func TestVideoUploadThroughRouter(t *testing.T) {
 		t.Fatalf("GET content mismatch: code=%d len=%d", getRec.Code, getRec.Body.Len())
 	}
 
+	// Range request returns 206 Partial Content with the exact byte slice and Content-Range header.
+	rangeReq := httptest.NewRequest(http.MethodGet, contentPath, nil)
+	rangeReq.Header.Set("Range", "bytes=4-11")
+	rangeRec := httptest.NewRecorder()
+	router.ServeHTTP(rangeRec, rangeReq)
+	if rangeRec.Code != http.StatusPartialContent || !bytes.Equal(rangeRec.Body.Bytes(), video[4:12]) {
+		t.Fatalf("Range GET content mismatch: code=%d body=%q want=%q", rangeRec.Code, rangeRec.Body.Bytes(), video[4:12])
+	}
+	if !strings.HasPrefix(rangeRec.Header().Get("Content-Range"), "bytes 4-11/") {
+		t.Fatalf("unexpected Content-Range header: %q", rangeRec.Header().Get("Content-Range"))
+	}
+
+	// Playback token issued for result.ID cannot be replayed against another video ID.
+	tamperedPath := "/api/videos/00000000-0000-0000-0000-000000000000/content?token=" + url.QueryEscape(playbackResp.Token)
+	if tamperedRec := request(http.MethodGet, tamperedPath, "", "", nil); tamperedRec.Code != http.StatusUnauthorized {
+		t.Fatalf("replayed playback token on different video ID: got %d, want 401", tamperedRec.Code)
+	}
+
 	// Owner delete: soft deletes row and blocks subsequent access.
 	deleted := request(http.MethodDelete, "/api/videos/"+result.ID, signBearer(t, owner.ID, owner.Role), "", nil)
 	if deleted.Code != http.StatusOK {

@@ -2,7 +2,6 @@ package routes_test
 
 import (
 	"database/sql"
-	"os"
 	"path/filepath"
 	"testing"
 	"time"
@@ -33,10 +32,7 @@ type testUser struct {
 
 func openTestDB(t *testing.T) *sql.DB {
 	t.Helper()
-	dsn := os.Getenv("TEST_DATABASE_DSN")
-	if dsn == "" {
-		t.Skip("set TEST_DATABASE_DSN to run PostgreSQL integration tests")
-	}
+	dsn := database.LockedTestDatabaseDSN(t)
 	db, err := sql.Open("postgres", dsn)
 	if err != nil {
 		t.Fatalf("open test database: %v", err)

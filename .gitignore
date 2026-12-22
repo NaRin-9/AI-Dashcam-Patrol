@@ -11,6 +11,7 @@ __pycache__/
 .env
 .env.*
 !.env.example
+!.env.test.example
 
 # ข้อมูลที่ห้ามขึ้น git: วิดีโอ ภาพ และข้อมูล กฟภ.
 data/
@@ -38,3 +39,5 @@ CLAUDE.md
 AGENTS.md
 GEMINI.md
 .agents/
+frontend/playwright-report/
+frontend/test-results/

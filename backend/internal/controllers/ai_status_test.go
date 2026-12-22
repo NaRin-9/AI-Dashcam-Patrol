@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"encoding/json"
 	"net/http/httptest"
-	"os"
 	"sync"
 	"testing"
 	"time"
@@ -25,10 +24,7 @@ func (w cancelOnFlush) Flush() {
 }
 
 func TestAIStatusReads(t *testing.T) {
-	dsn := os.Getenv("TEST_DATABASE_DSN")
-	if dsn == "" {
-		t.Skip("set TEST_DATABASE_DSN")
-	}
+	dsn := database.LockedTestDatabaseDSN(t)
 	db, err := sql.Open("postgres", dsn)
 	if err != nil {
 		t.Fatal(err)
@@ -98,13 +94,14 @@ func TestAIStatusReads(t *testing.T) {
 			group.Go(func() {
 				w := httptest.NewRecorder()
 				c, _ := gin.CreateTestContext(w)
-				ctx, cancel := context.WithTimeout(t.Context(), time.Second)
+				// Flush ends the stream. Allow time for a cold PostgreSQL connection under -race.
+				ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+				defer cancel()
 				c.Request = httptest.NewRequestWithContext(ctx, "GET", "/ai/status/stream", nil)
 				c.Writer = cancelOnFlush{c.Writer, cancel}
 				ctrl.StreamAIStatus(c)
-				cancel()
 				if w.Body.Len() == 0 {
-					t.Error(c.Errors)
+					t.Errorf("empty status stream: context=%v errors=%v", ctx.Err(), c.Errors)
 				}
 			})
 		}

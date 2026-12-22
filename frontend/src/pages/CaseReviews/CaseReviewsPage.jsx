@@ -79,7 +79,7 @@ export default function CaseReviewsPage() {
   const filterButton = <FilterPopover value={filters} onApply={setFilters} emptyValue={emptyFilters} groups={filterGroups} active={hasFilters} title="ตัวกรองงานตรวจรับ" ariaLabel="ตัวกรองงานตรวจรับ" mobile={isMobile} dateFilter />
 
   return (
-    <AppShell activePage="case-reviews" title="งานรอตรวจรับ" query={isMobile ? query : undefined} onQueryChange={isMobile ? setQuery : undefined} searchAction={isMobile ? filterButton : undefined}>
+    <AppShell activePage="case-reviews" title="งานรอตรวจรับ" query={query} onQueryChange={setQuery} searchAction={isMobile ? filterButton : undefined}>
       <div className="dash-grid risk-list-grid">
         <section className="dash-panel risk-list" aria-label="งานที่ผู้ใช้ส่งตรวจรับ">
           {isCompact && !isMobile && <div className="risk-list-tools risk-list-tools--compact">

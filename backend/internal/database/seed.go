@@ -11,8 +11,8 @@ import (
 
 // SeedSuperadmin ตรวจสอบว่ามี superadmin หรือยัง ถ้าไม่มีจะสร้างให้
 func SeedSuperadmin(db *sql.DB, username, email, password string) error {
-	if username == "" || email == "" || len(password) < 8 {
-		return fmt.Errorf("configure SUPERADMIN_USERNAME, SUPERADMIN_EMAIL and a SUPERADMIN_PASSWORD of at least 8 characters")
+	if username == "" || email == "" || len(password) < 8 || len(password) > 72 {
+		return fmt.Errorf("configure SUPERADMIN_USERNAME, SUPERADMIN_EMAIL and a SUPERADMIN_PASSWORD between 8 and 72 bytes")
 	}
 
 	var count int

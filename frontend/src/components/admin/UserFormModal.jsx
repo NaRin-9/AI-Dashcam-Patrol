@@ -122,6 +122,7 @@ export default function UserFormModal({
                   type={showPassword ? 'text' : 'password'}
                   required
                   minLength={8}
+                  maxLength={72}
                   placeholder="กำหนดรหัสผ่าน"
                   value={formData.password}
                   onChange={(e) => onChange({ ...formData, password: e.target.value })}

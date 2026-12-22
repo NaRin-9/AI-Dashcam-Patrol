@@ -367,19 +367,47 @@ export default function SuperadminDashboardPage() {
       },
     ]
   }, [loading, totalUsers, activeUsers, inactiveUsers, totalDepartments])
+  const searchTerm = dashboardSearch.trim().toLowerCase()
+
   const { rows: departmentRows } = useMemo(
-    () => buildDepartmentRows(users, departments),
-    [users, departments],
+    () => {
+      const built = buildDepartmentRows(users, departments)
+      if (!searchTerm) return built
+      return {
+        ...built,
+        rows: built.rows.filter((row) => row.name.toLowerCase().includes(searchTerm)),
+      }
+    },
+    [users, departments, searchTerm],
   )
 
   const { items: roleBreakdownItems, totalNonSuperadmin } = useMemo(
-    () => buildRoleBreakdown(users, roles),
-    [users, roles],
+    () => {
+      const built = buildRoleBreakdown(users, roles)
+      if (!searchTerm) return built
+      return {
+        ...built,
+        items: built.items.filter(
+          (item) =>
+            item.label.toLowerCase().includes(searchTerm) ||
+            item.badge.toLowerCase().includes(searchTerm),
+        ),
+      }
+    },
+    [users, roles, searchTerm],
   )
 
   const recentActivities = useMemo(
-    () => buildRecentActivities(users, departments),
-    [users, departments],
+    () => {
+      const all = buildRecentActivities(users, departments)
+      if (!searchTerm) return all
+      return all.filter(
+        (item) =>
+          item.tag.toLowerCase().includes(searchTerm) ||
+          item.description.toLowerCase().includes(searchTerm),
+      )
+    },
+    [users, departments, searchTerm],
   )
 
   return (

@@ -62,6 +62,26 @@ it('does not restore a reviewed frame when an older list response arrives late',
   expect(screen.queryByText(/เฟรม #1/)).toBeNull()
 })
 
+it('disables confirmation when coordinates are whitespace or out of range', async () => {
+  const confirmButton = () => screen.getByRole('button', { name: 'ยืนยันจุดเสี่ยง' })
+  const latInput = screen.getByLabelText(/ละติจูดของจุดบนแผนที่/)
+  const lngInput = screen.getByLabelText(/ลองจิจูดของจุดบนแผนที่/)
+
+  fireEvent.mouseDown(screen.getByRole('combobox'))
+  fireEvent.click(await screen.findByText('ใกล้แนวสายไฟ'))
+
+  fireEvent.change(latInput, { target: { value: '   ' } })
+  fireEvent.change(lngInput, { target: { value: '100.5' } })
+  expect(confirmButton().disabled).toBe(true)
+
+  fireEvent.change(latInput, { target: { value: '95' } })
+  expect(confirmButton().disabled).toBe(true)
+  expect(screen.getByText(/พิกัดไม่ถูกต้อง/)).toBeTruthy()
+
+  fireEvent.change(latInput, { target: { value: '13.75' } })
+  expect(confirmButton().disabled).toBe(false)
+})
+
 it('sends the rejected decision for the selected frame', async () => {
   apiGet.mockResolvedValue({ items: [second] })
   apiPost.mockResolvedValue({})

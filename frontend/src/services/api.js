@@ -5,6 +5,7 @@ const videoUploadIdleMs = 90_000
 
 // เก็บ access token ใน memory เท่านั้น (ไม่เก็บใน localStorage เพื่อความปลอดภัย)
 let accessToken = null
+let inflightRefresh = null
 
 export function setAccessToken(token) {
   accessToken = token
@@ -27,19 +28,32 @@ class ApiError extends Error {
 }
 
 async function tryRefresh(signal) {
-  try {
-    const res = await fetch(`${BASE_URL}/auth/refresh`, {
-      method: 'POST',
-      credentials: 'include',
-      signal,
-    })
-    if (!res.ok) return false
-    const data = await res.json()
-    accessToken = data.accessToken
-    return true
-  } catch {
-    return false
+  if (signal?.aborted) return false
+  if (!inflightRefresh) {
+    inflightRefresh = (async () => {
+      try {
+        const res = await fetch(`${BASE_URL}/auth/refresh`, {
+          method: 'POST',
+          credentials: 'include',
+        })
+        if (!res.ok) return false
+        const data = await res.json()
+        accessToken = data.accessToken
+        return true
+      } catch {
+        return false
+      } finally {
+        inflightRefresh = null
+      }
+    })()
   }
+  if (!signal) return inflightRefresh
+  return Promise.race([
+    inflightRefresh,
+    new Promise((resolve) => {
+      signal.addEventListener('abort', () => resolve(false), { once: true })
+    }),
+  ])
 }
 
 async function apiFetch(path, options = {}) {

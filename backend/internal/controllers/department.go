@@ -1,6 +1,7 @@
 package controllers
 
 import (
+	"errors"
 	"net/http"
 	"strconv"
 
@@ -24,7 +25,8 @@ func NewDepartmentController(deptService *services.DepartmentService) *Departmen
 func (ctrl *DepartmentController) List(c *gin.Context) {
 	departments, err := ctrl.deptService.List(c.Request.Context())
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		_ = c.Error(err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "โหลดข้อมูลแผนกไม่สำเร็จ"})
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"departments": departments})
@@ -34,13 +36,13 @@ func (ctrl *DepartmentController) List(c *gin.Context) {
 func (ctrl *DepartmentController) Get(c *gin.Context) {
 	id, err := strconv.Atoi(c.Param("id"))
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid department id"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "รหัสแผนกไม่ถูกต้อง"})
 		return
 	}
 
 	dept, err := ctrl.deptService.GetByID(c.Request.Context(), id)
 	if err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+		replyDepartmentError(c, err)
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"department": dept})
@@ -50,13 +52,13 @@ func (ctrl *DepartmentController) Get(c *gin.Context) {
 func (ctrl *DepartmentController) Create(c *gin.Context) {
 	var req department.CreateDepartmentRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "ข้อมูลแผนกไม่ถูกต้อง"})
 		return
 	}
 
 	dept, err := ctrl.deptService.Create(c.Request.Context(), req)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		replyDepartmentError(c, err)
 		return
 	}
 	c.JSON(http.StatusCreated, gin.H{"department": dept})
@@ -66,19 +68,19 @@ func (ctrl *DepartmentController) Create(c *gin.Context) {
 func (ctrl *DepartmentController) Update(c *gin.Context) {
 	id, err := strconv.Atoi(c.Param("id"))
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid department id"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "รหัสแผนกไม่ถูกต้อง"})
 		return
 	}
 
 	var req department.UpdateDepartmentRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "ข้อมูลแผนกไม่ถูกต้อง"})
 		return
 	}
 
 	dept, err := ctrl.deptService.Update(c.Request.Context(), id, req)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		replyDepartmentError(c, err)
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"department": dept})
@@ -88,13 +90,25 @@ func (ctrl *DepartmentController) Update(c *gin.Context) {
 func (ctrl *DepartmentController) Delete(c *gin.Context) {
 	id, err := strconv.Atoi(c.Param("id"))
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid department id"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "รหัสแผนกไม่ถูกต้อง"})
 		return
 	}
 
 	if err := ctrl.deptService.Delete(c.Request.Context(), id); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		replyDepartmentError(c, err)
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"message": "department deleted"})
+}
+
+func replyDepartmentError(c *gin.Context, err error) {
+	switch {
+	case errors.Is(err, services.ErrDepartmentNotFound):
+		c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+	case errors.Is(err, services.ErrDepartmentNameInUse):
+		c.JSON(http.StatusConflict, gin.H{"error": err.Error()})
+	default:
+		_ = c.Error(err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "จัดการข้อมูลแผนกไม่สำเร็จ"})
+	}
 }

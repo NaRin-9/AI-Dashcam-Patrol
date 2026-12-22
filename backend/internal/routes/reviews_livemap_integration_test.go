@@ -272,6 +272,29 @@ func TestReviewsAndRiskCaseWorkflowThroughRouter(t *testing.T) {
 		t.Fatalf("admin approve review: got %d body=%s", rec.Code, rec.Body.String())
 	}
 
+	// Invalid state transitions: reviewing an already-approved case or moving an approved case backward must return 409 Conflict.
+	if rec := doJSONRequest(t, router, http.MethodPut, "/api/risk-cases/"+confirmCaseCode+"/review", map[string]any{
+		"decision": "rework",
+		"note":     "too late",
+	}, adminBearer); rec.Code != http.StatusConflict {
+		t.Fatalf("re-reviewing approved case: got %d, want 409", rec.Code)
+	}
+	if rec := doJSONRequest(t, router, http.MethodPut, "/api/risk-cases/"+confirmCaseCode+"/status", map[string]any{
+		"status": "in_progress",
+	}, userBearer); rec.Code != http.StatusConflict {
+		t.Fatalf("reverting approved case to in_progress: got %d, want 409", rec.Code)
+	}
+	if rec := doMultipartStatusRequest(t, router, "/api/risk-cases/"+confirmCaseCode+"/status", userBearer, "resolved", "resubmit after approve", "fix3.png", photo2); rec.Code != http.StatusConflict {
+		t.Fatalf("re-resolving already resolved/approved case: got %d, want 409", rec.Code)
+	}
+	// Rework without a note must fail validation (400 Bad Request).
+	if rec := doJSONRequest(t, router, http.MethodPut, "/api/risk-cases/"+confirmCaseCode+"/review", map[string]any{
+		"decision": "rework",
+		"note":     "   ",
+	}, adminBearer); rec.Code != http.StatusBadRequest {
+		t.Fatalf("rework without note: got %d, want 400", rec.Code)
+	}
+
 	// Verify updated resolution photo is photo2.
 	photoRec2 := doJSONRequest(t, router, http.MethodGet, "/api/risk-cases/"+confirmCaseCode+"/resolution-photo", nil, userBearer)
 	if photoRec2.Code != http.StatusOK || !bytes.Equal(photoRec2.Body.Bytes(), photo2) {

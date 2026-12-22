@@ -28,6 +28,14 @@ it('rejects a short or mismatched new password before API use', () => {
   expect(apiPut).not.toHaveBeenCalled()
 })
 
+it('shows the backend error message when the current password is wrong', async () => {
+  const err = Object.assign(new Error('รหัสผ่านปัจจุบันไม่ถูกต้อง'), { status: 400 })
+  apiPut.mockRejectedValueOnce(err)
+  render(<ChangePassword />)
+  fill('wrongpass', 'newpass12', 'newpass12')
+  await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('รหัสผ่านปัจจุบันไม่ถูกต้อง'))
+})
+
 it('submits valid passwords and shows success', async () => {
   apiPut.mockResolvedValue({})
   render(<ChangePassword />)
