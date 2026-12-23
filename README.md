@@ -58,6 +58,12 @@ AI-Dashcam-Patrol/
 
 ต้องมี Node.js และ Go 1.26 ขึ้นไป เตรียม PostgreSQL และตั้งค่า `backend/.env` ตาม [วิธีตั้งค่าระบบล็อกอิน](backend/README.md#ตั้งค่าฐานข้อมูลและล็อกอิน) ก่อนเปิด 2 terminal
 
+# กรณีเป็น DB เปล่า/รันครั้งแรก/ยังไม่เคยสร้างตาราง หรือเพิ่งล้าง volume ด้วย docker compose down -v ควรทำตามขั้นตอน 
+1. docker compose up -d postgres
+2. cd backend → go run ./cmd/server (ให้ migrate สร้างตารางก่อน)
+3. docker compose up -d ai-worker 
+4. cd frontend → npm run dev
+
 ```bash
 # terminal 1: backend → http://localhost:8000
 cd backend
