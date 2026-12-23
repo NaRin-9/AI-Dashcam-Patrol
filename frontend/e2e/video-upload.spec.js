@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 
 for (const role of ['user', 'admin']) {
-test(`${role} uploads a video, finds it, and sees duplicate warning`, async ({ page }) => {
+test(`uploads a video, finds it, and sees duplicate warning (${role})`, async ({ page }) => {
   const username = process.env[`E2E_${role.toUpperCase()}_USERNAME`]
   const password = process.env[`E2E_${role.toUpperCase()}_PASSWORD`]
   test.skip(!username || !password, `Set E2E_${role.toUpperCase()}_USERNAME and PASSWORD and start the backend`)

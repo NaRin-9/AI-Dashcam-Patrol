@@ -27,4 +27,9 @@ test('mobile viewport renders bottom navigation, more menu drawer and risk cases
   await page.getByRole('link', { name: /รายการจุดเสี่ยง/ }).click()
   await expect(page).toHaveURL(/\/risk-cases$/)
   await expect(page.locator('.risk-mobile-view')).toBeVisible()
+  const { scrollWidth, clientWidth } = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    clientWidth: document.documentElement.clientWidth,
+  }))
+  expect(scrollWidth, 'risk cases page scrolls horizontally on mobile').toBeLessThanOrEqual(clientWidth + 1)
 })
