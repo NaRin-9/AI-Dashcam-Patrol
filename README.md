@@ -86,7 +86,7 @@ docker compose up -d ai-worker
 docker compose logs -f ai-worker
 ```
 
-Compose ดึง [image ของทีม](https://hub.docker.com/r/narin7/dashcam-ai-worker) พร้อมโมเดลสำหรับ Linux x86-64 และใช้โฟลเดอร์ `backend/data/videos` ร่วมกับ Go หากกำหนด `VIDEO_UPLOAD_DIR` เอง ให้ตั้ง `AI_VIDEO_DIR` เป็นพาธเต็มของโฟลเดอร์เดียวกันก่อนเปิด Compose ครั้งถัดไปใช้ `docker compose up -d` เพื่อเปิดฐานข้อมูลและ worker พร้อมกัน ดูผลในเมนู **สถานะ AI** ของแอดมิน
+Compose ดึง [image ของทีม](https://hub.docker.com/r/narin7/dashcam-ai-worker) พร้อมโมเดลสำหรับ Linux x86-64 และใช้โฟลเดอร์ `backend/data/videos` ร่วมกับ Go หากกำหนด `VIDEO_UPLOAD_DIR` เอง ให้ตั้ง `AI_VIDEO_DIR` เป็นพาธเต็มของโฟลเดอร์เดียวกันก่อนเปิด Compose ครั้งถัดไปใช้ `docker compose up -d` เพื่อเปิดฐานข้อมูลและ worker พร้อมกัน รวมถึงสร้างฐานข้อมูล `dashcam_patrol_test` สำหรับ Go tests และ E2E ถ้ายังไม่มี ดูผลในเมนู **สถานะ AI** ของแอดมิน
 
 ## รันเว็บที่ build แล้ว
 
