@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ConfigProvider, Modal, theme } from 'antd'
 import UiButton from '@/components/ui/Button'
+import Toast from '@/components/ui/Toast'
 import { useAppearance } from '@/contexts/AppearanceContext'
 import { apiStream } from '@/services/api'
 import { captureTime, getCaseStatusLabel, riskLabels } from '@/utils/risk-case-format'
@@ -34,6 +35,7 @@ export default function RiskDetails({ riskCase, onClose, loading = false, onStat
   const [note, setNote] = useState('')
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
+  const [toast, setToast] = useState('')
   const [reviewNote, setReviewNote] = useState('')
   const [photo, setPhoto] = useState(null)
   const [previewUrl, setPreviewUrl] = useState('')
@@ -88,6 +90,7 @@ export default function RiskDetails({ riskCase, onClose, loading = false, onStat
       await onStatusChange(nextStatus, note.trim(), photo)
       setNote('')
       setPhoto(null)
+      setToast(nextStatus === 'in_progress' ? 'เริ่มดำเนินการแล้ว' : 'ส่งงานให้ผู้ดูแลตรวจรับแล้ว')
     } catch (error) {
       setSaveError(error?.message || 'บันทึกสถานะงานไม่สำเร็จ')
     } finally {
@@ -104,6 +107,7 @@ export default function RiskDetails({ riskCase, onClose, loading = false, onStat
     try {
       await onReview(decision, reviewNote.trim())
       setReviewNote('')
+      setToast(decision === 'approved' ? 'ตรวจรับงานเรียบร้อยแล้ว' : 'ส่งงานกลับไปแก้ไขแล้ว')
     } catch (error) {
       setSaveError(error?.message || 'บันทึกผลตรวจรับไม่สำเร็จ')
     } finally {
@@ -175,7 +179,7 @@ export default function RiskDetails({ riskCase, onClose, loading = false, onStat
             )}
             {saveError && <p role="alert" className="risk-details-error">{saveError}</p>}
             <UiButton type="button" loading={saving} onClick={changeStatus} fullWidth>
-              {nextStatus === 'in_progress' ? 'เริ่มดำเนินการ' : 'ดำเนินการแล้ว'}
+              {nextStatus === 'in_progress' ? 'เริ่มดำเนินการ' : 'ส่งตรวจรับงาน'}
             </UiButton>
           </div>
         )}
@@ -198,6 +202,7 @@ export default function RiskDetails({ riskCase, onClose, loading = false, onStat
         )}
       </article>
     </Modal>
+    {toast && <Toast title="บันทึกสำเร็จ" message={toast} onClose={() => setToast('')} />}
     </ConfigProvider>
   )
 }

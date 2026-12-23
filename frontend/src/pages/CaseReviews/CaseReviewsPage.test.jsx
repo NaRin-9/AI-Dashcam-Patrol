@@ -65,7 +65,13 @@ it('keeps only submitted cases, orders newest first, requires rework reason and 
     expect(apiPut).toHaveBeenCalledWith('/risk-cases/RISK-NEW/review', { decision: 'approved', note: '' })
   })
   await waitFor(() => expect(screen.getAllByText('เสร็จสิ้น (ตรวจรับแล้ว)').length).toBeGreaterThan(0))
-})
+
+  // Status tabs filter between pending and approved cases
+  fireEvent.click(screen.getByRole('tab', { name: /ตรวจรับแล้ว/ }))
+  expect(Array.from(document.querySelectorAll('.risk-mobile-card strong')).map((el) => el.textContent)).toEqual(['RISK-NEW'])
+  fireEvent.click(screen.getByRole('tab', { name: /รอตรวจรับ/ }))
+  expect(Array.from(document.querySelectorAll('.risk-mobile-card strong')).map((el) => el.textContent)).toEqual(['RISK-OLD'])
+}, 15000)
 
 it('shows a load error when API request fails', async () => {
   setupAdminMobile()

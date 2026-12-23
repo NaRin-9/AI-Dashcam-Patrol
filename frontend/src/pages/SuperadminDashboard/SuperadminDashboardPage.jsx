@@ -338,7 +338,7 @@ export default function SuperadminDashboardPage() {
         key: 'active-users',
         kind: 'active',
         icon: 'checkAll',
-        label: 'Active',
+        label: 'ใช้งานอยู่',
         count: countOrNull(activeUsers),
         unit: 'คน',
         note: 'บัญชีที่เปิดใช้งานอยู่ในระบบ',
@@ -498,7 +498,7 @@ export default function SuperadminDashboardPage() {
 
             <div className="sa-role-summary" aria-label="จำนวนผู้ใช้แยกตามบทบาท">
               <span>
-                ผู้ใช้แยกตาม role: Superadmin {roleCounts.superadmin} · Admin {roleCounts.admin} · User {roleCounts.user}
+                ผู้ใช้แยกตามบทบาท: ผู้ดูแลระบบสูงสุด {roleCounts.superadmin} · ผู้ดูแลระบบ {roleCounts.admin} · ผู้ใช้งาน {roleCounts.user}
               </span>
             </div>
           </section>
@@ -506,8 +506,8 @@ export default function SuperadminDashboardPage() {
           <section className="sa-panel" aria-labelledby="sa-role-heading">
             <div className="sa-panel-header">
               <div>
-                <h2 id="sa-role-heading">ผู้ใช้แยกตาม Role</h2>
-                <p className="sa-panel-subtitle">ไม่รวม Super Admin</p>
+                <h2 id="sa-role-heading">ผู้ใช้แยกตามบทบาท</h2>
+                <p className="sa-panel-subtitle">ไม่รวมผู้ดูแลระบบสูงสุด</p>
               </div>
               <Link to="/superadmin/users" className="sa-panel-link">
                 ดูผู้ใช้ทั้งหมด →
@@ -535,9 +535,9 @@ export default function SuperadminDashboardPage() {
               </ul>
             )}
 
-            <div className="sa-role-summary" aria-label="สรุปจำนวนผู้ใช้ที่ไม่ใช่ Super Admin">
+            <div className="sa-role-summary" aria-label="สรุปจำนวนผู้ใช้ที่ไม่ใช่ผู้ดูแลระบบสูงสุด">
               <span>
-                รวมผู้ใช้ (ไม่รวม Super Admin): {totalNonSuperadmin} จากทั้งหมด {totalUsers} คน
+                รวมผู้ใช้ (ไม่รวมผู้ดูแลระบบสูงสุด): {totalNonSuperadmin} จากทั้งหมด {totalUsers} คน
               </span>
             </div>
           </section>

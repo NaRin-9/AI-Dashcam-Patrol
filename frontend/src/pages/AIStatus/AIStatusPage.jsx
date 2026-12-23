@@ -8,8 +8,8 @@ import '../MyVideos/my-videos.css'
 import './ai-status.css'
 
 const stages = {
-  offline: 'Worker ออฟไลน์',
-  unknown: 'Worker เชื่อมต่อแล้ว กำลังรอข้อมูลสถานะ',
+  offline: 'ระบบวิเคราะห์ AI ออฟไลน์',
+  unknown: 'เชื่อมต่อระบบ AI แล้ว กำลังรอข้อมูลสถานะ',
   loading: 'กำลังโหลดโมเดล',
   idle: 'พร้อมรับวิดีโอ',
   analyzing: 'กำลังวิเคราะห์วิดีโอ',
@@ -76,7 +76,7 @@ function ProcessingHistory({ historyTotal, latestHistoryId }) {
     <section className="dash-panel ai-history" aria-labelledby="ai-history-title">
       <header>
         <h2 id="ai-history-title">ประวัติการประมวลผล</h2>
-        {history && <small>{history.total.toLocaleString('th-TH')} คลิป</small>}
+        {history && <small>{history.total.toLocaleString('th-TH')} ไฟล์</small>}
       </header>
       {failed ? <p role="alert">โหลดประวัติไม่สำเร็จ กรุณาโหลดหน้าใหม่</p>
         : !videos ? <p role="status">กำลังโหลดประวัติ…</p>
@@ -154,11 +154,11 @@ export default function AIStatusPage() {
             <dl>
               {status.startedAt && <div><dt>เริ่มประมวลผล</dt><dd><time dateTime={status.startedAt}>{captureTime.format(new Date(status.startedAt))}</time></dd></div>}
               {status.device && <div><dt>อุปกรณ์ที่ใช้</dt><dd>{status.device}</dd></div>}
-              <div><dt>วิดีโอที่รอในคิว</dt><dd>{status.queued} คลิป</dd></div>
+              <div><dt>วิดีโอที่รอในคิว</dt><dd>{status.queued} ไฟล์</dd></div>
             </dl>
           </>}
       </section>
-      {status && <ProcessingHistory historyTotal={status.historyTotal} latestHistoryId={status.latestHistoryId} />}
+      {Boolean(status || error) && <ProcessingHistory historyTotal={status?.historyTotal} latestHistoryId={status?.latestHistoryId} />}
     </AppShell>
   )
 }

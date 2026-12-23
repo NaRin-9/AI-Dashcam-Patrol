@@ -9,7 +9,7 @@ test('mobile viewport renders bottom navigation, more menu drawer and risk cases
   await page.goto('/login')
   await page.locator('#username').fill(userName)
   await page.locator('#password').fill(userPassword)
-  await page.getByRole('button', { name: 'Sign in' }).click()
+  await page.getByRole('button', { name: 'เข้าสู่ระบบ' }).click()
   await expect(page).toHaveURL(/\/dashboard$/)
 
   // Bottom navigation bar on mobile (< 760px) exposes "เพิ่มเติม" drawer trigger
@@ -19,7 +19,7 @@ test('mobile viewport renders bottom navigation, more menu drawer and risk cases
 
   const moreDialog = page.getByRole('dialog', { name: 'เมนูเพิ่มเติม' })
   await expect(moreDialog).toBeVisible()
-  await expect(moreDialog.getByRole('link', { name: /วิดีโอของฉัน/ })).toBeVisible()
+  await expect(moreDialog.getByRole('link', { name: /วิดีโอสำรวจ/ })).toBeVisible()
   await moreDialog.getByRole('button', { name: 'ปิดเมนู' }).click()
   await expect(moreDialog).toHaveCount(0)
 

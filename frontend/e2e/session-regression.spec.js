@@ -35,5 +35,5 @@ test('missing refresh session redirects a protected page to login', async ({ pag
   await page.route('**/api/auth/refresh', route => route.fulfill({ status: 401, json: { error: 'session expired' } }))
   await page.goto('/my-videos')
   await expect(page).toHaveURL(/\/login$/)
-  await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'เข้าสู่ระบบ' })).toBeVisible()
 })

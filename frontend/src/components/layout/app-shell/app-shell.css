@@ -53,6 +53,15 @@
 
 @media (width > 760px) {
   .dash-top { height: var(--shell-header-height); }
+  .patrol-dashboard .dash-top {
+    grid-template-columns: minmax(0, 1fr) min(36%, 22rem);
+  }
+  .patrol-dashboard .dash-top[data-search="false"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .patrol-dashboard .dash-top .dash-account {
+    display: none;
+  }
 }
 .dash-top[data-search="false"] { grid-template-columns: minmax(0, 1fr) auto; }
 .dash-top-actions { display: contents; }
@@ -197,8 +206,8 @@
 }
 
 @media (min-width: 761px) and (max-width: 1100px) {
-  .dash-top[data-search="true"] {
-    grid-template-columns: minmax(0, 1fr) minmax(150px, 32%) auto;
+  .patrol-dashboard .dash-top[data-search="true"] {
+    grid-template-columns: minmax(0, 1fr) minmax(180px, 42%);
     gap: 10px;
     padding-inline: 18px;
   }

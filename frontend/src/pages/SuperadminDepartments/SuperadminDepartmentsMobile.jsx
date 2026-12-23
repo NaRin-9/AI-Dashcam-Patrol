@@ -96,7 +96,7 @@ export default function SuperadminDepartmentsMobile({
       accordion
       activeKey={activeKey}
       onChange={(keys) => setActiveKey(Array.isArray(keys) ? keys : keys ? [keys] : [])}
-      expandIconPosition="end"
+      expandIconPlacement="end"
       expandIcon={({ isActive }) => (
         <UserIcon
           name="chevronDown"

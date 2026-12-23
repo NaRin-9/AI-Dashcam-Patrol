@@ -50,6 +50,6 @@ describe('AppShell (Sidebar + AppHeader integration)', () => {
     fireEvent.click(screen.getByRole('button', { name: /เพิ่มเติม/ }))
     const dialog = screen.getByRole('dialog', { name: 'เมนูเพิ่มเติม' })
     expect(dialog).toBeTruthy()
-    expect(screen.getByRole('link', { name: /วิดีโอของฉัน/ }).getAttribute('href')).toBe('/my-videos')
+    expect(screen.getByRole('link', { name: /วิดีโอสำรวจ/ }).getAttribute('href')).toBe('/my-videos')
   })
 })

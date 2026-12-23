@@ -12,7 +12,7 @@ async function login(page, account) {
   await page.locator('#username').fill(account.username)
   await page.locator('#password').fill(account.password)
   const loginResp = page.waitForResponse((r) => r.url().endsWith('/api/auth/login'))
-  await page.getByRole('button', { name: 'Sign in' }).click()
+  await page.getByRole('button', { name: 'เข้าสู่ระบบ' }).click()
   expect((await loginResp).status()).toBe(200)
 }
 

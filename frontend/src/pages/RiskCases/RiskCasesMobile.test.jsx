@@ -46,7 +46,19 @@ describe('RiskCasesMobile', () => {
     expect(onSelect).toHaveBeenCalledWith(sampleCases[0])
   })
 
-  it('supports custom countLabel and hides the list when cases are empty', () => {
+  it('supports custom countLabel, handles missing coordinates safely, and hides the list when cases are empty', () => {
+    const { unmount } = render(
+      <RiskCasesMobile
+        cases={[{ id: 'RISK-NO-LOC', riskLevel: 'near', status: 'open', confirmedLocation: null, capturedAt: '2026-12-20T08:30:00Z' }]}
+        data={{ cases: [] }}
+        countLabel="งาน"
+        onSelect={vi.fn()}
+      />,
+    )
+    expect(screen.getByText('ยังไม่มีพิกัด')).toBeTruthy()
+    expect(screen.getAllByText('1 งาน').length).toBeGreaterThanOrEqual(2)
+    unmount()
+
     render(
       <RiskCasesMobile
         cases={[]}

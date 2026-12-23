@@ -121,7 +121,7 @@ export default function SuperadminDepartmentsPage() {
           <div>
             <h2>
               <UserIcon name="buildingComplex" size={24} />
-              <span>การจัดการแผนก (Department Management)</span>
+              <span>จัดการแผนก</span>
             </h2>
             <p>เพิ่ม ลบ แก้ไขแผนกต่างๆ ในสังกัดการไฟฟ้าส่วนภูมิภาค เพื่อผูกกับข้อมูลเจ้าหน้าที่</p>
           </div>

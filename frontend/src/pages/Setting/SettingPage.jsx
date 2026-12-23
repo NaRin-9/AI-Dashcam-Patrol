@@ -2,6 +2,7 @@ import { Bell, ChevronLeft, Monitor, Moon, Shield, Sun } from 'lucide-react'
 import AppShell from '@/components/layout/app-shell/AppShell'
 import { useAppearance } from '@/contexts/AppearanceContext'
 import { useAuth } from '@/contexts/AuthContext'
+import useMediaQuery from '@/hooks/useMediaQuery'
 import { Link } from '@/routes/router'
 import AccountSecurity, { ChangePassword } from './AccountSecurity'
 import NotificationSettings from './NotificationSettings'
@@ -75,7 +76,7 @@ function AppearanceSettings() {
 const categories = [
   { to: '/settings/appearance', title: 'การแสดงผล', description: 'ธีมและขนาดตัวอักษร', Icon: Monitor },
   { to: '/settings/security', title: 'บัญชีและความปลอดภัย', description: 'รหัสผ่านและความปลอดภัย', Icon: Shield },
-  { to: '/settings/notifications', title: 'การแจ้งเตือน', description: 'ตั้งค่าการแจ้งเตือนวิดีโอ', Icon: Bell },
+  { to: '/settings/notifications', title: 'การแจ้งเตือน', description: 'จัดการการรับแจ้งเตือนจากระบบ', Icon: Bell },
 ]
 
 function SettingsMenu() {
@@ -87,10 +88,10 @@ function SettingsMenu() {
   )
 }
 
-const settingsBack = { to: '/settings', label: 'กลับหน้าตั้งค่า' }
+const settingsBack = { to: '/settings', label: 'กลับหน้าการตั้งค่า' }
 const securityBack = { to: '/settings/security', label: 'กลับหน้าบัญชีและความปลอดภัย' }
 const sections = {
-  home: { title: 'ตั้งค่า', Content: SettingsMenu },
+  home: { title: 'การตั้งค่า', Content: SettingsMenu },
   appearance: { title: 'การแสดงผล', Content: AppearanceSettings, backLink: settingsBack },
   security: { title: 'บัญชีและความปลอดภัย', Content: AccountSecurity, backLink: settingsBack },
   notifications: { title: 'การแจ้งเตือน', Content: NotificationSettings, backLink: settingsBack },
@@ -99,10 +100,11 @@ const sections = {
 
 export default function SettingPage({ section }) {
   const { title, Content, backLink } = sections[section]
+  const isMobile = useMediaQuery('(max-width: 760px)')
 
   return (
     <AppShell activePage="settings" title={title} backLink={backLink}>
-      {backLink && (
+      {backLink && !isMobile && (
         <Link className="settings-back" to={backLink.to}>
           <ChevronLeft size={16} aria-hidden="true" /> {backLink.label}
         </Link>

@@ -16,8 +16,8 @@ const personalFields = [
 ]
 
 const contactFields = [
-  { key: 'officePhone', label: 'โทรศัพท์', type: 'tel', autoComplete: 'work tel', maxLength: 64 },
-  { key: 'mobilePhone', label: 'มือถือ', type: 'tel', autoComplete: 'mobile tel', maxLength: 64 },
+  { key: 'officePhone', label: 'เบอร์โทรศัพท์สำนักงาน', type: 'tel', autoComplete: 'work tel', maxLength: 64 },
+  { key: 'mobilePhone', label: 'เบอร์โทรศัพท์มือถือ', type: 'tel', autoComplete: 'mobile tel', maxLength: 64 },
   { key: 'email', label: 'อีเมล', type: 'email', autoComplete: 'email', maxLength: 255 },
 ]
 

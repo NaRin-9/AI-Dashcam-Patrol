@@ -17,24 +17,24 @@ const OTP_LENGTH = 6;
 function formatResetError(err) {
   const message = (err?.message || '').toLowerCase();
   if (message.includes('user not found') || message.includes('invalid user')) {
-    return 'No account found matching that email address.';
+    return 'ไม่พบบัญชีที่ตรงกับอีเมลนี้';
   }
   if (message.includes('too many invalid attempts')) {
-    return 'Too many invalid attempts. Please request a new verification code.';
+    return 'กรอกรหัสผิดเกินจำนวนครั้งที่กำหนด กรุณาขอรหัสยืนยันใหม่';
   }
   if (message.includes('please wait before requesting')) {
-    return 'Please wait a moment before requesting a new verification code.';
+    return 'กรุณารอสักครู่ก่อนขอรหัสยืนยันใหม่';
   }
   if (message.includes('reset session expired') || message.includes('invalid reset token')) {
-    return 'Your reset session has expired. Please request a new verification code.';
+    return 'เซสชันรีเซ็ตรหัสผ่านหมดอายุ กรุณาขอรหัสยืนยันใหม่';
   }
   if (message.includes('invalid otp') || message.includes('invalid code') || message.includes('expired')) {
-    return 'The verification code is invalid or has expired.';
+    return 'รหัสยืนยันไม่ถูกต้องหรือหมดอายุแล้ว';
   }
   if (message.includes('deactivated')) {
-    return 'This account has been deactivated. Please contact support.';
+    return 'บัญชีนี้ถูกปิดการใช้งาน กรุณาติดต่อผู้ดูแลระบบ';
   }
-  return err?.message || 'Unable to reset password. Please try again.';
+  return err?.message || 'ไม่สามารถรีเซ็ตรหัสผ่านได้ กรุณาลองใหม่อีกครั้ง';
 }
 
 export default function ResetPasswordPage() {
@@ -116,7 +116,7 @@ export default function ResetPasswordPage() {
     if (isSendingOtp || cooldown > 0) return;
 
     const next = {};
-    if (!/^\S+@\S+\.\S+$/.test(values.email.trim())) next.email = 'Enter a valid email address';
+    if (!/^\S+@\S+\.\S+$/.test(values.email.trim())) next.email = 'กรุณากรอกอีเมลให้ถูกต้อง';
 
     setErrors(next);
     if (Object.keys(next).length) return;
@@ -148,7 +148,7 @@ export default function ResetPasswordPage() {
 
     const otpCode = otpDigits.join('');
     const next = {};
-    if (otpCode.length < OTP_LENGTH) next.otp = 'Please enter the 6-digit verification code';
+    if (otpCode.length < OTP_LENGTH) next.otp = 'กรุณากรอกรหัสยืนยัน 6 หลัก';
 
     setErrors(next);
     if (Object.keys(next).length) return;
@@ -179,10 +179,10 @@ export default function ResetPasswordPage() {
 
     const next = {};
     if (values.password.length < MIN_PASSWORD) {
-      next.password = `Must be at least ${MIN_PASSWORD} characters`;
+      next.password = `รหัสผ่านต้องมีอย่างน้อย ${MIN_PASSWORD} ตัวอักษร`;
     }
     if (values.confirm !== values.password) {
-      next.confirm = 'Passwords do not match';
+      next.confirm = 'รหัสผ่านไม่ตรงกัน';
     }
 
     setErrors(next);
@@ -743,7 +743,7 @@ export default function ResetPasswordPage() {
               {step === 1 ? (
                 <Link to="/login" className="back-btn">
                   <ArrowLeft size={16} />
-                  <span>Back to sign in</span>
+                  <span>กลับไปหน้าเข้าสู่ระบบ</span>
                 </Link>
               ) : (
                 <button
@@ -759,10 +759,10 @@ export default function ResetPasswordPage() {
                   }}
                 >
                   <ArrowLeft size={16} />
-                  <span>Change email</span>
+                  <span>เปลี่ยนอีเมล</span>
                 </button>
               )}
-              <span className="step-pill">Step {step} of 3</span>
+              <span className="step-pill">ขั้นตอนที่ {step} จาก 3</span>
             </div>
           )}
 
@@ -773,26 +773,26 @@ export default function ResetPasswordPage() {
 
             <h1 className="card-title">
               {isSuccess
-                ? 'Password updated'
+                ? 'เปลี่ยนรหัสผ่านสำเร็จ'
                 : step === 1
-                ? 'Reset your password'
+                ? 'รีเซ็ตรหัสผ่าน'
                 : step === 2
-                ? 'Check your email'
-                : 'Set new password'}
+                ? 'ยืนยันรหัส OTP'
+                : 'ตั้งรหัสผ่านใหม่'}
             </h1>
 
             <p className="card-subtitle">
               {isSuccess ? (
-                'Your password has been changed successfully. You can now sign in with your new credentials.'
+                'เปลี่ยนรหัสผ่านเรียบร้อยแล้ว คุณสามารถเข้าสู่ระบบด้วยรหัสผ่านใหม่ได้ทันที'
               ) : step === 1 ? (
-                'Enter your registered email address to receive a 6-digit verification code.'
+                'กรอกอีเมลที่ลงทะเบียนไว้เพื่อรับรหัสยืนยัน 6 หลัก'
               ) : step === 2 ? (
                 <>
-                  If an active account exists for this email, we’ll send a 6-digit code to <strong>{values.email}</strong>
+                  หากอีเมลนี้มีบัญชีที่ใช้งานอยู่ ระบบจะส่งรหัสยืนยัน 6 หลักไปที่ <strong>{values.email}</strong>
                 </>
               ) : (
                 <>
-                  Create a new password for <strong>{values.email}</strong>
+                  กำหนดรหัสผ่านใหม่สำหรับบัญชี <strong>{values.email}</strong>
                 </>
               )}
             </p>
@@ -810,20 +810,20 @@ export default function ResetPasswordPage() {
               className="submit-btn"
               onClick={() => navigate('/login', { replace: true })}
             >
-              Continue to sign in
+              ไปหน้าเข้าสู่ระบบ
             </button>
           ) : step === 1 ? (
             <form onSubmit={handleSendOtp} noValidate>
               <div className="field-group">
                 <label htmlFor="email" className="field-label">
-                  Email address
+                  อีเมล
                 </label>
                 <input
                   id="email"
                   name="email"
                   type="email"
                   autoComplete="email"
-                  placeholder="name@company.com"
+                  placeholder="name@pea.co.th"
                   value={values.email}
                   onChange={onChange}
                   className={`glass-input ${errors.email ? 'has-error' : ''}`}
@@ -833,14 +833,14 @@ export default function ResetPasswordPage() {
 
               <button type="submit" className="submit-btn" disabled={isSendingOtp}>
                 {isSendingOtp && <span className="btn-spinner" />}
-                {isSendingOtp ? 'Sending code...' : 'Send verification code'}
+                {isSendingOtp ? 'กำลังส่งรหัส...' : 'ส่งรหัสยืนยัน'}
               </button>
             </form>
           ) : step === 2 ? (
             <form onSubmit={handleVerifyOtp} noValidate>
               <div className="field-group">
                 <div className="field-label-row">
-                  <label className="field-label">Verification code</label>
+                  <label className="field-label">รหัสยืนยัน 6 หลัก</label>
                   <button
                     type="button"
                     onClick={() => handleSendOtp()}
@@ -848,10 +848,10 @@ export default function ResetPasswordPage() {
                     className="resend-link"
                   >
                     {isSendingOtp
-                      ? 'Sending...'
+                      ? 'กำลังส่ง...'
                       : cooldown > 0
-                      ? `Resend in ${cooldown}s`
-                      : 'Resend code'}
+                      ? `ส่งรหัสใหม่ใน ${cooldown} วินาที`
+                      : 'ส่งรหัสอีกครั้ง'}
                   </button>
                 </div>
 
@@ -863,7 +863,7 @@ export default function ResetPasswordPage() {
                       type="text"
                       inputMode="numeric"
                       maxLength={1}
-                      aria-label={`Digit ${index + 1}`}
+                      aria-label={`หลักที่ ${index + 1}`}
                       value={digit}
                       onChange={(e) => handleOtpChange(index, e.target.value)}
                       onKeyDown={(e) => handleOtpKeyDown(index, e)}
@@ -876,7 +876,7 @@ export default function ResetPasswordPage() {
 
               <button type="submit" className="submit-btn" disabled={isLoading}>
                 {isLoading && <span className="btn-spinner" />}
-                {isLoading ? 'Verifying code...' : 'Verify code'}
+                {isLoading ? 'กำลังตรวจสอบ...' : 'ยืนยันรหัส'}
               </button>
             </form>
           ) : (
@@ -884,7 +884,7 @@ export default function ResetPasswordPage() {
 
               <div className="field-group">
                 <label htmlFor="password" className="field-label">
-                  New password
+                  รหัสผ่านใหม่
                 </label>
                 <div className="password-wrapper">
                   <input
@@ -892,7 +892,7 @@ export default function ResetPasswordPage() {
                     name="password"
                     type={showPassword ? 'text' : 'password'}
                     autoComplete="new-password"
-                    placeholder="Enter new password"
+                    placeholder="กรอกรหัสผ่านใหม่"
                     value={values.password}
                     onChange={onChange}
                     className={`glass-input ${errors.password ? 'has-error' : ''}`}
@@ -900,7 +900,7 @@ export default function ResetPasswordPage() {
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    aria-label={showPassword ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'}
                     className="eye-btn"
                   >
                     {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -911,7 +911,7 @@ export default function ResetPasswordPage() {
 
               <div className="field-group">
                 <label htmlFor="confirm" className="field-label">
-                  Confirm new password
+                  ยืนยันรหัสผ่านใหม่
                 </label>
                 <div className="password-wrapper">
                   <input
@@ -919,7 +919,7 @@ export default function ResetPasswordPage() {
                     name="confirm"
                     type={showConfirm ? 'text' : 'password'}
                     autoComplete="new-password"
-                    placeholder="Re-enter new password"
+                    placeholder="กรอกรหัสผ่านใหม่อีกครั้ง"
                     value={values.confirm}
                     onChange={onChange}
                     className={`glass-input ${errors.confirm ? 'has-error' : ''}`}
@@ -927,7 +927,7 @@ export default function ResetPasswordPage() {
                   <button
                     type="button"
                     onClick={() => setShowConfirm(!showConfirm)}
-                    aria-label={showConfirm ? 'Hide password' : 'Show password'}
+                    aria-label={showConfirm ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'}
                     className="eye-btn"
                   >
                     {showConfirm ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -938,18 +938,18 @@ export default function ResetPasswordPage() {
                 <div className="rules-list">
                   <span className={`rule-item ${hasMinLength ? 'is-valid' : ''}`}>
                     {hasMinLength ? <Check size={13} /> : <ShieldCheck size={13} />}
-                    At least {MIN_PASSWORD} characters
+                    อย่างน้อย {MIN_PASSWORD} ตัวอักษร
                   </span>
                   <span className={`rule-item ${isPasswordMatched ? 'is-valid' : ''}`}>
                     {isPasswordMatched ? <Check size={13} /> : <ShieldCheck size={13} />}
-                    Passwords match
+                    รหัสผ่านตรงกัน
                   </span>
                 </div>
               </div>
 
               <button type="submit" className="submit-btn" disabled={isLoading}>
                 {isLoading && <span className="btn-spinner" />}
-                {isLoading ? 'Updating password...' : 'Reset password'}
+                {isLoading ? 'กำลังบันทึกรหัสผ่าน...' : 'ตั้งรหัสผ่านใหม่'}
               </button>
             </form>
           )}

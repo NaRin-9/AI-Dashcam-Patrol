@@ -18,7 +18,7 @@ it('advances an open case without a photo', async () => {
 it('requires a photo before marking a case resolved', () => {
   const onStatusChange = vi.fn()
   render(<RiskDetails riskCase={{ ...riskCase, status: 'in_progress' }} onStatusChange={onStatusChange} />)
-  fireEvent.click(screen.getByRole('button', { name: 'ดำเนินการแล้ว' }))
+  fireEvent.click(screen.getByRole('button', { name: 'ส่งตรวจรับงาน' }))
   expect(screen.getByRole('alert').textContent).toContain('กรุณาถ่ายหรือเลือกภาพ')
   expect(onStatusChange).not.toHaveBeenCalled()
 })

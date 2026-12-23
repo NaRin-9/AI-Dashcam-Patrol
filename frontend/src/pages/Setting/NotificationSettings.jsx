@@ -15,7 +15,7 @@ export default function NotificationSettings() {
     try {
       await updateVideoUploadPreference(enabled)
     } catch {
-      setError('notifySaveError')
+      setError('บันทึกการตั้งค่าการแจ้งเตือนไม่สำเร็จ กรุณาลองอีกครั้ง')
     } finally {
       setSaving(false)
     }

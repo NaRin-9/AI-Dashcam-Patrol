@@ -52,7 +52,7 @@ export default function UserFormModal({
 
           <div className="admin-form-grid">
             <div className="admin-form-group">
-              <label htmlFor="user-first-name">ชื่อจริง (First Name)</label>
+              <label htmlFor="user-first-name">ชื่อจริง</label>
               <input
                 id="user-first-name"
                 type="text"
@@ -62,7 +62,7 @@ export default function UserFormModal({
               />
             </div>
             <div className="admin-form-group">
-              <label htmlFor="user-last-name">นามสกุล (Last Name)</label>
+              <label htmlFor="user-last-name">นามสกุล</label>
               <input
                 id="user-last-name"
                 type="text"
@@ -74,7 +74,7 @@ export default function UserFormModal({
           </div>
 
           <div className="admin-form-group">
-            <label htmlFor="user-department">แผนก (Department)</label>
+            <label htmlFor="user-department">แผนก</label>
             <select
               id="user-department"
               value={formData.departmentId}
@@ -88,7 +88,7 @@ export default function UserFormModal({
           </div>
 
           <div className="admin-form-group">
-            <label htmlFor="user-username">ชื่อผู้ใช้งาน (Username) *</label>
+            <label htmlFor="user-username">ชื่อผู้ใช้งาน *</label>
             <input
               id="user-username"
               type="text"
@@ -102,7 +102,7 @@ export default function UserFormModal({
           </div>
 
           <div className="admin-form-group">
-            <label htmlFor="user-email">อีเมล (Email) *</label>
+            <label htmlFor="user-email">อีเมล *</label>
             <input
               id="user-email"
               type="email"
@@ -115,7 +115,7 @@ export default function UserFormModal({
 
           {!isEdit && (
             <div className="admin-form-group">
-              <label htmlFor="user-password">รหัสผ่าน (Password) * (อย่างน้อย 8 ตัวอักษร)</label>
+              <label htmlFor="user-password">รหัสผ่าน * (อย่างน้อย 8 ตัวอักษร)</label>
               <div className="admin-password-field">
                 <input
                   id="user-password"
@@ -138,15 +138,15 @@ export default function UserFormModal({
           )}
 
           <div className="admin-form-group">
-            <label htmlFor="user-role">บทบาท (Role) *</label>
+            <label htmlFor="user-role">บทบาท *</label>
             <select
               id="user-role"
               value={formData.roleId}
               onChange={(e) => onChange({ ...formData, roleId: Number(e.target.value) })}
             >
-              <option value={1}>User (ผู้ใช้งานทั่วไป)</option>
-              <option value={2}>Admin (ผู้ดูแลระบบ)</option>
-              <option value={3}>Super Admin (ผู้ดูแลระบบสูงสุด)</option>
+              <option value={1}>ผู้ใช้งาน (User)</option>
+              <option value={2}>ผู้ดูแลระบบ (Admin)</option>
+              <option value={3}>ผู้ดูแลระบบสูงสุด (Super Admin)</option>
             </select>
           </div>
 
@@ -158,7 +158,7 @@ export default function UserFormModal({
                 checked={formData.isActive}
                 onChange={(e) => onChange({ ...formData, isActive: e.target.checked })}
               />
-              <label htmlFor="user-is-active">เปิดใช้งานบัญชีนี้ (Active)</label>
+              <label htmlFor="user-is-active">เปิดใช้งานบัญชีนี้</label>
             </div>
           )}
         </div>

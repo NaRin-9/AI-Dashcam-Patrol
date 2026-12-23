@@ -21,17 +21,17 @@ it('keeps the latest event when the initial load finishes last', async () => {
   }] })
   render(<NotificationsPage />)
   await act(async () => { window.dispatchEvent(new CustomEvent('notification-updated')) })
-  const link = await screen.findByRole('link', { name: 'เปิดรายการรอตรวจสอบ · test.mp4' })
+  const link = await screen.findByRole('link', { name: 'เปิดตรวจสอบผล AI · test.mp4' })
   await act(async () => { initial.resolve({ items: [] }) })
   expect(link.isConnected).toBe(true)
 })
 
 it('labels notifications by their actual destination and separates cases from videos', async () => {
   const cases = [
-    ['pending', '/case-reviews?case=A', 'งานรอตรวจรับ', 'risk'],
+    ['pending', '/case-reviews?case=A', 'ตรวจรับงานแก้ไข', 'risk'],
     ['approved', '/risk-cases?case=B', 'รายการจุดเสี่ยง', 'risk'],
     ['rework', '/risk-cases?case=C', 'รายการจุดเสี่ยง', 'risk'],
-    ['processed', '/reviews', 'รายการรอตรวจสอบ', 'video'],
+    ['processed', '/reviews', 'ตรวจสอบผล AI', 'video'],
     ['queued', '/my-videos?video=D', 'รายการวิดีโอ', 'video'],
   ]
   apiGet.mockResolvedValue({ items: cases.map(([kind, path]) => ({
@@ -55,6 +55,6 @@ it('sorts newest first, filters by search, and persists read state', async () =>
   expect(links.map((link) => link.getAttribute('aria-label'))).toEqual(['เปิดรายการวิดีโอ · new.mp4', 'เปิดรายการวิดีโอ · old.mp4'])
   fireEvent.change(screen.getByLabelText('Search notifications'), { target: { value: 'NEW' } })
   expect(screen.getAllByRole('link')).toHaveLength(1)
-  fireEvent.click(screen.getByRole('button', { name: 'ทำเครื่องหมายว่าอ่าน' }))
+  fireEvent.click(screen.getByRole('button', { name: 'อ่านแล้ว' }))
   expect(JSON.parse(localStorage.getItem('pea-patrol:read-notifications:tester'))).toContain('new')
 })

@@ -44,7 +44,7 @@ async function login(page, username, password) {
   await page.locator('#username').fill(username)
   await page.locator('#password').fill(password)
   const loginResponse = page.waitForResponse(response => response.url().endsWith('/api/auth/login'))
-  await page.getByRole('button', { name: 'Sign in' }).click()
+  await page.getByRole('button', { name: 'เข้าสู่ระบบ' }).click()
   return loginResponse
 }
 

@@ -21,7 +21,7 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.resetAllMocks() })
 
 it('uses the selected evidence time and falls back to the event time', () => {
   expect(screen.getByText(/เวลา 12.3 วินาที/)).toBeTruthy()
-  fireEvent.click(screen.getByText(/ซ้อนเสา/))
+  fireEvent.click(screen.getByText(/ภาพเสาไฟฟ้า/))
   expect(screen.getByText(/เวลา 15.6 วินาที/)).toBeTruthy()
   fireEvent.click(screen.getByText(/เฟรม #2 /))
   expect(screen.getByText(/เวลา 9.0 วินาที/)).toBeTruthy()
@@ -39,9 +39,10 @@ it.each([true, false])('locks the selection while saving and recovers, success=%
   apiPost.mockReturnValueOnce(save.promise)
   if (success) apiGet.mockResolvedValue({ items: [second] })
   fireEvent.click(screen.getByText('ไม่ใช่จุดเสี่ยง'))
+  fireEvent.click(screen.getByText('ยืนยันว่าไม่ใช่จุดเสี่ยง'))
   fireEvent.click(screen.getByText(/เฟรม #2 /))
   fireEvent.click(screen.getByLabelText('ปิดรายละเอียดเฟรม'))
-  fireEvent.click(screen.getByText(/ซ้อนเสา/))
+  fireEvent.click(screen.getByText(/ภาพเสาไฟฟ้า/))
   expect(screen.getByText('ตรวจสอบเฟรม #1')).toBeTruthy()
   expect(screen.getByText(/เวลา 12.3 วินาที/)).toBeTruthy()
   await act(async () => { if (success) save.resolve({}); else save.reject(new Error('save failed')) })
@@ -57,6 +58,7 @@ it('does not restore a reviewed frame when an older list response arrives late',
   window.dispatchEvent(new CustomEvent('notification-updated', { detail: 'video:b:processed' }))
   apiPost.mockResolvedValueOnce({})
   fireEvent.click(screen.getByText('ไม่ใช่จุดเสี่ยง'))
+  fireEvent.click(screen.getByText('ยืนยันว่าไม่ใช่จุดเสี่ยง'))
   await screen.findByText('1 รายการ')
   await act(async () => { pending.resolve({ items: [first, second] }) })
   expect(screen.queryByText(/เฟรม #1/)).toBeNull()
@@ -80,12 +82,19 @@ it('disables confirmation when coordinates are whitespace or out of range', asyn
 
   fireEvent.change(latInput, { target: { value: '13.75' } })
   expect(confirmButton().disabled).toBe(false)
+  expect(screen.getByRole('link', { name: /ดูตำแหน่งบนแผนที่/ })).toBeTruthy()
 })
 
-it('sends the rejected decision for the selected frame', async () => {
+it('requires confirming rejection before sending the rejected decision', async () => {
   apiGet.mockResolvedValue({ items: [second] })
   apiPost.mockResolvedValue({})
   fireEvent.click(screen.getByText('ไม่ใช่จุดเสี่ยง'))
+  expect(apiPost).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByText('ยกเลิก'))
+  expect(screen.getByText('ไม่ใช่จุดเสี่ยง')).toBeTruthy()
+
+  fireEvent.click(screen.getByText('ไม่ใช่จุดเสี่ยง'))
+  fireEvent.click(screen.getByText('ยืนยันว่าไม่ใช่จุดเสี่ยง'))
   await screen.findByText('1 รายการ')
   expect(apiPost).toHaveBeenCalledWith('/reviews/1/decision', { decision: 'rejected', note: '' })
 })

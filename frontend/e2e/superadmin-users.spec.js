@@ -11,7 +11,7 @@ async function login(page, account) {
   await page.locator('#username').fill(account.username)
   await page.locator('#password').fill(account.password)
   const loginResponse = page.waitForResponse(response => response.url().endsWith('/api/auth/login'))
-  await page.getByRole('button', { name: 'Sign in' }).click()
+  await page.getByRole('button', { name: 'เข้าสู่ระบบ' }).click()
   return loginResponse
 }
 
@@ -75,7 +75,7 @@ test('superadmin creates, edits and suspends a user account', async ({ page, bro
 
     const row = page.getByRole('row').filter({ hasText: username })
     await expect(row).toBeVisible()
-    await expect(row).toContainText('Active')
+    await expect(row).toContainText('ใช้งานอยู่')
     await expectLoginAllowed()
 
     // Edit
@@ -90,14 +90,14 @@ test('superadmin creates, edits and suspends a user account', async ({ page, bro
     await page.getByRole('button', { name: 'บันทึกการแก้ไข' }).click()
     const suspendedRow = page.getByRole('row').filter({ hasText: username })
     await expect(suspendedRow).toBeVisible()
-    await expect(suspendedRow).toContainText('Inactive')
+    await expect(suspendedRow).toContainText('ปิดใช้งาน')
     await expectLoginBlocked()
 
     // Reactivate: superadmin can re-enable the suspended account and login works again.
     await openActions(page, username, 'แก้ไข')
     await page.locator('#user-is-active').check()
     await page.getByRole('button', { name: 'บันทึกการแก้ไข' }).click()
-    await expect(page.getByRole('row').filter({ hasText: username })).toContainText('Active')
+    await expect(page.getByRole('row').filter({ hasText: username })).toContainText('ใช้งานอยู่')
     await expectLoginAllowed()
   } finally {
     // The app only soft-deletes users, so remove the test account from the

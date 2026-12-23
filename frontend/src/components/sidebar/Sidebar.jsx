@@ -21,12 +21,12 @@ const patrolGroupItems = [
   { page: 'cases', path: '/risk-cases', icon: 'pin', label: 'รายการจุดเสี่ยง' },
 ]
 
-const myVideosItem = { page: 'videos', path: '/my-videos', icon: 'video', label: 'วิดีโอของฉัน' }
-const adminVideosItem = { ...myVideosItem, label: 'วิดีโอของฉัน' }
+const myVideosItem = { page: 'videos', path: '/my-videos', icon: 'video', label: 'วิดีโอสำรวจ' }
+const adminVideosItem = { ...myVideosItem, label: 'จัดการวิดีโอทั้งหมด' }
 const aiStatusItem = { page: 'ai-status', path: '/ai-status', icon: 'cpu', label: 'สถานะ AI' }
 const notificationsItem = { page: 'notifications', path: '/notifications', icon: 'notifications', label: 'การแจ้งเตือน' }
-const reviewsItem = { page: 'reviews', path: '/reviews', icon: 'scanSearch', label: 'รายการรอตรวจสอบ' }
-const caseReviewsItem = { page: 'case-reviews', path: '/case-reviews', icon: 'clipboardCheck', label: 'งานรอตรวจรับ' }
+const reviewsItem = { page: 'reviews', path: '/reviews', icon: 'scanSearch', label: 'ตรวจสอบผล AI' }
+const caseReviewsItem = { page: 'case-reviews', path: '/case-reviews', icon: 'clipboardCheck', label: 'ตรวจรับงานแก้ไข' }
 const settingItem = { page: 'settings', path: '/settings', icon: 'settings', label: 'การตั้งค่า' }
 
 const superadminGroupItems = [
@@ -103,6 +103,7 @@ export default function Sidebar({ activePage, className = '' }) {
   const [accountOpen, setAccountOpen] = useState(false)
   const [moreOpen, setMoreOpen] = useState(false)
   const [pendingReviews, setPendingReviews] = useState(0)
+  const [pendingCaseReviews, setPendingCaseReviews] = useState(0)
   const rootRef = useRef(null)
   const accountRef = useRef(null)
   const moreTriggerRef = useRef(null)
@@ -135,27 +136,37 @@ export default function Sidebar({ activePage, className = '' }) {
   }, [railExpanded])
 
   useEffect(() => {
-    if (!isAdmin || hasSideRail) return undefined
+    if (!isAdmin) return undefined
     let request
     function refreshReviews() {
       request?.abort()
       request = new AbortController()
       const { signal } = request
-      apiGet('/reviews', { signal })
-        .then(({ items }) => { if (!signal.aborted) setPendingReviews(items?.length ?? 0) })
+      Promise.resolve(apiGet('/reviews', { signal }))
+        .then((res) => { if (!signal.aborted && res) setPendingReviews(res.items?.length ?? 0) })
+        .catch(() => {})
+      Promise.resolve(apiGet('/risk-cases', { signal }))
+        .then((res) => {
+          if (!signal.aborted && res) {
+            const count = (res.cases ?? []).filter((item) => item.reviewStatus === 'pending').length
+            setPendingCaseReviews(count)
+          }
+        })
         .catch(() => {})
     }
     refreshReviews()
     window.addEventListener('reviews-updated', refreshReviews)
+    window.addEventListener('case-reviews-updated', refreshReviews)
     window.addEventListener('notification-updated', refreshReviews)
     window.addEventListener('focus', refreshReviews)
     return () => {
       request.abort()
       window.removeEventListener('reviews-updated', refreshReviews)
+      window.removeEventListener('case-reviews-updated', refreshReviews)
       window.removeEventListener('notification-updated', refreshReviews)
       window.removeEventListener('focus', refreshReviews)
     }
-  }, [isAdmin, hasSideRail])
+  }, [isAdmin])
 
   useEffect(() => {
     if (!accountOpen) return undefined
@@ -232,7 +243,22 @@ export default function Sidebar({ activePage, className = '' }) {
   const initial = displayName.slice(0, 1).toUpperCase()
   const groupHasActive = navConfig.group.items.some((item) => item.page === activePage)
 
+  function getBadgeCount(page) {
+    if (page === 'notifications') return unreadCount
+    if (page === 'reviews') return pendingReviews
+    if (page === 'case-reviews') return pendingCaseReviews
+    return 0
+  }
+
+  function getBadgeLabel(page, count) {
+    if (page === 'notifications') return `${count} การแจ้งเตือนใหม่`
+    if (page === 'reviews') return `${count} เฟรมรอตรวจสอบ`
+    if (page === 'case-reviews') return `${count} งานรอตรวจรับ`
+    return `${count} รายการ`
+  }
+
   function renderNavLink({ page, path, icon, label }) {
+    const badgeCount = getBadgeCount(page)
     return (
       <Link
         key={page}
@@ -244,14 +270,9 @@ export default function Sidebar({ activePage, className = '' }) {
       >
         <span className="sidebar-link-icon">
           <UserIcon name={icon} size={18} />
-          {page === 'notifications' && unreadCount > 0 && (
-            <span className="sidebar-notification-badge" aria-label={`${unreadCount} การแจ้งเตือนใหม่`}>
-              {unreadCount > 99 ? '99+' : unreadCount}
-            </span>
-          )}
-          {page === 'reviews' && pendingReviews > 0 && (
-            <span className="sidebar-notification-badge sidebar-review-badge" aria-label={`${pendingReviews} เฟรมรอตรวจสอบ`}>
-              {pendingReviews > 99 ? '99+' : pendingReviews}
+          {badgeCount > 0 && (
+            <span className="sidebar-notification-badge" aria-label={getBadgeLabel(page, badgeCount)}>
+              {badgeCount > 99 ? '99+' : badgeCount}
             </span>
           )}
         </span>
@@ -326,16 +347,24 @@ export default function Sidebar({ activePage, className = '' }) {
                 </UiButton>
                 {groupOpen && (
                   <div className="sidebar-group-items" id={groupPanelId}>
-                    {navConfig.group.items.map((item) => (
-                      <Link
-                        key={item.page}
-                        to={item.path}
-                        className="sidebar-sublink"
-                        aria-current={activePage === item.page ? 'page' : undefined}
-                      >
-                        <span>{item.label}</span>
-                      </Link>
-                    ))}
+                    {navConfig.group.items.map((item) => {
+                      const subBadge = getBadgeCount(item.page)
+                      return (
+                        <Link
+                          key={item.page}
+                          to={item.path}
+                          className="sidebar-sublink"
+                          aria-current={activePage === item.page ? 'page' : undefined}
+                        >
+                          <span>{item.label}</span>
+                          {subBadge > 0 && (
+                            <span className="sidebar-sublink-badge" aria-label={getBadgeLabel(item.page, subBadge)}>
+                              {subBadge > 99 ? '99+' : subBadge}
+                            </span>
+                          )}
+                        </Link>
+                      )
+                    })}
                   </div>
                 )}
               </div>
@@ -362,7 +391,7 @@ export default function Sidebar({ activePage, className = '' }) {
             </Link>
             {!flatMobileItems.some((item) => item.path === '/settings') && (
               <Link to="/settings" className="sidebar-mobile-more-link" onClick={() => setMoreOpen(false)} aria-current={activePage === 'settings' ? 'page' : undefined}>
-                <UserIcon name="settings" size={19} /><span>ตั้งค่า</span>
+                <UserIcon name="settings" size={19} /><span>การตั้งค่า</span>
               </Link>
             )}
             <UiButton unstyled type="button" className="sidebar-mobile-more-link" onClick={logout}>
@@ -382,7 +411,7 @@ export default function Sidebar({ activePage, className = '' }) {
                 </div>
                 <div className="sidebar-account-actions">
                   <Link to="/profile" onClick={() => setAccountOpen(false)}>โปรไฟล์</Link>
-                  <Link to="/settings" onClick={() => setAccountOpen(false)}>ตั้งค่า</Link>
+                  <Link to="/settings" onClick={() => setAccountOpen(false)}>การตั้งค่า</Link>
                   <UiButton unstyled type="button" onClick={() => { setAccountOpen(false); logout() }}>
                     <UserIcon name="logout" size={16} />
                     <span>ออกจากระบบ</span>

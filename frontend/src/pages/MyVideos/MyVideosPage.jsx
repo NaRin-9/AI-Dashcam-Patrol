@@ -121,7 +121,7 @@ export default function MyVideosPage() {
   return (
     <AppShell
       activePage="videos"
-      title={isAdmin ? 'สถานะวิดีโอทั้งหมด' : 'วิดีโอของฉันและผู้ดูแล'}
+      title={isAdmin ? 'จัดการวิดีโอทั้งหมด' : 'วิดีโอสำรวจ'}
       query={query}
       onQueryChange={setQuery}
     >
@@ -132,7 +132,12 @@ export default function MyVideosPage() {
             <VideoUpload onUploaded={refresh} userId={user?.id} />
           </header>
           {loading && <p className="dash-empty" role="status">กำลังโหลดสถานะวิดีโอ…</p>}
-          {!loading && result.error && <p className="dash-empty" role="alert">โหลดรายการวิดีโอไม่สำเร็จ กรุณาลองโหลดหน้าใหม่</p>}
+          {!loading && result.error && (
+            <p className="dash-empty" role="alert">
+              โหลดรายการวิดีโอไม่สำเร็จ{' '}
+              <UiButton unstyled type="button" onClick={refresh}>ลองอีกครั้ง</UiButton>
+            </p>
+          )}
           {linkedVideoMissing && <p className="dash-empty" role="status">ไม่พบวิดีโอจากการแจ้งเตือนนี้</p>}
           {!loading && !result.error && !visible.length && (
             <p className="dash-empty">{term ? 'ไม่พบวิดีโอที่ตรงกับชื่อไฟล์นี้' : 'ยังไม่มีวิดีโอที่อัปโหลด'}</p>

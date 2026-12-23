@@ -41,8 +41,8 @@ it('filters visible map cases by header search query and shows result status', (
   useSurvey.mockReturnValue({
     data: {
       cases: [
-        { id: 'RISK-C1', riskLevel: 'touching' },
-        { id: 'RISK-C2', riskLevel: 'near' },
+        { id: 'RISK-C1', poleId: 'POLE-101', riskLevel: 'touching' },
+        { id: 'RISK-C2', poleId: 'POLE-202', riskLevel: 'near' },
       ],
     },
     error: false,
@@ -53,7 +53,7 @@ it('filters visible map cases by header search query and shows result status', (
   expect(screen.getByTestId('map-cases').getAttribute('data-tracks')).toBe('false')
 
   const searchInput = screen.getByRole('searchbox', { name: 'ค้นหาจุดเสี่ยง' })
-  fireEvent.change(searchInput, { target: { value: 'c2' } })
+  fireEvent.change(searchInput, { target: { value: 'pole-202' } })
   expect(screen.getByTestId('map-cases').textContent).toBe('RISK-C2')
   expect(screen.getByRole('status').textContent).toContain('พบ 1 จุด')
 
@@ -61,7 +61,7 @@ it('filters visible map cases by header search query and shows result status', (
   expect(screen.getByRole('status').textContent).toContain('ไม่พบจุดเสี่ยงที่ตรงกับตัวกรอง')
 })
 
-it('applies ?risk=touching URL parameter filter and shows error alert on survey load failure', async () => {
+it('applies ?risk=touching URL parameter filter, allows clearing via chip, and shows error alert on survey load failure', async () => {
   useAuth.mockReturnValue({
     user: { id: 'a1', username: 'admin1', email: 'a@test', isActive: true },
     isAdminOrAbove: true,
@@ -83,6 +83,8 @@ it('applies ?risk=touching URL parameter filter and shows error alert on survey 
   const { unmount } = renderMap('/live-map?risk=touching')
   expect(screen.getByTestId('map-cases').textContent).toBe('RISK-T1')
   expect(screen.getByTestId('map-cases').getAttribute('data-tracks')).toBe('true')
+  fireEvent.click(screen.getByRole('button', { name: /^ทั้งหมด/ }))
+  expect(screen.getByTestId('map-cases').textContent).toBe('RISK-T1,RISK-N1')
   unmount()
 
   useSurvey.mockReturnValue({ data: null, error: true })

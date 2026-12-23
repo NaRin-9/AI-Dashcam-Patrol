@@ -27,7 +27,7 @@ async function login(page, account) {
     response => response.url().endsWith('/api/auth/login')
   )
 
-  await page.getByRole('button', { name: 'Sign in' }).click()
+  await page.getByRole('button', { name: 'เข้าสู่ระบบ' }).click()
 
   const response = await loginResponse
   expect(response.status()).toBe(200)

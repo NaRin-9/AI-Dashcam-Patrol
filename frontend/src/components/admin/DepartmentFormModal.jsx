@@ -47,7 +47,7 @@ export default function DepartmentFormModal({
           )}
 
           <div className="admin-form-group">
-            <label htmlFor="dept-name-input">ชื่อแผนก (Department Name) *</label>
+            <label htmlFor="dept-name-input">ชื่อแผนก *</label>
             <input
               id="dept-name-input"
               type="text"

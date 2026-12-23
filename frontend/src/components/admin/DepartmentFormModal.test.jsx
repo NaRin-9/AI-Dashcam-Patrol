@@ -11,7 +11,7 @@ it('changes name and description and submits the form', () => {
   const onSubmit = vi.fn((event) => event.preventDefault())
   const formData = { name: 'North', description: '' }
   render(<DepartmentFormModal open formData={formData} onChange={onChange} onSubmit={onSubmit} onCancel={vi.fn()} />)
-  fireEvent.change(screen.getByLabelText(/Department Name/), { target: { value: 'South' } })
+  fireEvent.change(screen.getByLabelText(/ชื่อแผนก/), { target: { value: 'South' } })
   expect(onChange).toHaveBeenCalledWith({ name: 'South', description: '' })
   fireEvent.change(screen.getByLabelText(/รายละเอียด/), { target: { value: 'Area' } })
   expect(onChange).toHaveBeenCalledWith({ name: 'North', description: 'Area' })

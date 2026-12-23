@@ -13,7 +13,7 @@ async function login(page, username, password, role) {
   await page.locator('#username').fill(username)
   await page.locator('#password').fill(password)
   const response = page.waitForResponse(result => result.url().endsWith('/api/auth/login'))
-  await page.getByRole('button', { name: 'Sign in' }).click()
+  await page.getByRole('button', { name: 'เข้าสู่ระบบ' }).click()
   const result = await response
   expect(result.status()).toBe(200)
   expect((await result.json()).user.role).toBe(role)
@@ -57,7 +57,7 @@ test(rework
     expect(started).toMatchObject({ status: 'in_progress', status_updated_by: owner.id })
     await details.locator('#risk-resolution-camera').setInputFiles({ name: 'evidence.png', mimeType: 'image/png', buffer: png })
     await details.locator('#risk-resolution-note').fill('แก้ไขจุดเสี่ยงแล้ว')
-    await details.getByRole('button', { name: 'ดำเนินการแล้ว' }).click()
+    await details.getByRole('button', { name: 'ส่งตรวจรับงาน' }).click()
     await expect(details.getByText('รอตรวจรับงาน')).toBeVisible()
     const submitted = await db.query(`SELECT status,review_status,resolution_image_key FROM risk_cases WHERE id=$1`, [caseId])
     expect(submitted.rows[0]).toMatchObject({ status: 'resolved', review_status: 'pending' })
@@ -86,7 +86,7 @@ test(rework
         await expect(returned.getByText('ส่งกลับแก้ไข', { exact: true })).toBeVisible()
         await returned.locator('#risk-resolution-camera').setInputFiles({ name: 'evidence-new.png', mimeType: 'image/png', buffer: png })
         await returned.locator('#risk-resolution-note').fill('ถ่ายภาพหลักฐานใหม่แล้ว')
-        await returned.getByRole('button', { name: 'ดำเนินการแล้ว' }).click()
+        await returned.getByRole('button', { name: 'ส่งตรวจรับงาน' }).click()
         await expect(returned.getByText('รอตรวจรับงาน')).toBeVisible()
         const resubmitted = (await db.query(`SELECT review_status,resolution_image_key FROM risk_cases WHERE id=$1`, [caseId])).rows[0]
         expect(resubmitted.review_status).toBe('pending')

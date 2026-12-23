@@ -33,7 +33,7 @@ test('user resolves a case with photo and admin approves it', async ({ page }) =
   await dialog.getByRole('button', { name: 'เริ่มดำเนินการ' }).click()
   await expect(dialog.getByText('กำลังดำเนินการ')).toBeVisible()
   await dialog.locator('#risk-resolution-camera').setInputFiles({ name: 'evidence.png', mimeType: 'image/png', buffer: png })
-  await dialog.getByRole('button', { name: 'ดำเนินการแล้ว' }).click()
+  await dialog.getByRole('button', { name: 'ส่งตรวจรับงาน' }).click()
   await expect(dialog.getByText('รอตรวจรับงาน')).toBeVisible()
 
   currentUser = admin

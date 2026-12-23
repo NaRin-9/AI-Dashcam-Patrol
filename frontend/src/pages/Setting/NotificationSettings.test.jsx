@@ -32,6 +32,6 @@ it('shows a save error while retaining the prior preference', async () => {
   useNotificationAlerts.mockReturnValue({ notificationPreferences: { enabled: true }, updateVideoUploadPreference: vi.fn().mockRejectedValue(new Error('offline')) })
   render(<NotificationSettings />)
   fireEvent.click(screen.getByRole('checkbox', { name: 'อัปโหลดวิดีโอ' }))
-  await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('notifySaveError'))
+  await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('บันทึกการตั้งค่าการแจ้งเตือนไม่สำเร็จ กรุณาลองอีกครั้ง'))
   expect(screen.getByRole('checkbox').checked).toBe(true)
 })

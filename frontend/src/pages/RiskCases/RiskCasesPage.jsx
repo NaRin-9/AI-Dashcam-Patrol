@@ -150,6 +150,7 @@ export default function RiskCasesPage() {
       title="รายการจุดเสี่ยง"
       query={query}
       onQueryChange={setQuery}
+      searchAction={isMobile ? filterButton : undefined}
     >
       <div className="dash-grid risk-list-grid">
         <section className="dash-panel risk-list" aria-label="รายการจุดเสี่ยง">
@@ -157,7 +158,7 @@ export default function RiskCasesPage() {
             <RiskCasesMobile
               cases={cases}
               data={data}
-              filter={filterButton}
+              filter={!isMobile ? filterButton : null}
               onSelect={setSelectedCase}
             />
           ) : (

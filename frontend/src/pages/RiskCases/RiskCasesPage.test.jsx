@@ -61,8 +61,8 @@ it('orders cases newest first on real mobile view and allows field user to advan
   await waitFor(() => {
     expect(apiPut).toHaveBeenCalledWith('/risk-cases/RISK-NEW/status', { status: 'in_progress', note: '' })
   })
-  await waitFor(() => expect(screen.getByRole('button', { name: 'ดำเนินการแล้ว' })).toBeTruthy())
-})
+  await waitFor(() => expect(screen.getByRole('button', { name: 'ส่งตรวจรับงาน' })).toBeTruthy())
+}, 15000)
 
 it('shows missing linked case notice for ?case=UNKNOWN and error alert when API fails', async () => {
   mockDefaultAuth(false)

@@ -13,7 +13,7 @@ async function login(page, username, password, expectedRole) {
   await page.locator('#username').fill(username)
   await page.locator('#password').fill(password)
   const response = page.waitForResponse((r) => r.url().endsWith('/api/auth/login'))
-  await page.getByRole('button', { name: 'Sign in' }).click()
+  await page.getByRole('button', { name: 'เข้าสู่ระบบ' }).click()
   const result = await response
   expect(result.status()).toBe(200)
   expect((await result.json()).user.role).toBe(expectedRole)
@@ -88,7 +88,7 @@ test('full closed-loop workflow: admin confirms AI detection -> user resolves wi
         buffer: png,
       })
       await userDialog.locator('#risk-resolution-note').fill('ตัดแต่งกิ่งไม้พ้นแนวสายไฟเรียบร้อย')
-      await userDialog.getByRole('button', { name: 'ดำเนินการแล้ว' }).click()
+      await userDialog.getByRole('button', { name: 'ส่งตรวจรับงาน' }).click()
       await expect(userDialog.getByText('รอตรวจรับงาน')).toBeVisible()
 
       // 3. Admin verifies and approves the completed work in /case-reviews

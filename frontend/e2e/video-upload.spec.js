@@ -10,7 +10,7 @@ test(`uploads a video, finds it, and sees duplicate warning (${role})`, async ({
   await page.locator('#username').fill(username)
   await page.locator('#password').fill(password)
   const loginResponse = page.waitForResponse(response => response.url().endsWith('/api/auth/login'))
-  await page.getByRole('button', { name: 'Sign in' }).click()
+  await page.getByRole('button', { name: 'เข้าสู่ระบบ' }).click()
   const login = await loginResponse
   expect(login.status(), `E2E_${role.toUpperCase()}_* must log in to the backend used by Vite`).toBe(200)
   const { accessToken, user } = await login.json()

@@ -33,10 +33,12 @@ it('filters videos by name and shows the matching status', async () => {
   expect(screen.getByText('ประมวลผลไม่สำเร็จ')).toBeTruthy()
 })
 
-it('shows a load error', async () => {
-  apiGet.mockRejectedValue(new Error('offline'))
+it('shows a load error and retries when clicking retry', async () => {
+  apiGet.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({ videos: [] })
   render(<MyVideosPage />)
   await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('โหลดรายการวิดีโอไม่สำเร็จ'))
+  fireEvent.click(screen.getByRole('button', { name: 'ลองอีกครั้ง' }))
+  await waitFor(() => expect(screen.getByText('ยังไม่มีวิดีโอที่อัปโหลด')).toBeTruthy())
 })
 
 it('trims a renamed video before sending it', async () => {

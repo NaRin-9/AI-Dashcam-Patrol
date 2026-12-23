@@ -28,10 +28,11 @@ it('redirects a guest to login', () => {
   expect(screen.getByText('Login page')).toBeTruthy()
 })
 
-it('shows access denied when the role is not allowed', () => {
-  useAuth.mockReturnValue({ loading: false, isAuthenticated: true, user: { role: 'user' } })
+it('shows access denied when the role is not allowed and links to role home', () => {
+  useAuth.mockReturnValue({ loading: false, isAuthenticated: true, user: { role: 'superadmin' } })
   page(['admin'])
-  expect(screen.getByText('Access Denied', { exact: false })).toBeTruthy()
+  expect(screen.getByText('ไม่มีสิทธิ์เข้าถึงหน้านี้')).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'กลับสู่หน้าหลัก' }).getAttribute('href')).toBe('/superadmin')
   expect(screen.queryByText('Private page')).toBeNull()
 })
 

@@ -7,7 +7,7 @@ import UserIcon from '@/components/ui/UserIcon'
 export default function SuperadminUsersDesktop({ users, departments, currentUserId, onDepartmentChange, onRoleChange, onEdit, onDelete }) {
   const columns = [
     {
-      title: 'ผู้ใช้งาน (User)',
+      title: 'ผู้ใช้งาน',
       key: 'username',
       render: (_, user) => (
         <div className="user-cell">
@@ -21,7 +21,7 @@ export default function SuperadminUsersDesktop({ users, departments, currentUser
     },
     { title: 'ชื่อ - นามสกุล', key: 'fullName', render: (_, user) => <strong>{[user.firstName, user.lastName].filter(Boolean).join(' ') || '-'}</strong> },
     {
-      title: 'แผนก (Department)',
+      title: 'แผนก',
       key: 'department',
       render: (_, user) => <div className="sa-dept-select-wrap">
         <span className={`sa-dept-select-icon ${user.departmentId ? 'has-dept' : ''}`}><UserIcon name="buildingComplex" size={14} /></span>
@@ -33,16 +33,16 @@ export default function SuperadminUsersDesktop({ users, departments, currentUser
     },
     { title: 'อีเมล', dataIndex: 'email', key: 'email', className: 'sa-cell-email' },
     {
-      title: 'บทบาท (Role)',
+      title: 'บทบาท',
       key: 'role',
       render: (_, user) => {
         const roleClass = user.role === 'superadmin' ? 'is-superadmin' : user.role === 'admin' ? 'is-admin' : 'is-user'
         return <select aria-label={`บทบาทของ ${user.username}`} className={`sa-table-select sa-role-select ${roleClass}`} value={user.role === 'superadmin' ? 3 : user.role === 'admin' ? 2 : 1} onChange={(event) => onRoleChange(user.id, event.target.value)}>
-          <option value={1}>User (ผู้ใช้ทั่วไป)</option><option value={2}>Admin (ผู้ดูแล)</option><option value={3}>Super Admin (ผู้ดูแลสูงสุด)</option>
+          <option value={1}>ผู้ใช้งาน (User)</option><option value={2}>ผู้ดูแลระบบ (Admin)</option><option value={3}>ผู้ดูแลระบบสูงสุด (Super Admin)</option>
         </select>
       },
     },
-    { title: 'สถานะ', dataIndex: 'isActive', key: 'status', render: (active) => <span className={`sa-status-badge ${active ? 'is-active' : 'is-inactive'}`}>{active ? '● Active' : '○ Inactive'}</span> },
+    { title: 'สถานะ', dataIndex: 'isActive', key: 'status', render: (active) => <span className={`sa-status-badge ${active ? 'is-active' : 'is-inactive'}`}>{active ? '● ใช้งานอยู่' : '○ ปิดใช้งาน'}</span> },
     {
       title: 'จัดการ', key: 'actions', align: 'center',
       render: (_, user) => <Dropdown trigger={['click']} placement="bottomRight" menu={{ items: [

@@ -1,5 +1,70 @@
+.live-map-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.live-map-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 5px 12px;
+  border: 1px solid var(--dash-line);
+  border-radius: 999px;
+  background: var(--ui-surface, #fff);
+  color: var(--ui-text, #302933);
+  font-size: .8125rem;
+  font-weight: 600;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.live-map-chip:hover {
+  background: var(--ui-hover, #faf7fa);
+}
+.live-map-chip small {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--ui-hover, #f2eef2);
+  color: var(--dash-muted);
+  font-size: .75rem;
+  font-weight: 700;
+}
+.live-map-chip.is-active {
+  border-color: var(--ui-accent, var(--purple, #74045f));
+  background: var(--ui-accent-soft, #f4e8f1);
+  color: var(--ui-accent, var(--purple, #74045f));
+}
+.live-map-chip.is-active small {
+  background: var(--ui-accent, var(--purple, #74045f));
+  color: #fff;
+}
+.live-map-chip[data-risk="touching"].is-active {
+  border-color: var(--touching-color, #b91c1c);
+  background: #fff2f2;
+  color: var(--touching-color, #b91c1c);
+}
+.live-map-chip[data-risk="touching"].is-active small {
+  background: var(--touching-color, #b91c1c);
+  color: #fff;
+}
+.live-map-chip[data-risk="near"].is-active {
+  border-color: var(--near-color, #b45309);
+  background: #fff4e6;
+  color: var(--near-color, #b45309);
+}
+.live-map-chip[data-risk="near"].is-active small {
+  background: var(--near-color, #b45309);
+  color: #fff;
+}
+.live-map-status {
+  margin: 10px 0 0;
+  color: var(--dash-muted);
+  font-size: .875rem;
+}
+
 .dash-expanded-map .live-map-canvas {
-  height: max(350px, calc(100svh - 235px));
+  height: max(350px, calc(100svh - 275px));
 }
 
 @media (max-width: 760px) {

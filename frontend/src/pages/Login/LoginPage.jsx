@@ -49,8 +49,8 @@ export default function LoginPage() {
 
     const trimmedUsername = username.trim()
     const nextErrors = {}
-    if (!trimmedUsername) nextErrors.username = 'Username is required'
-    if (!password) nextErrors.password = 'Password is required'
+    if (!trimmedUsername) nextErrors.username = 'กรุณากรอกชื่อผู้ใช้งาน'
+    if (!password) nextErrors.password = 'กรุณากรอกรหัสผ่าน'
 
     setErrors(nextErrors)
     if (Object.keys(nextErrors).length) return
@@ -70,11 +70,11 @@ export default function LoginPage() {
     } catch (err) {
       let msg = err?.message || ''
       if (msg === 'invalid credentials') {
-        msg = 'Invalid username/email or password'
+        msg = 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง'
       } else if (msg === 'account is deactivated') {
-        msg = 'Account is deactivated'
+        msg = 'บัญชีนี้ถูกปิดการใช้งาน กรุณาติดต่อผู้ดูแลระบบ'
       }
-      setApiError(msg || 'Invalid username/email or password')
+      setApiError(msg || 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง')
     } finally {
       setIsLoading(false)
     }
@@ -518,8 +518,8 @@ export default function LoginPage() {
             <div className="avatar-ring">
               <User className="avatar-icon" strokeWidth={1.7} />
             </div>
-            <h1 className="card-title">Sign in</h1>
-            <p className="card-subtitle">Enter your credentials to continue</p>
+            <h1 className="card-title">เข้าสู่ระบบ</h1>
+            <p className="card-subtitle">กรอกชื่อผู้ใช้และรหัสผ่านเพื่อเข้าใช้งานระบบ</p>
           </div>
 
           {apiError && (
@@ -531,13 +531,13 @@ export default function LoginPage() {
           <form onSubmit={handleLogin} noValidate>
             <div className="field-group">
               <label htmlFor="username" className="field-label">
-                Username
+                ชื่อผู้ใช้งาน
               </label>
               <input
                 id="username"
                 type="text"
                 autoComplete="username"
-                placeholder="Enter your username"
+                placeholder="กรอกชื่อผู้ใช้งาน หรืออีเมล"
                 value={username}
                 onChange={(e) => {
                   setUsername(e.target.value)
@@ -551,14 +551,14 @@ export default function LoginPage() {
 
             <div className="field-group">
               <label htmlFor="password" className="field-label">
-                Password
+                รหัสผ่าน
               </label>
               <div className="password-wrapper">
                 <input
                   id="password"
                   type={showPassword ? 'text' : 'password'}
                   autoComplete="current-password"
-                  placeholder="Enter your password"
+                  placeholder="กรอกรหัสผ่าน"
                   value={password}
                   onChange={(e) => {
                     setPassword(e.target.value)
@@ -570,7 +570,7 @@ export default function LoginPage() {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  aria-label={showPassword ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'}
                   className="eye-btn"
                 >
                   {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -587,17 +587,17 @@ export default function LoginPage() {
                   onChange={(e) => setRememberMe(e.target.checked)}
                   className="remember-checkbox"
                 />
-                <span>Remember me</span>
+                <span>จดจำชื่อผู้ใช้</span>
               </label>
 
               <Link to="/reset-password" className="forgot-link">
-                Forgot password?
+                ลืมรหัสผ่าน?
               </Link>
             </div>
 
             <button type="submit" className="submit-btn" disabled={isLoading}>
               {isLoading && <span className="btn-spinner" />}
-              {isLoading ? 'Signing in...' : 'Sign in'}
+              {isLoading ? 'กำลังเข้าสู่ระบบ...' : 'เข้าสู่ระบบ'}
             </button>
           </form>
         </div>

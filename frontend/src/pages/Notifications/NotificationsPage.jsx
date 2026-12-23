@@ -16,9 +16,9 @@ const videoStatusText = {
   failed: { label: 'ประมวลผลไม่สำเร็จ', detail: 'ระบบประมวลผลวิดีโอไม่สำเร็จ กรุณาตรวจสอบไฟล์', priority: 'ต้องตรวจสอบ' },
   processing: { label: 'เริ่มประมวลผล' },
   confirmed: { label: 'ยืนยันจุดเสี่ยง' },
-  pending: { label: 'งานรอตรวจรับ' },
-  approved: { label: 'ตรวจรับงานแล้ว' },
-  rework: { label: 'ส่งกลับแก้ไข' },
+  pending: { label: 'งานรอตรวจรับ', roles: ['admin'] },
+  approved: { label: 'ตรวจรับงานแล้ว', roles: ['user'] },
+  rework: { label: 'ส่งกลับแก้ไข', roles: ['user'] },
 }
 
 const notificationDayKey = new Intl.DateTimeFormat('en-CA', {
@@ -33,15 +33,7 @@ const notificationDayLabel = new Intl.DateTimeFormat('th-TH', {
   timeZone: 'Asia/Bangkok',
 })
 
-const filterOptions = {
-  read: [{ value: 'unread', label: 'ยังไม่อ่าน' }, { value: 'read', label: 'อ่านแล้ว' }],
-  severity: Object.entries(videoStatusText).map(([value, item]) => ({ value, label: item.label })),
-}
 const emptyFilters = () => ({ read: [], severity: [], date: 'all', from: '', to: '' })
-const filterGroups = [
-  { key: 'read', label: 'สถานะการอ่าน', options: filterOptions.read },
-  { key: 'severity', label: 'เหตุการณ์', options: filterOptions.severity },
-]
 
 function getNotificationDayKey(timestamp) {
   return timestamp ? notificationDayKey.format(new Date(timestamp)) : 'unknown'
@@ -76,9 +68,19 @@ function loadReadIds(storageKey) {
 }
 
 export default function NotificationsPage() {
-  const { user } = useAuth()
+  const { user, isAdmin } = useAuth()
   const storageKey = readStorageKey(user?.id)
   const isMobile = useMediaQuery('(max-width: 760px)')
+  const filterGroups = useMemo(() => {
+    const currentRole = isAdmin ? 'admin' : 'user'
+    const severityOptions = Object.entries(videoStatusText)
+      .filter(([, item]) => !item.roles || item.roles.includes(currentRole))
+      .map(([value, item]) => ({ value, label: item.label }))
+    return [
+      { key: 'read', label: 'สถานะการอ่าน', options: [{ value: 'unread', label: 'ยังไม่อ่าน' }, { value: 'read', label: 'อ่านแล้ว' }] },
+      { key: 'severity', label: 'เหตุการณ์', options: severityOptions },
+    ]
+  }, [isAdmin])
 
   const [query, setQuery] = useState('')
   const [filters, setFilters] = useState(emptyFilters)
@@ -127,8 +129,8 @@ export default function NotificationsPage() {
         category: isCase ? 'risk' : 'video',
         severity: event.kind,
         icon: isCase ? 'list' : 'video',
-        destination: event.path.startsWith('/case-reviews') ? 'งานรอตรวจรับ'
-          : event.path === '/reviews' ? 'รายการรอตรวจสอบ'
+        destination: event.path.startsWith('/case-reviews') ? 'ตรวจรับงานแก้ไข'
+          : event.path === '/reviews' ? 'ตรวจสอบผล AI'
           : isCase ? 'รายการจุดเสี่ยง' : 'รายการวิดีโอ',
         title: event.title,
         subtitle: event.message,
@@ -218,7 +220,7 @@ export default function NotificationsPage() {
             disabled={counts.unread === 0}
           >
             <Icon name="checkAll" size={16} />
-            <span>ทำเครื่องหมายอ่านทั้งหมด</span>
+            <span>อ่านทั้งหมด</span>
           </UiButton>
 
           <div>
@@ -296,7 +298,7 @@ export default function NotificationsPage() {
                     </div>
                   </div>
                   <Link className="notifications-item-open" to={item.path} aria-label={`เปิด${item.destination} · ${item.subtitle}`} onClick={() => markAsRead(item.id)} />
-                  {isUnread && <UiButton unstyled type="button" className="notifications-read-btn" onClick={() => markAsRead(item.id)}>ทำเครื่องหมายว่าอ่าน</UiButton>}
+                  {isUnread && <UiButton unstyled type="button" className="notifications-read-btn" onClick={() => markAsRead(item.id)}>อ่านแล้ว</UiButton>}
                 </li>
               )
                   })}

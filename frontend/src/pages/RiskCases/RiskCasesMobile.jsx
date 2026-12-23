@@ -16,9 +16,10 @@ export default function RiskCasesMobile({ cases, data, filter, onSelect, countLa
 
       {cases.length > 0 && <ul className="risk-mobile-items">
         {groupCasesByDate(cases).flatMap((group) => [
-          <li key={`date-${group.key}`} className="risk-date-divider"><span>{group.label}</span><small>{group.items.length} จุด</small></li>,
+          <li key={`date-${group.key}`} className="risk-date-divider"><span>{group.label}</span><small>{group.items.length} {countLabel}</small></li>,
           ...group.items.map((item) => {
-          const [longitude, latitude] = item.confirmedLocation
+          const [longitude, latitude] = item.confirmedLocation ?? []
+          const hasCoordinates = Number.isFinite(latitude) && Number.isFinite(longitude)
           return (
             <li key={item.id}>
               <UiButton unstyled type="button" className="risk-mobile-card" aria-haspopup="dialog" onClick={() => onSelect(item)}>
@@ -30,7 +31,7 @@ export default function RiskCasesMobile({ cases, data, filter, onSelect, countLa
                 </span>
                 <span className="risk-mobile-card-detail">
                   <span>{item.poleId || riskLabels[item.riskLevel] || 'จุดเสี่ยง'}</span>
-                  <span>พิกัด {latitude.toFixed(5)}, {longitude.toFixed(5)}</span>
+                  <span>{hasCoordinates ? `พิกัด ${latitude.toFixed(5)}, ${longitude.toFixed(5)}` : 'ยังไม่มีพิกัด'}</span>
                   <time dateTime={item.capturedAt}>{captureTime.format(new Date(item.capturedAt))}</time>
                 </span>
               </UiButton>

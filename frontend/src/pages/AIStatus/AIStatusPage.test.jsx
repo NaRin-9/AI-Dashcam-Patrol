@@ -26,7 +26,7 @@ it('loads history on page and result changes only, and recovers when the last pa
     .mockResolvedValueOnce(result(20, 'updated.mp4'))
   render(<AIStatusPage />)
   emit({ historyTotal: 21 })
-  await screen.findByText('21 คลิป')
+  await screen.findByText('21 ไฟล์')
   emit({ historyTotal: 21, progress: { percent: 55 } })
   expect(apiGet).toHaveBeenCalledTimes(1)
   fireEvent.click(screen.getByText('2'))
@@ -36,8 +36,11 @@ it('loads history on page and result changes only, and recovers when the last pa
   expect(apiGet.mock.calls.map(([path]) => path)).toEqual([1, 2, 2, 1].map(page => `/ai/history?page=${page}`))
 })
 
-it('shows a retry state when the stream disconnects', async () => {
+it('shows a retry state and still loads processing history when the stream disconnects', async () => {
+  vi.stubGlobal('matchMedia', () => ({ matches: false, addListener: vi.fn(), removeListener: vi.fn(), addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+  apiGet.mockResolvedValueOnce({ pageSize: 20, total: 1, videos: [{ id: 'v1', name: 'offline-history.mp4', status: 'processed', processedAt: '2026-12-18T01:00:00Z' }] })
   consumeStream.mockRejectedValue(new Error('offline'))
   render(<AIStatusPage />)
   expect(await screen.findByRole('alert')).toHaveProperty('textContent', 'กำลังเชื่อมต่อสถานะ AI อีกครั้ง…')
+  expect(await screen.findByText('offline-history.mp4')).toBeTruthy()
 })

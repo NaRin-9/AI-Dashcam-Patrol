@@ -13,20 +13,60 @@ export default function LiveMapPage() {
   const { data, error } = useSurvey()
   const { isAdminOrAbove } = useAuth()
   const [query, setQuery] = useState('')
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
   const risk = searchParams.get('risk')
   const activeRisk = risk === 'touching' || risk === 'near' ? risk : null
   const term = query.trim().toLowerCase()
   const visibleData = useMemo(() => {
     if (!data || (!term && !activeRisk)) return data
-    return { ...data, cases: data.cases.filter((item) =>
-      (!activeRisk || item.riskLevel === activeRisk) && (!term || item.id.toLowerCase().includes(term))) }
+    return {
+      ...data,
+      cases: data.cases.filter((item) =>
+        (!activeRisk || item.riskLevel === activeRisk) &&
+        (!term || item.id.toLowerCase().includes(term) || item.poleId?.toLowerCase().includes(term)),
+      ),
+    }
   }, [data, term, activeRisk])
   const hasTracks = isAdminOrAbove && data?.tracks?.some((track) => track.points.length >= 2)
+
+  function selectRiskFilter(nextRisk) {
+    const next = new URLSearchParams(searchParams)
+    if (nextRisk) next.set('risk', nextRisk)
+    else next.delete('risk')
+    setSearchParams(next, { replace: true })
+  }
+
+  const allCases = data?.cases ?? []
+  const touchingCount = allCases.filter((item) => item.riskLevel === 'touching').length
+  const nearCount = allCases.filter((item) => item.riskLevel === 'near').length
+  const filterChips = [
+    { value: null, label: 'ทั้งหมด', count: data ? allCases.length : null },
+    { value: 'touching', label: riskLabels.touching, count: data ? touchingCount : null },
+    { value: 'near', label: riskLabels.near, count: data ? nearCount : null },
+  ]
 
   return (
     <AppShell activePage="map" title="แผนที่จุดเสี่ยง" query={query} onQueryChange={setQuery}>
       <section className="dash-panel dash-map dash-expanded-map" aria-label="แผนที่จุดเสี่ยง">
+        <div className="live-map-filters" role="group" aria-label="กรองระดับความเสี่ยงบนแผนที่">
+          {filterChips.map((chip) => {
+            const isSelected = activeRisk === chip.value
+            return (
+              <UiButton
+                key={chip.value ?? 'all'}
+                unstyled
+                type="button"
+                className={`live-map-chip${isSelected ? ' is-active' : ''}`}
+                data-risk={chip.value ?? 'all'}
+                aria-pressed={isSelected}
+                onClick={() => selectRiskFilter(chip.value)}
+              >
+                <span>{chip.label}</span>
+                {chip.count !== null && <small>{chip.count}</small>}
+              </UiButton>
+            )
+          })}
+        </div>
         <SurveyMap data={visibleData} showTracks={isAdminOrAbove} />
         <RiskMapLegend showTracks={hasTracks} />
         {(term || activeRisk) && visibleData && <p role="status" className="live-map-status">

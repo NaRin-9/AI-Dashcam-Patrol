@@ -290,7 +290,7 @@ export default function SuperadminUsersPage() {
               <UserIcon name="users" size={24} />
               <span>จัดการผู้ใช้งานในระบบ</span>
             </h2>
-            <p>แอดมินสามารถเพิ่ม ลบ และแก้ไขสิทธิ์ได้ทั้ง User, Admin, และ Super Admin พร้อมระบุชื่อ-นามสกุล และแผนก</p>
+            <p>ผู้ดูแลระบบสูงสุดสามารถเพิ่ม ลบ และแก้ไขสิทธิ์บัญชีผู้ใช้ พร้อมระบุชื่อ-นามสกุล และแผนกที่สังกัด</p>
           </div>
           {!isCompact && addUserButton}
         </div>

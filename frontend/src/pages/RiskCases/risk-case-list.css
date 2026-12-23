@@ -14,6 +14,47 @@
   }
 }
 
+.case-review-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.case-review-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 13px;
+  border: 1px solid var(--dash-line);
+  border-radius: 999px;
+  background: var(--ui-surface, #fff);
+  color: var(--ui-text, #302933);
+  font-size: .8125rem;
+  font-weight: 600;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.case-review-tab:hover {
+  background: var(--ui-hover, #faf7fa);
+}
+.case-review-tab small {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--ui-hover, #f2eef2);
+  color: var(--dash-muted);
+  font-size: .75rem;
+  font-weight: 700;
+}
+.case-review-tab.is-active {
+  border-color: var(--ui-accent, var(--purple, #74045f));
+  background: var(--ui-accent-soft, #f4e8f1);
+  color: var(--ui-accent, var(--purple, #74045f));
+}
+.case-review-tab.is-active small {
+  background: var(--ui-accent, var(--purple, #74045f));
+  color: #fff;
+}
+
 .risk-list-tools {
   display: flex;
   flex-wrap: wrap;
@@ -140,7 +181,8 @@
 .risk-mobile-card-detail time { width: 100%; }
 
 @media (max-width: 760px) {
-  [data-page="cases"] .dash-content { padding: 8px 8px 12px; }
+  [data-page="cases"] .dash-content,
+  [data-page="case-reviews"] .dash-content { padding: 8px 8px 12px; }
   .risk-list {
     padding: 0;
     border: 0;

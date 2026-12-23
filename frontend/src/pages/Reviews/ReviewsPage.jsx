@@ -1,4 +1,5 @@
 import UiButton from '@/components/ui/Button'
+import Toast from '@/components/ui/Toast'
 import { useEffect, useState } from 'react'
 import AppShell from '@/components/layout/app-shell/AppShell'
 import { apiGet, apiPost, apiStream } from '@/services/api'
@@ -16,6 +17,8 @@ export default function ReviewsPage() {
   const [level, setLevel] = useState('')
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
+  const [confirmReject, setConfirmReject] = useState(false)
+  const [toast, setToast] = useState('')
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -84,7 +87,9 @@ export default function ReviewsPage() {
       setItems((current) => current.filter((item) => item.id !== selected.id))
       window.dispatchEvent(new Event('reviews-updated'))
       setSelected(null)
+      setConfirmReject(false)
       setNote('')
+      setToast(decision === 'confirmed' ? 'ยืนยันจุดเสี่ยงเรียบร้อยแล้ว' : 'ปฏิเสธเฟรมนี้เรียบร้อยแล้ว')
     } catch (requestError) {
       setError(requestError.message || 'บันทึกผลตรวจไม่สำเร็จ')
     } finally {
@@ -101,6 +106,7 @@ export default function ReviewsPage() {
     setLongitude(String(item.longitude ?? ''))
     setLevel(item.riskLevel === 'pending' ? '' : item.riskLevel)
     setNote('')
+    setConfirmReject(false)
     setError('')
     if (window.matchMedia('(max-width: 760px)').matches) {
       event.currentTarget.closest('.patrol-dashboard')?.querySelector('.dash-scroll')?.scrollTo(0, 0)
@@ -111,6 +117,7 @@ export default function ReviewsPage() {
     if (busy) return
     setSelected(null)
     setNote('')
+    setConfirmReject(false)
     setError('')
     if (window.matchMedia('(max-width: 760px)').matches) {
       event.currentTarget.closest('.patrol-dashboard')?.querySelector('.dash-scroll')?.scrollTo(0, 0)
@@ -118,7 +125,7 @@ export default function ReviewsPage() {
   }
 
   return (
-    <AppShell activePage="reviews" title="รายการรอตรวจสอบ" onBack={selected ? closeDetail : undefined} backLabel="กลับไปรายการเฟรม">
+    <AppShell activePage="reviews" title="ตรวจสอบผล AI" onBack={selected ? closeDetail : undefined} backLabel="กลับไปรายการเฟรม">
       <section className={`dash-panel reviews-panel${selected ? ' reviews-panel--detail' : ''}`}>
         <header><h2>เฟรมที่รอตรวจสอบ</h2><span>{items?.length ?? '—'} รายการ</span></header>
         {error && <p role="alert" className="reviews-error">{error}</p>}
@@ -142,14 +149,24 @@ export default function ReviewsPage() {
               <UiButton unstyled type="button" disabled={busy} className="reviews-detail-close" aria-label="ปิดรายละเอียดเฟรม" onClick={closeDetail}>×</UiButton>
             </div>
             {selected.evidence?.length > 0 && <div className="reviews-actions">{selected.evidence.map((e) => (
-              <UiButton unstyled type="button" key={e.id} disabled={busy} aria-pressed={photo === e.id} onClick={() => setPhoto(e.id)}>{e.tag === 'wire' ? 'ซ้อนแนวสาย' : 'ซ้อนเสา'} · {(e.offsetMs / 1000).toFixed(1)} วิ</UiButton>
+              <UiButton unstyled type="button" key={e.id} disabled={busy} aria-pressed={photo === e.id} onClick={() => setPhoto(e.id)}>{e.tag === 'wire' ? 'ภาพแนวสายไฟ' : 'ภาพเสาไฟฟ้า'} · {(e.offsetMs / 1000).toFixed(1)} วิ</UiButton>
             ))}</div>}
             {frameUrl ? <img src={frameUrl} alt={`เฟรมจาก ${selected.videoName}`} /> : <div className="reviews-frame-placeholder" role="img" aria-label="ยังไม่มีภาพเฟรม">{selected.hasFrame ? 'กำลังโหลดภาพ…' : 'ยังไม่มีภาพเฟรม'}</div>}
             <p>
               วิดีโอ {selected.videoName} · เวลา {((selected.evidence?.find(e => e.id === photo)?.offsetMs ?? selected.frameOffsetMs) / 1000).toFixed(1)} วินาที
             </p>
-            <p>
-              {selected.latitude == null ? 'ยังไม่มีพิกัด' : `พิกัด ${selected.latitude}, ${selected.longitude}`}
+            <p className="reviews-coords-summary">
+              <span>{selected.latitude == null ? 'ยังไม่มีพิกัดจากกล้อง' : `พิกัดจากกล้อง ${selected.latitude}, ${selected.longitude}`}</span>
+              {hasValidCoordinates && (
+                <a
+                  className="reviews-map-link"
+                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${parsedLat},${parsedLng}`)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  ดูตำแหน่งบนแผนที่ ↗
+                </a>
+              )}
             </p>
             <label>ระดับที่ผู้ตรวจประเมิน
               <Select value={level || undefined} placeholder="เลือกระดับ" options={Object.entries(riskLabels).map(([value, label]) => ({ value, label }))} onChange={setLevel} />
@@ -157,16 +174,27 @@ export default function ReviewsPage() {
             <label>ละติจูดของจุดบนแผนที่<Input type="number" step="any" value={latitude} onChange={(e) => setLatitude(e.target.value)} /></label>
             <label>ลองจิจูดของจุดบนแผนที่<Input type="number" step="any" value={longitude} onChange={(e) => setLongitude(e.target.value)} /></label>
             <label>หมายเหตุ <Input.TextArea value={note} onChange={(event) => setNote(event.target.value)} /></label>
-            <div className="reviews-actions">
-              <UiButton unstyled type="button" disabled={busy || !level || !hasValidCoordinates} onClick={() => decide('confirmed')}>ยืนยันจุดเสี่ยง</UiButton>
-              <UiButton unstyled type="button" disabled={busy} onClick={() => decide('rejected')}>ไม่ใช่จุดเสี่ยง</UiButton>
-            </div>
+            {confirmReject ? (
+              <div className="reviews-reject-confirm" role="group" aria-label="ยืนยันการปฏิเสธเฟรม">
+                <span>ยืนยันว่าเฟรมนี้ไม่ใช่จุดเสี่ยง?</span>
+                <div className="reviews-actions">
+                  <UiButton unstyled type="button" className="reviews-btn-danger" disabled={busy} onClick={() => decide('rejected')}>ยืนยันว่าไม่ใช่จุดเสี่ยง</UiButton>
+                  <UiButton unstyled type="button" disabled={busy} onClick={() => setConfirmReject(false)}>ยกเลิก</UiButton>
+                </div>
+              </div>
+            ) : (
+              <div className="reviews-actions">
+                <UiButton unstyled type="button" disabled={busy || !level || !hasValidCoordinates} onClick={() => decide('confirmed')}>ยืนยันจุดเสี่ยง</UiButton>
+                <UiButton unstyled type="button" disabled={busy} onClick={() => setConfirmReject(true)}>ไม่ใช่จุดเสี่ยง</UiButton>
+              </div>
+            )}
             {(!trimmedLat || !trimmedLng)
               ? <p>ต้องมีพิกัดก่อนยืนยันจุดเสี่ยง</p>
               : !hasValidCoordinates && <p>พิกัดไม่ถูกต้อง (ละติจูด -90 ถึง 90, ลองจิจูด -180 ถึง 180)</p>}
           </div>}
         </div>
       </section>
+      {toast && <Toast title="บันทึกสำเร็จ" message={toast} onClose={() => setToast('')} />}
     </AppShell>
   )
 }

@@ -31,7 +31,7 @@ test(`admin ${decision === 'confirmed' ? 'confirms' : 'rejects'} a seeded frame`
     await page.locator('#username').fill(adminName)
     await page.locator('#password').fill(adminPassword)
     const loginResponse = page.waitForResponse(response => response.url().endsWith('/api/auth/login'))
-    await page.getByRole('button', { name: 'Sign in' }).click()
+    await page.getByRole('button', { name: 'เข้าสู่ระบบ' }).click()
     const login = await loginResponse
     expect(login.status()).toBe(200)
     const session = await login.json()
@@ -47,6 +47,7 @@ test(`admin ${decision === 'confirmed' ? 'confirms' : 'rejects'} a seeded frame`
       await page.getByRole('button', { name: 'ยืนยันจุดเสี่ยง' }).click()
     } else {
       await page.getByRole('button', { name: 'ไม่ใช่จุดเสี่ยง' }).click()
+      await page.getByRole('button', { name: 'ยืนยันว่าไม่ใช่จุดเสี่ยง' }).click()
     }
     await expect(frame).toHaveCount(0)
     const result = await db.query(`SELECT decision FROM detection_reviews WHERE detection_id=$1`, [detectionId])

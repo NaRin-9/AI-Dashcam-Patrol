@@ -16,3 +16,11 @@ it.each([
   expect(screen.getByText(note)).toBeTruthy()
   if (statuses.includes('failed')) expect(screen.queryByText('ประมวลผลครบแล้ว')).toBeNull()
 })
+
+it('renders role-aware pending review KPI cards for admins', () => {
+  render(<OverviewSummary isAdmin cases={[{ riskLevel: 'touching' }]} videos={[]} pendingAiReviews={4} pendingCaseReviews={2} riskCasesLink="/live-map" />)
+  expect(screen.getByText('ตรวจสอบผล AI')).toBeTruthy()
+  expect(screen.getByText('เฟรมจาก AI รอการยืนยัน')).toBeTruthy()
+  expect(screen.getByText('ตรวจรับงานแก้ไข')).toBeTruthy()
+  expect(screen.getByText('งานซ่อมที่ส่งรอตรวจรับ')).toBeTruthy()
+})

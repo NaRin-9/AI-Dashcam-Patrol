@@ -59,8 +59,8 @@ export default function SuperadminUsersMobile({
             </span>
             <span
               className={`sa-mobile-status-dot ${u.isActive ? 'is-active' : 'is-inactive'}`}
-              title={u.isActive ? 'Active' : 'Inactive'}
-              aria-label={u.isActive ? 'สถานะ Active' : 'สถานะ Inactive'}
+              title={u.isActive ? 'ใช้งานอยู่' : 'ปิดใช้งาน'}
+              aria-label={u.isActive ? 'สถานะ ใช้งานอยู่' : 'สถานะ ปิดใช้งาน'}
             />
           </div>
         </div>
@@ -69,15 +69,15 @@ export default function SuperadminUsersMobile({
         <div className="sa-mobile-expanded">
           <dl className="sa-mobile-details">
             <div className="sa-mobile-detail-row">
-              <dt>User ID</dt>
+              <dt>รหัสผู้ใช้</dt>
               <dd className="sa-mobile-id-value">{u.id}</dd>
             </div>
             <div className="sa-mobile-detail-row">
-              <dt>Email</dt>
+              <dt>อีเมล</dt>
               <dd className="sa-cell-email">{u.email}</dd>
             </div>
             <div className="sa-mobile-detail-row sa-mobile-detail-control">
-              <dt>Department</dt>
+              <dt>แผนก</dt>
               <dd>
                 <div className="sa-dept-select-wrap sa-mobile-select-wrap">
                   <span className={`sa-dept-select-icon ${u.departmentId ? 'has-dept' : ''}`}>
@@ -100,7 +100,7 @@ export default function SuperadminUsersMobile({
               </dd>
             </div>
             <div className="sa-mobile-detail-row sa-mobile-detail-control">
-              <dt>Role</dt>
+              <dt>บทบาท</dt>
               <dd>
                 <select
                   aria-label={`บทบาทของ ${u.username}`}
@@ -108,17 +108,17 @@ export default function SuperadminUsersMobile({
                   value={roleId}
                   onChange={(e) => onRoleChange(u.id, e.target.value)}
                 >
-                  <option value={1}>User (ผู้ใช้ทั่วไป)</option>
-                  <option value={2}>Admin (ผู้ดูแล)</option>
-                  <option value={3}>Super Admin (ผู้ดูแลสูงสุด)</option>
+                  <option value={1}>ผู้ใช้งาน (User)</option>
+                  <option value={2}>ผู้ดูแลระบบ (Admin)</option>
+                  <option value={3}>ผู้ดูแลระบบสูงสุด (Super Admin)</option>
                 </select>
               </dd>
             </div>
             <div className="sa-mobile-detail-row">
-              <dt>Status</dt>
+              <dt>สถานะ</dt>
               <dd>
                 <span className={`sa-status-badge ${u.isActive ? 'is-active' : 'is-inactive'}`}>
-                  {u.isActive ? '● Active' : '○ Inactive'}
+                  {u.isActive ? '● ใช้งานอยู่' : '○ ปิดใช้งาน'}
                 </span>
               </dd>
             </div>
@@ -154,7 +154,7 @@ export default function SuperadminUsersMobile({
       accordion
       activeKey={activeKey}
       onChange={(keys) => setActiveKey(Array.isArray(keys) ? keys : keys ? [keys] : [])}
-      expandIconPosition="end"
+      expandIconPlacement="end"
       expandIcon={({ isActive }) => (
         <UserIcon
           name="chevronDown"
