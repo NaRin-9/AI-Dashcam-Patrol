@@ -4,7 +4,7 @@
 
 ```bash
 npm install
-npm run dev      # เปิดเว็บสำหรับพัฒนา http://localhost:5173
+npm run dev      # เปิดเว็บสำหรับพัฒนา http://localhost:3000
 npm run build    # สร้างไฟล์เว็บใน dist/ สำหรับเสิร์ฟผ่าน HTTP
 npx vitest run   # run unit test
 ```
@@ -14,6 +14,9 @@ cd .\frontend\
 npx playwright test e2e --headed --workers=1
 หรือ
 npm run test:e2e
+
+# รันทีละขั้นตอน
+npx playwright test --ui
 
 
 ## โครงสร้าง
