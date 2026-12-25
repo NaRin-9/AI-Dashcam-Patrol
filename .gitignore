@@ -41,3 +41,7 @@ GEMINI.md
 .agents/
 frontend/playwright-report/
 frontend/test-results/
+
+.env.test.example
+.env.test
+.env.e2e
